@@ -10,6 +10,14 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.04.00 - SQLite on the device (unreleased)
+
+### Changed in V 02.04.00
+
+- The device cache moves from SharedPreferences to a SQLite database (drift, `kairo.sqlite`). It holds three tables: tasks, the outbox of pending changes, and the offline copy of profile, friends and calendar. Every row is keyed by user.
+- Writing the outbox only appends or deletes the operations that changed, instead of rewriting the whole list.
+- The first launch on this version imports the old cache in one transaction and removes the old keys only after it commits; if anything fails, the next launch retries and nothing is lost.
+
 ## V 02.03.00 - Works offline (unreleased)
 
 ### Added in V 02.03.00

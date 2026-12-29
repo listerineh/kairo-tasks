@@ -13,13 +13,17 @@ import 'app/di/injection.dart';
 import 'app/locale/locale_service.dart';
 import 'app/router/app_router.dart';
 import 'app/theme/theme_service.dart';
+import 'core/cache/json_cache.dart';
 import 'core/constants/app_constants.dart';
+import 'core/database/app_database.dart';
+import 'core/database/prefs_import.dart';
 import 'core/network/network_info.dart';
 import 'core/network/reachability.dart';
 import 'core/services/logger_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/notification_store.dart';
 import 'core/services/preferences_service.dart';
+import 'features/tasks/data/datasources/task_local_store.dart';
 
 Future<void> main() async {
   // Bindings, init and runApp must share one zone, or Flutter reports a
@@ -69,6 +73,22 @@ Future<void> _bootstrap() async {
   // Initialize dependency injection
   await configureDependencies();
   await getIt<PreferencesService>().load();
+
+  // Move the pre-2.4 cache out of SharedPreferences before anything reads
+  // tasks. A failure keeps the old keys for the next launch.
+  try {
+    await PrefsImport(
+      getIt<AppDatabase>(),
+      getIt<TaskLocalStore>(),
+      getIt<JsonCache>(),
+    ).run();
+  } on Object catch (e) {
+    // Never block launch: the old keys stay and the next launch retries.
+    LoggerService.instance.error(
+      'Device cache import failed',
+      data: {'operation': 'localDb.import', 'error': e.toString()},
+    );
+  }
 
   // One reachability value for the app: the device's connectivity here,
   // the outcome of each request in guardRemote.
