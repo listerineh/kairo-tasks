@@ -20,6 +20,9 @@ class PreferencesService {
   /// A fixed text scale, or null to follow the system.
   final ValueNotifier<double?> textScale = ValueNotifier<double?>(null);
 
+  /// Whether friends see "En foco" while a focus round runs (Yo › Privacidad).
+  final ValueNotifier<bool> showFocus = ValueNotifier<bool>(true);
+
   /// Haptics live in [HapticsService]; this is the same notifier.
   ValueNotifier<bool> get haptics => _haptics.enabled;
 
@@ -29,12 +32,20 @@ class PreferencesService {
   static const _kReduceMotion = 'pref_reduce_motion';
   static const _kHaptics = 'pref_haptics';
   static const _kTextScale = 'pref_text_scale';
+  static const _kShowFocus = 'pref_show_focus';
 
   Future<void> load() async {
     final prefs = await SharedPreferences.getInstance();
     reduceMotion.value = prefs.getBool(_kReduceMotion) ?? false;
     haptics.value = prefs.getBool(_kHaptics) ?? true;
     textScale.value = prefs.getDouble(_kTextScale);
+    showFocus.value = prefs.getBool(_kShowFocus) ?? true;
+  }
+
+  Future<void> setShowFocus({required bool value}) async {
+    showFocus.value = value;
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool(_kShowFocus, value);
   }
 
   Future<void> setReduceMotion({required bool value}) async {

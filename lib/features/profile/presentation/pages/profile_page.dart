@@ -237,6 +237,19 @@ class ProfileView extends StatelessWidget {
                   : null,
             ),
           ),
+          if (prefs != null)
+            ValueListenableBuilder<bool>(
+              valueListenable: prefs.showFocus,
+              builder: (context, value, _) => GroupedRow(
+                leading: const Icon(CupertinoIcons.timer),
+                title: l10n.showFocusSetting,
+                subtitle: l10n.showFocusSubtitle,
+                trailing: _Switch(
+                  value: value,
+                  onChanged: (v) => prefs.setShowFocus(value: v),
+                ),
+              ),
+            ),
         ],
       ),
       _section(

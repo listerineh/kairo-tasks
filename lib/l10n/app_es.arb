@@ -555,5 +555,12 @@
       }
     }
   },
-  "photoSaving": "Guardando foto…"
+  "photoSaving": "Guardando foto…",
+  "focusBadge": "En foco",
+  "focusMinutesLeft": "{minutes} min",
+  "@focusMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+  "friendFocusing": "{name}, en foco, quedan {minutes} min",
+  "@friendFocusing": {"placeholders": {"name": {"type": "String"}, "minutes": {"type": "int"}}},
+  "showFocusSetting": "Mostrar cuando estoy en foco",
+  "showFocusSubtitle": "Tus amigos ven «En foco» y los minutos que quedan, nunca la tarea."
 }

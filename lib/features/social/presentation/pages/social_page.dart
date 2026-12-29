@@ -28,6 +28,7 @@ import '../../../tasks/presentation/widgets/task_form_sheet.dart';
 import '../../domain/entities/friend.dart';
 import '../../domain/shared_tasks.dart';
 import '../bloc/social_bloc.dart';
+import '../cubit/friends_focus_cubit.dart';
 import '../widgets/add_friend_sheet.dart';
 import '../widgets/friend_sheet.dart';
 import '../widgets/friends_strip.dart';
@@ -37,20 +38,31 @@ import '../widgets/shared_task_card.dart';
 /// Juntos (docs/history/redesign-plan-2.0.md §2.3): requests, friends, and the tasks you
 /// share, with a nudge and a focus session for each.
 class SocialPage extends StatelessWidget {
-  const SocialPage({super.key, this.bloc});
+  const SocialPage({super.key, this.bloc, this.focus});
 
-  /// Tests pass their own; the app builds one from DI.
+  /// Tests pass their own; the app builds them from DI.
   final SocialBloc? bloc;
+  final FriendsFocusCubit? focus;
 
   @override
   Widget build(BuildContext context) {
     final injected = bloc;
-    return injected != null
-        ? BlocProvider.value(value: injected, child: const SocialView())
-        : BlocProvider(
+    final injectedFocus = focus;
+    return MultiBlocProvider(
+      providers: [
+        if (injected != null)
+          BlocProvider.value(value: injected)
+        else
+          BlocProvider(
             create: (_) => getIt<SocialBloc>()..add(const SocialStarted()),
-            child: const SocialView(),
-          );
+          ),
+        if (injectedFocus != null)
+          BlocProvider.value(value: injectedFocus)
+        else
+          BlocProvider(create: (_) => getIt<FriendsFocusCubit>()),
+      ],
+      child: const SocialView(),
+    );
   }
 }
 
@@ -64,31 +76,38 @@ class SocialView extends StatelessWidget {
   Widget build(BuildContext context) {
     return TaskFeedbackListener(
       child: BlocListener<SocialBloc, SocialState>(
-        listenWhen: (a, b) => a.noticeCount != b.noticeCount,
-        listener: _showNotice,
-        child: Scaffold(
-          backgroundColor: context.appColors.background,
-          body: SafeArea(
-            bottom: false,
-            child: DefaultTextStyle.merge(
-              style: TextStyle(color: context.appColors.label),
-              child: BlocBuilder<SocialBloc, SocialState>(
-                builder: (context, social) => switch (social.status) {
-                  SocialStatus.loading => const Center(child: KairoLoader()),
-                  SocialStatus.failure => _loadError(context),
-                  SocialStatus.offline => const OfflineState(),
-                  SocialStatus.ready => BlocBuilder<TasksBloc, TasksState>(
-                    buildWhen: (a, b) => a.tasks != b.tasks,
-                    builder: (context, tasks) => OnlineBuilder(
-                      builder: (context, online) => _content(
-                        context,
-                        social,
-                        sharedTasks(tasks.tasks),
-                        online: online,
+        // "En foco" follows whoever is a friend now.
+        listenWhen: (a, b) => a.friends != b.friends,
+        listener: (context, social) => context.read<FriendsFocusCubit>().watch([
+          for (final f in social.friends) f.id,
+        ]),
+        child: BlocListener<SocialBloc, SocialState>(
+          listenWhen: (a, b) => a.noticeCount != b.noticeCount,
+          listener: _showNotice,
+          child: Scaffold(
+            backgroundColor: context.appColors.background,
+            body: SafeArea(
+              bottom: false,
+              child: DefaultTextStyle.merge(
+                style: TextStyle(color: context.appColors.label),
+                child: BlocBuilder<SocialBloc, SocialState>(
+                  builder: (context, social) => switch (social.status) {
+                    SocialStatus.loading => const Center(child: KairoLoader()),
+                    SocialStatus.failure => _loadError(context),
+                    SocialStatus.offline => const OfflineState(),
+                    SocialStatus.ready => BlocBuilder<TasksBloc, TasksState>(
+                      buildWhen: (a, b) => a.tasks != b.tasks,
+                      builder: (context, tasks) => OnlineBuilder(
+                        builder: (context, online) => _content(
+                          context,
+                          social,
+                          sharedTasks(tasks.tasks),
+                          online: online,
+                        ),
                       ),
                     ),
-                  ),
-                },
+                  },
+                ),
               ),
             ),
           ),
@@ -151,9 +170,12 @@ class SocialView extends StatelessWidget {
           ),
         )
       else
-        FriendsStrip(
-          friends: state.friends,
-          onOpen: (f) => _openFriend(context, f),
+        BlocBuilder<FriendsFocusCubit, FriendsFocusState>(
+          builder: (context, focus) => FriendsStrip(
+            friends: state.friends,
+            focusing: focus.focusing,
+            onOpen: (f) => _openFriend(context, f),
+          ),
         ),
       if (state.friends.isNotEmpty) ...[
         Padding(
@@ -298,6 +320,7 @@ class _Header extends StatelessWidget {
   const _Header({required this.count, required this.onAdd});
 
   final int count;
+
   /// Null while offline: finding people needs the network.
   final VoidCallback? onAdd;
 

@@ -482,5 +482,12 @@
   "photoCameraDeniedBody": "To complete tasks with a photo, allow camera access in Settings.",
   "photoOpenSettings": "Open Settings",
   "photoOf": "Photo of {title}",
-  "photoSaving": "Saving photo…"
+  "photoSaving": "Saving photo…",
+  "focusBadge": "Focusing",
+  "focusMinutesLeft": "{minutes} min",
+  "@focusMinutesLeft": {"placeholders": {"minutes": {"type": "int"}}},
+  "friendFocusing": "{name}, focusing, {minutes} min left",
+  "@friendFocusing": {"placeholders": {"name": {"type": "String"}, "minutes": {"type": "int"}}},
+  "showFocusSetting": "Show when I'm focusing",
+  "showFocusSubtitle": "Friends see “Focusing” and the minutes left, never the task."
 }

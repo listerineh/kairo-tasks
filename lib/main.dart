@@ -10,6 +10,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import 'app/app.dart';
 import 'app/di/injection.dart';
+import 'app/focus_presence_sync.dart';
 import 'app/locale/locale_service.dart';
 import 'app/router/app_router.dart';
 import 'app/theme/theme_service.dart';
@@ -73,6 +74,8 @@ Future<void> _bootstrap() async {
   // Initialize dependency injection
   await configureDependencies();
   await getIt<PreferencesService>().load();
+  // "En foco": friends see a running focus round (Yo switch, on by default).
+  getIt<FocusPresenceSync>().start();
 
   // Move the pre-2.4 cache out of SharedPreferences before anything reads
   // tasks. A failure keeps the old keys for the next launch.

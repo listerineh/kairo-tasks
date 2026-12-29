@@ -64,11 +64,16 @@ import '../../features/profile/domain/repositories/profile_repository.dart'
 import '../../features/profile/presentation/cubit/profile_cubit.dart' as _i36;
 import '../../features/social/data/repositories/friends_repository_impl.dart'
     as _i880;
+import '../../features/social/data/services/realtime_focus_presence.dart'
+    as _i893;
 import '../../features/social/data/social_module.dart' as _i684;
 import '../../features/social/domain/repositories/friends_repository.dart'
     as _i555;
+import '../../features/social/domain/services/focus_presence.dart' as _i14;
 import '../../features/social/domain/usecases/get_friends.dart' as _i893;
 import '../../features/social/presentation/bloc/social_bloc.dart' as _i17;
+import '../../features/social/presentation/cubit/friends_focus_cubit.dart'
+    as _i355;
 import '../../features/tasks/data/datasources/task_local_store.dart' as _i265;
 import '../../features/tasks/data/datasources/task_remote_datasource.dart'
     as _i25;
@@ -86,6 +91,7 @@ import '../../features/tasks/domain/usecases/update_task.dart' as _i739;
 import '../../features/tasks/domain/usecases/watch_sync_status.dart' as _i580;
 import '../../features/tasks/domain/usecases/watch_tasks.dart' as _i517;
 import '../../features/tasks/presentation/bloc/tasks_bloc.dart' as _i447;
+import '../focus_presence_sync.dart' as _i1003;
 import 'register_module.dart' as _i291;
 
 extension GetItInjectableX on _i174.GetIt {
@@ -169,6 +175,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i158.WatchCalendarChanges>(),
       ),
     );
+    gh.lazySingleton<_i14.FocusPresence>(
+      () => _i893.RealtimeFocusPresence(
+        gh<_i454.SupabaseClient>(),
+        gh<_i369.CurrentUser>(),
+      ),
+    );
+    gh.factory<_i355.FriendsFocusCubit>(
+      () => _i355.FriendsFocusCubit(gh<_i14.FocusPresence>()),
+    );
     gh.lazySingleton<_i148.TaskRepository>(
       () => _i20.TaskRepositoryImpl(
         gh<_i25.TaskRemoteDataSource>(),
@@ -234,6 +249,13 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i580.WatchSyncStatus>(
       () => tasksModule.watchSyncStatus(gh<_i148.TaskRepository>()),
+    );
+    gh.lazySingleton<_i1003.FocusPresenceSync>(
+      () => _i1003.FocusPresenceSync(
+        gh<_i10.FocusCubit>(),
+        gh<_i14.FocusPresence>(),
+        gh<_i103.PreferencesService>(),
+      ),
     );
     gh.factory<_i447.TasksBloc>(
       () => _i447.TasksBloc(
