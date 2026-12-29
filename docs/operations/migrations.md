@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How a schema change is written, tested, approved, applied and rolled back |
 | **Audience** | Engineers changing the database, the owner applying changes |
-| **Last reviewed** | 2026-12-29, V 02.08.00 |
+| **Last reviewed** | 2026-12-29, V 02.08.03 |
 
 The production project is the live database for every user. Changes to it go through this process, with no exceptions.
 
@@ -50,7 +50,11 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-| Migration | Status |
+None. The last ones applied to production:
+
+| Migration | Applied |
 | --- | --- |
-| `20261229000001_goals.sql` | Written and covered by app tests; not applied |
-| `20261229000002_task_photos.sql` | Written; not applied. Deploy the updated `delete-account` function with it |
+| `20261229000001_goals.sql` | 2026-12-29 |
+| `20261229000002_task_photos.sql` | 2026-12-29, with `delete-account` v3 deployed |
+
+After applying, the advisors raised nothing new. Findings that were already there (auth calls re-evaluated per row in older policies, `public.rls_auto_enable` callable by `anon`, `pg_net` in `public`, a duplicate username index, leaked-password protection off) are left for `supabase-platform`.

@@ -48,7 +48,7 @@ The next release ships everything above, and is the first one for TestFlight and
 
 | # | Step | Owner | Where |
 | --- | --- | --- | --- |
-| 1 | Apply the `goals` and `task_photos` migrations to production and deploy `delete-account` | Owner's OK, then engineering | [Migrations](../operations/migrations.md#pending-in-production) |
+| 1 | ~~Apply the `goals` and `task_photos` migrations to production and deploy `delete-account`~~ Done 2026-12-29 | Engineering | [Migrations](../operations/migrations.md#pending-in-production) |
 | 2 | ~~Clear the offline copy fully on account deletion~~ Done in 2.8.3 | Engineering | [Privacy](../security/privacy.md#deletion) |
 | 3 | Try photos on a real iPhone: camera permission, offline capture, a friend sees the photo | Owner | [Task photos spec](../specs/groups-goals/SPEC-task-photos.md) |
 | 4 | Store leftovers: the terms link (404), localized sign-in strings, Spanish `InfoPlist.strings`, photos in the App Store and Play privacy answers | Engineering + owner | [Store listing](../product/store-listing.md) |
@@ -72,7 +72,7 @@ flowchart LR
 
 | Order | Module | Outcome | Depends on | Version |
 | --- | --- | --- | --- | --- |
-| 1 | `supabase-platform` | Server building blocks: scheduled jobs (streak close at midnight, "streak at risk" push at 20:00, cleanup of logs and orphaned photo files), a push queue with retries, Presence ("focusing now"), Broadcast (focus together, live nudges), group invite tokens, anonymous sign-in linked later, full-text search, advisors before each migration | — | 2.9 |
+| 1 | `supabase-platform` | Server building blocks, plus fixing the advisor findings already in production: scheduled jobs (streak close at midnight, "streak at risk" push at 20:00, cleanup of logs and orphaned photo files), a push queue with retries, Presence ("focusing now"), Broadcast (focus together, live nudges), group invite tokens, anonymous sign-in linked later, full-text search, advisors before each migration | — | 2.9 |
 | 2 | `streak` | The streak becomes a moment: its own view (current, best, week strip, month), a celebration when the day's streak is earned, milestones at 7, 30 and 100 days, an evening reminder. Designed on the canvas first | `supabase-platform` (cron, push) | 2.10 |
 | 3 | `groups` | Groups of up to 20 people, roles (owner, admin, member), invite by link, group settings, a Grupos section in Juntos | `supabase-platform` (invite tokens, Presence) | 2.11 |
 | 4 | `group-tasks` | Tasks for the whole group or some members, visibility rules per group (the strictest of group and personal privacy wins), group push | `groups` | 2.12 |
