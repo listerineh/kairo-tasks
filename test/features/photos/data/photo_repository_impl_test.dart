@@ -256,4 +256,21 @@ void main() {
     final photos = await latest();
     expect(photos['t1']?.localPath, '/photos/local-1.jpg');
   });
+
+  test('forgetLocal deletes the files, rows and outbox of that account only',
+      () async {
+    // One photo uploaded, one waiting offline.
+    await repository.attach('t1', photo);
+    when(() => remote.uploadFile(any(), any())).thenThrow(offline);
+    await repository.attach('t2', photo);
+    await store.putRow('other', serverRow('t9', owner: 'other'));
+    expect(files.files, hasLength(4));
+
+    await repository.forgetLocal('me');
+
+    expect(files.files, isEmpty);
+    expect(await store.readRows('me'), isEmpty);
+    expect(await store.readOutbox('me'), isEmpty);
+    expect(await store.readRows('other'), hasLength(1));
+  });
 }

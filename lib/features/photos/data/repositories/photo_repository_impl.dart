@@ -228,6 +228,21 @@ class PhotoRepositoryImpl implements PhotoRepository {
   }
 
   @override
+  Future<void> forgetLocal(String userId) => _locked(() async {
+    _retry?.cancel();
+    _retry = null;
+    _urls.clear();
+    final rows = await _local.readRows(userId) ?? const [];
+    final ops = await _local.readOutbox(userId);
+    for (final changes in [...rows, for (final o in ops) o.changes]) {
+      await _files.delete(changes[TaskPhotoModel.localKey] as String?);
+      await _files.delete(changes[TaskPhotoModel.localThumbKey] as String?);
+    }
+    await _local.writeRows(userId, const []);
+    await _local.writeOutbox(userId, const []);
+  });
+
+  @override
   Future<Either<Failure, Unit>> remove(String taskId) async {
     final userId = _user.id;
     if (userId == null) return const Left(_signedOut);

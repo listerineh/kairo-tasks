@@ -37,6 +37,11 @@ abstract class PhotoRepository {
   /// Removes [taskId]'s photo, here and on the server.
   Future<Either<Failure, Unit>> remove(String taskId);
 
+  /// Deletes everything of [userId] kept on this device: the photo files,
+  /// the stored rows and the outbox. Nothing is sent to the server (account
+  /// deletion removes it there).
+  Future<void> forgetLocal(String userId);
+
   /// The file to show: the local copy when there is one, otherwise a
   /// signed URL. Null when it cannot be reached (offline, no copy).
   Future<PhotoSource?> source(TaskPhoto photo, {required bool thumb});

@@ -5,11 +5,12 @@ import 'package:injectable/injectable.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/cache/json_cache.dart';
+import '../../../../core/database/app_database.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/guard_remote.dart';
 import '../../../../core/session/current_user.dart';
-import '../../../tasks/data/datasources/task_local_store.dart';
+import '../../../photos/domain/repositories/photo_repository.dart';
 import '../../domain/entities/profile.dart';
 import '../../domain/repositories/profile_repository.dart';
 
@@ -18,7 +19,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
   ProfileRepositoryImpl(
     this._client,
     this._user,
-    this._tasksCache,
+    this._db,
+    this._photos,
     this._cache,
   );
 
@@ -29,8 +31,12 @@ class ProfileRepositoryImpl implements ProfileRepository {
   final JsonCache _cache;
   static const _cacheKey = 'profile';
 
-  /// The offline copy of the tasks, forgotten when the account is deleted.
-  final TaskLocalStore _tasksCache;
+  /// The offline copy of every feature, forgotten when the account is
+  /// deleted.
+  final AppDatabase _db;
+
+  /// Removes this account's photo files from the device.
+  final PhotoRepository _photos;
 
   @override
   Future<Profile?> cachedProfile() async {
@@ -132,8 +138,10 @@ class ProfileRepositoryImpl implements ProfileRepository {
     // The function finds the user from the session's token, never from an id
     // sent by the app, and removes avatars, rows and the auth user.
     await _client.functions.invoke('delete-account', method: HttpMethod.post);
-    await _tasksCache.clear(me);
-    await _cache.clear(me);
+    // Then nothing of the account stays on this phone: photo files first
+    // (their paths live in the tables), then every table.
+    await _photos.forgetLocal(me);
+    await _db.clearUser(me);
     return unit;
   });
 
