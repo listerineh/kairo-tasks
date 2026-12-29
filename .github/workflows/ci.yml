@@ -54,3 +54,33 @@ jobs:
           name: golden-failures
           path: test/goldens/failures/
           if-no-files-found: ignore
+
+  database:
+    # Applies every migration from zero on a local Supabase and runs the
+    # pgTAP tests in supabase/tests/database, plus the Edge Function tests.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Supabase CLI
+        uses: supabase/setup-cli@v1
+        with:
+          # Same version used locally (docs/operations/migrations.md).
+          version: 2.72.7
+
+      # Only the database, auth, storage, realtime and REST are needed.
+      - name: Start Supabase and apply migrations
+        run: supabase start -x studio,imgproxy,inbucket,edge-runtime,logflare,vector,supavisor
+
+      - name: pgTAP tests
+        run: supabase test db
+
+      - name: Setup Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.1.x
+
+      - name: Edge Function tests
+        run: deno test supabase/functions/push/drain_test.ts supabase/functions/storage-cleanup/cleanup_test.ts
