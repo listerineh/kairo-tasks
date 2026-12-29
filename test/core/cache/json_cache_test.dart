@@ -1,18 +1,23 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kairotasks/core/cache/json_cache.dart';
+import 'package:kairotasks/core/database/app_database.dart';
 import 'package:kairotasks/core/errors/exceptions.dart';
 import 'package:kairotasks/core/errors/failures.dart';
 import 'package:kairotasks/core/network/reachability.dart';
-import 'package:shared_preferences/shared_preferences.dart';
+
+import '../../helpers/test_database.dart';
 
 void main() {
+  late AppDatabase db;
   late JsonCache cache;
 
   setUp(() {
-    SharedPreferences.setMockInitialValues({});
     Reachability.instance.reset();
-    cache = JsonCache();
+    db = testDatabase();
+    cache = JsonCache(db);
   });
+
+  tearDown(() => db.close());
 
   test('stores per user and clears one user only', () async {
     await cache.write('a', 'k', {'x': 1});
@@ -71,7 +76,7 @@ void main() {
         5,
       );
       // The refresh still runs in the background and updates the copy.
-      await Future<void>.delayed(Duration.zero);
+      await Future<void>.delayed(const Duration(milliseconds: 50));
       expect(fetched, isTrue);
       expect(await cache.read('a', 'n'), 9);
     });

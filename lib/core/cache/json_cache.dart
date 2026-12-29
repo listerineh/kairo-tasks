@@ -2,9 +2,10 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:dartz/dartz.dart';
+import 'package:drift/drift.dart';
 import 'package:injectable/injectable.dart';
-import 'package:shared_preferences/shared_preferences.dart';
 
+import '../database/app_database.dart';
 import '../errors/exceptions.dart';
 import '../errors/failures.dart';
 import '../network/guard_remote.dart';
@@ -12,38 +13,42 @@ import '../network/reachability.dart';
 
 /// The last good copy of data that otherwise needs the network (profile,
 /// friends, friends' calendar), so screens can show it offline. One JSON
-/// value per user and key, in SharedPreferences like the tasks copy.
+/// value per user and key, in the `cache_entries` table.
 @lazySingleton
 class JsonCache {
-  static const _prefix = 'json_cache_v1';
+  JsonCache(this._db);
 
-  static String _key(String userId, String key) => '$_prefix.$userId.$key';
+  final AppDatabase _db;
 
   /// The stored value, or null when there is none or it can't be read.
   Future<Object?> read(String userId, String key) async {
-    final prefs = await SharedPreferences.getInstance();
-    final raw = prefs.getString(_key(userId, key));
-    if (raw == null) return null;
+    final row =
+        await (_db.select(_db.cacheEntries)
+              ..where((e) => e.userId.equals(userId) & e.entryKey.equals(key)))
+            .getSingleOrNull();
+    if (row == null) return null;
     try {
-      return jsonDecode(raw);
+      return jsonDecode(row.value);
     } on FormatException {
       return null;
     }
   }
 
-  Future<void> write(String userId, String key, Object? value) async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setString(_key(userId, key), jsonEncode(value));
-  }
+  Future<void> write(String userId, String key, Object? value) => _db
+      .into(_db.cacheEntries)
+      .insertOnConflictUpdate(
+        CacheEntriesCompanion.insert(
+          userId: userId,
+          entryKey: key,
+          value: jsonEncode(value),
+          updatedAt: DateTime.now(),
+        ),
+      );
 
-  /// Forgets everything stored for [userId] (sign out, account deleted).
-  Future<void> clear(String userId) async {
-    final prefs = await SharedPreferences.getInstance();
-    final start = '$_prefix.$userId.';
-    for (final key in prefs.getKeys().where((k) => k.startsWith(start))) {
-      await prefs.remove(key);
-    }
-  }
+  /// Forgets everything stored for [userId] (account deleted).
+  Future<void> clear(String userId) => (_db.delete(
+    _db.cacheEntries,
+  )..where((e) => e.userId.equals(userId))).go();
 
   /// Reads [key] for [userId] from the server, keeping a copy, and falls
   /// back to the copy when the server can't be reached.
