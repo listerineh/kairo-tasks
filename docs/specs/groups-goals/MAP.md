@@ -29,6 +29,8 @@
 | `task-photos` | Complete a task with a photo (built 2026-12-29, `V 02.08.00`): take one with the camera when checking a task off, compressed on the device, kept locally and uploaded through the outbox to a private bucket; shown on the task and in Hechas. Base for a future `wrapped` (yearly or monthly recap with photos and metrics) | `local-db` |
 | `docs` | Professional documentation for the whole app (built 2026-12-29, `V 02.08.01`): a product-grade README, a docs handbook (product, engineering, operations, security, ADRs), CONTRIBUTING and SECURITY, every doc checked against the code as of `V 02.08.00`, and a test that fails on broken links | — |
 
+Status of every module (built, released, next) lives in the [roadmap](../../product/roadmap.md).
+
 Build order: `kairo-loader` → `offline-first` → `local-db` → `someday-visibility` → `goals` → `groups` → `group-tasks` → `group-goals`. `calendar-sync` and `streak` have no dependency and can go in any slot. `supabase-platform` goes before `streak` and `groups`, which use its cron jobs, Presence and invite tokens. `task-photos` can go in any slot after `local-db`. `docs` goes after the module in progress lands, so it describes the code as it is.
 
 `offline-first` goes before the new features so goals and groups are built cache-first from the start, and its "paused" states use the new loader.

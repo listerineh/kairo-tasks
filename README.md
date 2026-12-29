@@ -72,7 +72,7 @@ The [handbook](docs/README.md) indexes every document by reader: product, engine
 
 ## Project status
 
-Kairo 2.0 shipped on 2026-11-12. Versions 2.1 to 2.8 are built and in pre-release testing, not yet in the stores. Versions and release notes are in the [changelog](CHANGELOG.md); planned work is in the [roadmap](docs/product/roadmap.md).
+Kairo 2.0 was released on 2026-11-12 as an Android APK. Versions 2.1 to 2.8 are built and waiting for the first App Store and Google Play release; what blocks it and what comes next are in the [roadmap](docs/product/roadmap.md). Versions and release notes are in the [changelog](CHANGELOG.md).
 
 ## Security
 
