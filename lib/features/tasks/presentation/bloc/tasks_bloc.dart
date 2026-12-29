@@ -45,6 +45,7 @@ class TaskCreateRequested extends TasksEvent {
     this.startDate,
     this.dueDate,
     this.sharedWith,
+    this.goalId,
   });
 
   final String title;
@@ -54,6 +55,9 @@ class TaskCreateRequested extends TasksEvent {
   final DateTime? dueDate;
   final List<String>? sharedWith;
 
+  /// The goal the new task joins, if any.
+  final String? goalId;
+
   @override
   List<Object?> get props => [
     title,
@@ -62,6 +66,7 @@ class TaskCreateRequested extends TasksEvent {
     startDate,
     dueDate,
     sharedWith,
+    goalId,
   ];
 }
 
@@ -367,6 +372,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
       startDate: event.startDate,
       dueDate: event.dueDate,
       sharedWithIds: event.sharedWith,
+      goal: event.goalId == null ? null : GoalLink(event.goalId),
     );
     final result = await _createTask(draft);
     // The realtime stream brings the new task into the list.
@@ -418,6 +424,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
         completedAt: current.completedAt,
         sharedWith: current.sharedWith,
         color: current.color,
+        goalId: draft.goal == null ? current.goalId : draft.goal!.goalId,
       );
 
   Future<void> _onStatusToggled(

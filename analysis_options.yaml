@@ -5,6 +5,7 @@ analyzer:
     - "**/*.g.dart"
     - "**/*.freezed.dart"
     - "**/*.config.dart"
+    - test/core/database/generated/**
     - build/**
     - android/**
     - ios/**

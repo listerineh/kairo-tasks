@@ -305,7 +305,7 @@ void main() {
   });
 
   test(
-    'a goal that is not the owner\'s is dropped, the task still goes',
+    "a goal that is not the owner's is dropped, the task still goes",
     () async {
       var calls = 0;
       when(() => remote.insertTask(any())).thenAnswer((inv) async {

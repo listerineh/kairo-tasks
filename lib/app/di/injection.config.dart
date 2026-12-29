@@ -44,6 +44,7 @@ import '../../features/goals/data/datasources/goal_remote_datasource.dart'
 import '../../features/goals/data/repositories/goal_repository_impl.dart'
     as _i942;
 import '../../features/goals/domain/repositories/goal_repository.dart' as _i112;
+import '../../features/goals/presentation/bloc/goals_bloc.dart' as _i157;
 import '../../features/profile/data/repositories/profile_repository_impl.dart'
     as _i334;
 import '../../features/profile/domain/repositories/profile_repository.dart'
@@ -209,6 +210,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i18.TaskReminders>(),
         gh<_i369.CurrentUser>(),
       ),
+    );
+    gh.factory<_i157.GoalsBloc>(
+      () => _i157.GoalsBloc(gh<_i112.GoalRepository>()),
     );
     gh.factory<_i893.GetFriends>(
       () => socialModule.getFriends(gh<_i555.FriendsRepository>()),
