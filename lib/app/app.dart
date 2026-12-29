@@ -13,6 +13,7 @@ import '../features/dashboard/presentation/widgets/streak_celebration.dart';
 import '../features/goals/domain/goal_progress.dart';
 import '../features/goals/presentation/bloc/goals_bloc.dart';
 import '../features/goals/presentation/widgets/goal_complete.dart';
+import '../features/photos/presentation/cubit/photos_cubit.dart';
 import '../features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'di/injection.dart';
 import 'locale/locale_service.dart';
@@ -28,6 +29,8 @@ class KairoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Set by the deletion listener's listenWhen, which sees both states.
+    String? deletedTaskId;
     return MultiBlocProvider(
       providers: [
         BlocProvider(
@@ -39,6 +42,7 @@ class KairoApp extends StatelessWidget {
         BlocProvider(
           create: (_) => getIt<GoalsBloc>()..add(const GoalsLoadRequested()),
         ),
+        BlocProvider(create: (_) => getIt<PhotosCubit>()..load()),
       ],
       child: MultiBlocListener(
         listeners: [
@@ -51,6 +55,27 @@ class KairoApp extends StatelessWidget {
             listener: (context, _) {
               context.read<TasksBloc>().add(const TasksLoadRequested());
               context.read<GoalsBloc>().add(const GoalsLoadRequested());
+              context.read<PhotosCubit>().load();
+            },
+          ),
+          // A deleted task takes its photo with it, once the undo window
+          // has passed and the task is really gone.
+          BlocListener<TasksBloc, TasksState>(
+            listenWhen: (previous, current) {
+              final gone = previous.pendingDeletion;
+              if (gone == null ||
+                  current.pendingDeletion?.id == gone.id ||
+                  current.tasks.any((t) => t.id == gone.id)) {
+                return false;
+              }
+              deletedTaskId = gone.id;
+              return true;
+            },
+            listener: (context, _) {
+              if (deletedTaskId case final id?) {
+                unawaited(context.read<PhotosCubit>().remove(id));
+              }
+              deletedTaskId = null;
             },
           ),
           // Goals follow the task list: progress and achievements.

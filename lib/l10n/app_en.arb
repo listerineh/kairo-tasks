@@ -471,5 +471,16 @@
   "planList": "List",
   "searchTitle": "Search",
   "searchHint": "Search by title or note",
-  "searchTasksAction": "Search tasks"
+  "searchTasksAction": "Search tasks",
+  "completeWithPhoto": "Complete with photo",
+  "photoChange": "Change photo",
+  "photoRemove": "Remove photo",
+  "photoRemoveTitle": "Remove the photo?",
+  "photoRemoveBody": "The task stays completed; only the photo is deleted.",
+  "photoFailed": "Couldn't save the photo. Try again.",
+  "photoCameraDeniedTitle": "Kairo can't use the camera",
+  "photoCameraDeniedBody": "To complete tasks with a photo, allow camera access in Settings.",
+  "photoOpenSettings": "Open Settings",
+  "photoOf": "Photo of {title}",
+  "photoSaving": "Saving photo…"
 }

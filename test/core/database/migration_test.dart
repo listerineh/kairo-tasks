@@ -19,4 +19,18 @@ void main() {
     await verifier.migrateAndValidate(db, 2);
     await db.close();
   });
+
+  test('v2 upgrades to v3 (task photos)', () async {
+    final connection = await verifier.startAt(2);
+    final db = AppDatabase(connection);
+    await verifier.migrateAndValidate(db, 3);
+    await db.close();
+  });
+
+  test('v1 upgrades straight to v3', () async {
+    final connection = await verifier.startAt(1);
+    final db = AppDatabase(connection);
+    await verifier.migrateAndValidate(db, 3);
+    await db.close();
+  });
 }

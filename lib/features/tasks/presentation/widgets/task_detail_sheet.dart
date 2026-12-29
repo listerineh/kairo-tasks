@@ -1,5 +1,9 @@
+import 'dart:async';
+
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../app/di/injection.dart';
 import '../../../../app/theme/app_colors.dart';
@@ -7,7 +11,14 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/session/current_user.dart';
+import '../../../../core/widgets/kairo_button.dart';
+import '../../../photos/presentation/cubit/photos_cubit.dart';
+import '../../../photos/presentation/widgets/complete_with_photo.dart';
+import '../../../photos/presentation/widgets/photo_viewer.dart';
+import '../../../photos/presentation/widgets/task_photo_image.dart';
+import '../../../photos/presentation/widgets/task_photo_thumb.dart';
 import '../../domain/entities/task_entity.dart';
+import '../bloc/tasks_bloc.dart';
 
 class TaskDetailSheet extends StatelessWidget {
   const TaskDetailSheet({
@@ -85,6 +96,7 @@ class TaskDetailSheet extends StatelessWidget {
               const SizedBox(height: AppSpacing.spacing16),
               _SharedSection(task: task, colors: colors),
             ],
+            if (maybePhotosCubit(context) != null) _PhotoSection(task: task),
             const SizedBox(height: AppSpacing.spacing24),
             SizedBox(
               width: double.infinity,
@@ -98,6 +110,109 @@ class TaskDetailSheet extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// The task's photo, large, with change and remove for its owner; for an
+/// unfinished task of mine, "Completar con foto" instead.
+class _PhotoSection extends StatelessWidget {
+  const _PhotoSection({required this.task});
+
+  final TaskEntity task;
+
+  bool get _done => task.status == TaskStatus.completed;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final isOwner = task.ownerId == getIt<CurrentUser>().id;
+    return BlocBuilder<PhotosCubit, PhotosState>(
+      buildWhen: (a, b) =>
+          a.photoFor(task.id) != b.photoFor(task.id) ||
+          (a.busyTaskId == task.id) != (b.busyTaskId == task.id),
+      builder: (context, state) {
+        final photo = state.photoFor(task.id);
+        final busy = state.busyTaskId == task.id;
+        if (photo == null) {
+          if (_done || !isOwner) return const SizedBox.shrink();
+          return Padding(
+            padding: const EdgeInsets.only(top: AppSpacing.spacing16),
+            child: KairoButton(
+              label: busy ? l10n.photoSaving : l10n.completeWithPhoto,
+              icon: CupertinoIcons.camera,
+              variant: KairoButtonVariant.tinted,
+              loading: busy,
+              expand: true,
+              onPressed: busy
+                  ? null
+                  : () => unawaited(
+                      takeTaskPhoto(
+                        context,
+                        task.id,
+                        onSaved: () {
+                          if (!context.mounted) return;
+                          context.read<TasksBloc>().add(
+                            TaskStatusToggled(task.id),
+                          );
+                          Navigator.of(context).maybePop();
+                        },
+                      ),
+                    ),
+            ),
+          );
+        }
+        return Padding(
+          padding: const EdgeInsets.only(top: AppSpacing.spacing16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Semantics(
+                button: true,
+                image: true,
+                label: l10n.photoOf(task.title),
+                child: GestureDetector(
+                  onTap: () => showPhotoViewer(context, photo, task.title),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(18),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 280),
+                      child: AspectRatio(
+                        aspectRatio: photo.aspectRatio,
+                        child: TaskPhotoImage(photo: photo, thumb: false),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (isOwner)
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  children: [
+                    KairoButton(
+                      label: l10n.photoChange,
+                      variant: KairoButtonVariant.plain,
+                      loading: busy,
+                      onPressed: busy
+                          ? null
+                          : () => unawaited(takeTaskPhoto(context, task.id)),
+                    ),
+                    KairoButton(
+                      label: l10n.photoRemove,
+                      variant: KairoButtonVariant.plain,
+                      destructive: true,
+                      onPressed: busy
+                          ? null
+                          : () => unawaited(
+                              confirmRemovePhoto(context, task.id),
+                            ),
+                    ),
+                  ],
+                ),
+            ],
+          ),
+        );
+      },
     );
   }
 }

@@ -537,5 +537,23 @@
   "planList": "Lista",
   "searchTitle": "Buscar",
   "searchHint": "Busca por título o nota",
-  "searchTasksAction": "Buscar tareas"
+  "searchTasksAction": "Buscar tareas",
+  "completeWithPhoto": "Completar con foto",
+  "photoChange": "Cambiar foto",
+  "photoRemove": "Quitar foto",
+  "photoRemoveTitle": "¿Quitar la foto?",
+  "photoRemoveBody": "La tarea sigue completada; solo se borra la foto.",
+  "photoFailed": "No se pudo guardar la foto. Inténtalo de nuevo.",
+  "photoCameraDeniedTitle": "Kairo no puede usar la cámara",
+  "photoCameraDeniedBody": "Para completar tareas con una foto, permite el acceso a la cámara en Ajustes.",
+  "photoOpenSettings": "Abrir Ajustes",
+  "photoOf": "Foto de {title}",
+  "@photoOf": {
+    "placeholders": {
+      "title": {
+        "type": "String"
+      }
+    }
+  },
+  "photoSaving": "Guardando foto…"
 }
