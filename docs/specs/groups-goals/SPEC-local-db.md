@@ -1,6 +1,6 @@
 # Spec: local-db (SQLite on the device)
 
-> Module `local-db` of the [capability map](MAP.md). Depends on `offline-first` (merged in V 02.03.00). Status: draft, waiting for the owner's approval.
+> Module `local-db` of the [capability map](MAP.md). Depends on `offline-first` (merged in V 02.03.00). Status: approved 2026-12-29 and implemented.
 
 ## Objective
 
@@ -115,6 +115,14 @@ class DriftTaskLocalStore implements TaskLocalStore {
 ## Success criteria
 
 Analyze is clean and tests are green, including the migration and import tests. A device that had V 02.03.00 updates and keeps its cached tasks and pending changes offline. Version `V 02.04.00` in `CHANGELOG.md`.
+
+## Deviations (implementation)
+
+- **Versions pinned:** `drift` and `drift_dev` stay below 2.32 (2.31.0, `drift_flutter` 0.2.8). Newer `drift_dev` needs analyzer 10+, and `injectable_generator` is on analyzer 9. Lift the pin when injectable moves.
+- **File name** is `kairo.sqlite` (drift_flutter's default extension), not `kairo.db`.
+- **Migration test:** a v1 test checks the schema version and that the tables exist. `SchemaVerifier` with exported schemas comes with the first v2 migration (goals), when there is something to verify against.
+- **"Fetched but empty"** is a marker row in `cache_entries` (`_tasks_fetched`), so an empty task list still reads back as empty rather than "never fetched".
+- **Import in `main`:** it is awaited after DI and before the router, and any error is caught so launch never blocks.
 
 ## Open questions
 

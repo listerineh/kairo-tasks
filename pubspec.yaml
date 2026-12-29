@@ -1,7 +1,7 @@
 name: kairotasks
 description: "Collaborative productivity app that elevates task management with real-time social features, calendar views, and accessibility-first design."
 publish_to: 'none'
-version: 2.3.0+122
+version: 2.4.0+123
 
 environment:
   sdk: ^3.13.1
@@ -57,6 +57,9 @@ dependencies:
   crypto: ^3.0.7
   image_picker: ^1.2.3
   flutter_timezone: ^5.1.0
+  # drift_dev 2.32+ needs analyzer 10+, injectable_generator is on 9.
+  drift: '>=2.28.0 <2.32.0'
+  drift_flutter: '>=0.2.0 <0.4.0'
 dev_dependencies:
   flutter_test:
     sdk: flutter
@@ -67,6 +70,7 @@ dev_dependencies:
   # Code Generation
   build_runner: ^2.4.14
   injectable_generator: ^2.7.0
+  drift_dev: '>=2.28.2 <2.32.0'
 
   # Icon generation
   flutter_launcher_icons: ^0.14.0
