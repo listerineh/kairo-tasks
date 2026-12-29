@@ -38,6 +38,12 @@ import '../../features/calendar/presentation/cubit/calendar_cubit.dart'
 import '../../features/focus/data/notification_focus_alarm.dart' as _i295;
 import '../../features/focus/domain/focus_session.dart' as _i9;
 import '../../features/focus/presentation/cubit/focus_cubit.dart' as _i10;
+import '../../features/goals/data/datasources/goal_local_store.dart' as _i319;
+import '../../features/goals/data/datasources/goal_remote_datasource.dart'
+    as _i292;
+import '../../features/goals/data/repositories/goal_repository_impl.dart'
+    as _i942;
+import '../../features/goals/domain/repositories/goal_repository.dart' as _i112;
 import '../../features/profile/data/repositories/profile_repository_impl.dart'
     as _i334;
 import '../../features/profile/domain/repositories/profile_repository.dart'
@@ -104,6 +110,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i892.NetworkInfo>(
       () => _i892.NetworkInfoImpl(gh<_i895.Connectivity>()),
     );
+    gh.lazySingleton<_i292.GoalRemoteDataSource>(
+      () => _i292.GoalRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
+    );
     gh.lazySingleton<_i265.TaskLocalStore>(
       () => _i265.DriftTaskLocalStore(gh<_i50.AppDatabase>()),
     );
@@ -123,6 +132,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i994.JsonCache>(),
       ),
     );
+    gh.lazySingleton<_i319.GoalLocalStore>(
+      () => _i319.DriftGoalLocalStore(gh<_i50.AppDatabase>()),
+    );
     gh.factory<_i410.LoadFriendCalendar>(
       () => calendarModule.loadFriendCalendar(gh<_i241.CalendarRepository>()),
     );
@@ -139,6 +151,14 @@ extension GetItInjectableX on _i174.GetIt {
       () => _i20.TaskRepositoryImpl(
         gh<_i25.TaskRemoteDataSource>(),
         gh<_i265.TaskLocalStore>(),
+        gh<_i892.NetworkInfo>(),
+        gh<_i369.CurrentUser>(),
+      ),
+    );
+    gh.lazySingleton<_i112.GoalRepository>(
+      () => _i942.GoalRepositoryImpl(
+        gh<_i292.GoalRemoteDataSource>(),
+        gh<_i319.GoalLocalStore>(),
         gh<_i892.NetworkInfo>(),
         gh<_i369.CurrentUser>(),
       ),

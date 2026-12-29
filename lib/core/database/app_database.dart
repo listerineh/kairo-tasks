@@ -55,9 +55,39 @@ class CacheEntries extends Table {
   Set<Column> get primaryKey => {userId, entryKey};
 }
 
+/// The last goal rows fetched from the server, one per goal and user.
+@DataClassName('CachedGoalRow')
+class CachedGoals extends Table {
+  TextColumn get userId => text()();
+  TextColumn get id => text()();
+  IntColumn get position => integer()();
+  TextColumn get updatedAt => text().nullable()();
+
+  /// The whole row as JSON.
+  TextColumn get data => text()();
+
+  @override
+  Set<Column> get primaryKey => {userId, id};
+}
+
+/// Goal changes not confirmed by the server yet, in order (same rules as
+/// the task outbox).
+@DataClassName('GoalOutboxRow')
+@TableIndex(name: 'goal_outbox_user', columns: {#userId})
+class GoalOutboxOps extends Table {
+  IntColumn get seq => integer().autoIncrement()();
+  TextColumn get userId => text()();
+  TextColumn get goalId => text()();
+  TextColumn get kind => text()();
+  TextColumn get at => text()();
+  TextColumn get changes => text()();
+}
+
 /// The on-device database (`kairo.sqlite`). Every table is keyed by user,
 /// so another account on the same phone never reads someone else's rows.
-@DriftDatabase(tables: [CachedTasks, OutboxOps, CacheEntries])
+@DriftDatabase(
+  tables: [CachedTasks, OutboxOps, CacheEntries, CachedGoals, GoalOutboxOps],
+)
 class AppDatabase extends _$AppDatabase {
   /// [executor] is for tests (an in-memory database); the app opens the
   /// file in drift's background isolate.
@@ -65,12 +95,20 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'kairo'));
 
   @override
-  int get schemaVersion => 1;
+  int get schemaVersion => 2;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
     onCreate: (m) => m.createAll(),
-    // Goals and groups add their tables here as schema version 2, 3...
+    onUpgrade: (m, from, to) async {
+      // v2: goals.
+      if (from < 2) {
+        await m.createTable(cachedGoals);
+        await m.createTable(goalOutboxOps);
+        await m.createIndex(goalOutboxUser);
+      }
+      // Groups add their tables here as schema version 3...
+    },
   );
 
   /// Forgets every row of [userId] (account deleted).
@@ -78,5 +116,7 @@ class AppDatabase extends _$AppDatabase {
     await (delete(cachedTasks)..where((t) => t.userId.equals(userId))).go();
     await (delete(outboxOps)..where((t) => t.userId.equals(userId))).go();
     await (delete(cacheEntries)..where((t) => t.userId.equals(userId))).go();
+    await (delete(cachedGoals)..where((t) => t.userId.equals(userId))).go();
+    await (delete(goalOutboxOps)..where((t) => t.userId.equals(userId))).go();
   });
 }
