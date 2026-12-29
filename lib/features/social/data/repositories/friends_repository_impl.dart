@@ -4,7 +4,10 @@ import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/cache/json_cache.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
+import '../../../../core/network/guard_remote.dart';
 import '../../../../core/session/current_user.dart';
 import '../../domain/entities/friend.dart';
 import '../../domain/entities/person.dart';
@@ -12,10 +15,13 @@ import '../../domain/repositories/friends_repository.dart';
 
 @LazySingleton(as: FriendsRepository)
 class FriendsRepositoryImpl implements FriendsRepository {
-  FriendsRepositoryImpl(this._client, this._user);
+  FriendsRepositoryImpl(this._client, this._user, this._cache);
 
   final SupabaseClient _client;
   final CurrentUser _user;
+
+  /// Last friends and requests seen, shown offline.
+  final JsonCache _cache;
 
   static const _profile = 'id, username, display_name, avatar_url';
 
@@ -24,8 +30,9 @@ class FriendsRepositoryImpl implements FriendsRepository {
   static const _tooSoon = 'KN001';
 
   @override
-  Future<Either<Failure, List<Friend>>> getFriends() => _run((me) async {
-    final rows = await _client
+  Future<Either<Failure, List<Friend>>> getFriends() => _cached(
+    'friends',
+    (me) => _client
         .from('friendships')
         .select('''
           id,
@@ -37,24 +44,24 @@ class FriendsRepositoryImpl implements FriendsRepository {
           addressee:profiles!addressee_id($_profile)
         ''')
         .or('requester_id.eq.$me,addressee_id.eq.$me')
-        .eq('status', 'accepted');
-    return [
-      for (final row in List<Map<String, dynamic>>.from(rows))
-        _friendFrom(row, me),
-    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
-  });
+        .eq('status', 'accepted'),
+    (rows, me) => [
+      for (final row in rows) _friendFrom(row, me),
+    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+  );
 
   @override
   Future<Either<Failure, List<FriendRequest>>> getIncomingRequests() =>
-      _run((me) async {
-        final rows = await _client
+      _cached(
+        'friend_requests_in',
+        (me) => _client
             .from('friendships')
             .select('id, requester:profiles!requester_id($_profile)')
             .eq('addressee_id', me)
             .eq('status', 'pending')
-            .order('created_at', ascending: false);
-        return [
-          for (final row in List<Map<String, dynamic>>.from(rows))
+            .order('created_at', ascending: false),
+        (rows, me) => [
+          for (final row in rows)
             if (row['requester'] != null)
               FriendRequest(
                 id: row['id'] as String,
@@ -63,21 +70,19 @@ class FriendsRepositoryImpl implements FriendsRepository {
                   Relation.incoming,
                 ),
               ),
-        ];
-      });
+        ],
+      );
 
   @override
-  Future<Either<Failure, Set<String>>> getSentRequestIds() => _run((me) async {
-    final rows = await _client
+  Future<Either<Failure, Set<String>>> getSentRequestIds() => _cached(
+    'friend_requests_out',
+    (me) => _client
         .from('friendships')
         .select('addressee_id')
         .eq('requester_id', me)
-        .eq('status', 'pending');
-    return {
-      for (final row in List<Map<String, dynamic>>.from(rows))
-        row['addressee_id'] as String,
-    };
-  });
+        .eq('status', 'pending'),
+    (rows, me) => {for (final row in rows) row['addressee_id'] as String},
+  );
 
   @override
   Future<Either<Failure, List<Person>>> searchPeople(String query) =>
@@ -182,12 +187,32 @@ class FriendsRepositoryImpl implements FriendsRepository {
     return out.stream;
   }
 
+  /// A read that falls back to the last copy offline ([JsonCache]).
+  Future<Either<Failure, T>> _cached<T>(
+    String key,
+    Future<Object?> Function(String me) fetch,
+    T Function(List<Map<String, dynamic>> rows, String me) build,
+  ) {
+    final me = _user.id;
+    return _cache.readThrough(
+      userId: me,
+      key: key,
+      fetch: () => fetch(me!),
+      build: (raw) => build(
+        [for (final r in raw! as List) Map<String, dynamic>.from(r as Map)],
+        me!,
+      ),
+    );
+  }
+
   Future<Either<Failure, T>> _run<T>(Future<T> Function(String me) body) async {
     final me = _user.id;
     if (me == null) return const Left(AuthFailure(message: 'Not signed in'));
     try {
-      return Right(await body(me));
-    } on PostgrestException catch (e) {
+      return Right(await guardRemote(() => body(me)));
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message));
+    } on ServerException catch (e) {
       if (e.code == _tooSoon) return const Left(NudgeTooSoonFailure());
       return Left(ServerFailure(message: e.message));
     }

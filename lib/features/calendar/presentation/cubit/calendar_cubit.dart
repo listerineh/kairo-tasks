@@ -4,6 +4,8 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
+import '../../../../core/errors/failures.dart';
+import '../../../../core/network/reachability.dart';
 import '../../../../core/services/logger_service.dart';
 import '../../domain/calendar_range.dart';
 import '../../domain/entities/friend_calendar.dart';
@@ -63,6 +65,7 @@ class CalendarCubit extends Cubit<CalendarState> {
   final Duration _debounceFor;
 
   StreamSubscription<void>? _changes;
+  StreamSubscription<bool>? _reconnect;
   Timer? _debounce;
 
   /// Loads the overlay once and keeps it fresh. Safe to call again.
@@ -75,6 +78,11 @@ class CalendarCubit extends Cubit<CalendarState> {
         data: {'operation': 'calendar.watch', 'error': e.toString()},
       ),
     );
+    await _reconnect?.cancel();
+    // Coming back online refreshes what was shown from the cache.
+    _reconnect = Reachability.instance.changes
+        .where((online) => online)
+        .listen((_) => _scheduleReload());
     await reload();
   }
 
@@ -84,10 +92,13 @@ class CalendarCubit extends Cubit<CalendarState> {
     if (isClosed) return;
     result.fold(
       (failure) {
-        LoggerService.instance.error(
-          'Failed to load friend calendar',
-          data: {'operation': 'calendar.load', 'error': failure.message},
-        );
+        // Offline with nothing cached is expected, not an error to log.
+        if (failure is! NetworkFailure) {
+          LoggerService.instance.error(
+            'Failed to load friend calendar',
+            data: {'operation': 'calendar.load', 'error': failure.message},
+          );
+        }
         emit(state.copyWith(status: CalendarStatus.error));
       },
       (calendar) => emit(
@@ -129,6 +140,7 @@ class CalendarCubit extends Cubit<CalendarState> {
   Future<void> close() async {
     _debounce?.cancel();
     await _changes?.cancel();
+    await _reconnect?.cancel();
     return super.close();
   }
 }

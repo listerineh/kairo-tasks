@@ -4,6 +4,7 @@ import 'package:injectable/injectable.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/errors/exceptions.dart';
+import '../../../../core/network/guard_remote.dart';
 
 /// Raw Supabase access for tasks and their shares. Throws
 /// [ServerException] when the server answers with an error and
@@ -50,22 +51,7 @@ class TaskRemoteDataSourceImpl implements TaskRemoteDataSource {
     )
   ''';
 
-  static const _timeout = Duration(seconds: 15);
-
-  Future<T> _guard<T>(Future<T> Function() run) async {
-    try {
-      return await run().timeout(_timeout);
-    } on PostgrestException catch (e) {
-      throw ServerException(message: e.message, code: e.code);
-    } on AuthException catch (e) {
-      throw ServerException(message: e.message);
-    } on TimeoutException {
-      throw const NetworkException(message: 'Timed out');
-    } on Exception catch (e) {
-      // Socket and HTTP client errors: the server was never reached.
-      throw NetworkException(message: e.toString());
-    }
-  }
+  Future<T> _guard<T>(Future<T> Function() run) => guardRemote(run);
 
   @override
   Future<List<Map<String, dynamic>>> fetchTasks() => _guard(() async {

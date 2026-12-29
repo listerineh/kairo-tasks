@@ -17,6 +17,12 @@ void main() {
     color: '#3E8A62',
   );
   const ready = ProfileState(status: ProfileStatus.ready, profile: me);
+  const cachedMe = Profile(
+    id: 'me',
+    displayName: 'Cached',
+    username: 'old-name',
+    color: '#3E8A62',
+  );
 
   late MockProfileRepository repo;
 
@@ -26,7 +32,10 @@ void main() {
     ),
   );
 
-  setUp(() => repo = MockProfileRepository());
+  setUp(() {
+    repo = MockProfileRepository();
+    when(() => repo.cachedProfile()).thenAnswer((_) async => null);
+  });
 
   ProfileCubit build() => ProfileCubit(repo);
 
@@ -47,6 +56,39 @@ void main() {
     build: build,
     act: (cubit) => cubit.load(),
     expect: () => [const ProfileState(status: ProfileStatus.failure)],
+  );
+
+  blocTest<ProfileCubit, ProfileState>(
+    'shows the cached profile first, then the fresh one',
+    setUp: () {
+      when(() => repo.cachedProfile()).thenAnswer((_) async => cachedMe);
+      when(() => repo.getProfile()).thenAnswer((_) async => const Right(me));
+    },
+    build: build,
+    act: (cubit) => cubit.load(),
+    expect: () => [ready.copyWith(profile: cachedMe), ready],
+  );
+
+  blocTest<ProfileCubit, ProfileState>(
+    'offline keeps the cached profile on screen',
+    setUp: () {
+      when(() => repo.cachedProfile()).thenAnswer((_) async => me);
+      when(() => repo.getProfile())
+          .thenAnswer((_) async => const Left(NetworkFailure()));
+    },
+    build: build,
+    act: (cubit) => cubit.load(),
+    expect: () => [ready],
+  );
+
+  blocTest<ProfileCubit, ProfileState>(
+    'offline with nothing cached waits for the connection, no error',
+    setUp: () =>
+        when(() => repo.getProfile())
+            .thenAnswer((_) async => const Left(NetworkFailure())),
+    build: build,
+    act: (cubit) => cubit.load(),
+    expect: () => [const ProfileState(status: ProfileStatus.offline)],
   );
 
   group('save', () {
@@ -129,8 +171,9 @@ void main() {
   group('deleteAccount', () {
     blocTest<ProfileCubit, ProfileState>(
       'goes from deleting to deleted',
-      setUp: () => when(() => repo.deleteAccount())
-          .thenAnswer((_) async => const Right(unit)),
+      setUp: () =>
+          when(() => repo.deleteAccount())
+              .thenAnswer((_) async => const Right(unit)),
       build: build,
       seed: () => ready,
       act: (cubit) => cubit.deleteAccount(),
@@ -142,8 +185,9 @@ void main() {
 
     blocTest<ProfileCubit, ProfileState>(
       'reports a failure and can try again',
-      setUp: () => when(() => repo.deleteAccount())
-          .thenAnswer((_) async => const Left(ServerFailure())),
+      setUp: () =>
+          when(() => repo.deleteAccount())
+              .thenAnswer((_) async => const Left(ServerFailure())),
       build: build,
       seed: () => ready,
       act: (cubit) async {
@@ -161,8 +205,9 @@ void main() {
 
     blocTest<ProfileCubit, ProfileState>(
       'ignores a second tap while deleting',
-      setUp: () => when(() => repo.deleteAccount())
-          .thenAnswer((_) async => const Right(unit)),
+      setUp: () =>
+          when(() => repo.deleteAccount())
+              .thenAnswer((_) async => const Right(unit)),
       build: build,
       seed: () => ready.copyWith(deletion: AccountDeletion.deleting),
       act: (cubit) => cubit.deleteAccount(),

@@ -4,7 +4,10 @@ import 'package:dartz/dartz.dart';
 import 'package:injectable/injectable.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/cache/json_cache.dart';
+import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
+import '../../../../core/network/guard_remote.dart';
 import '../../../../core/session/current_user.dart';
 import '../../../tasks/data/datasources/task_local_store.dart';
 import '../../domain/entities/profile.dart';
@@ -12,13 +15,30 @@ import '../../domain/repositories/profile_repository.dart';
 
 @LazySingleton(as: ProfileRepository)
 class ProfileRepositoryImpl implements ProfileRepository {
-  ProfileRepositoryImpl(this._client, this._user, this._tasksCache);
+  ProfileRepositoryImpl(
+    this._client,
+    this._user,
+    this._tasksCache,
+    this._cache,
+  );
 
   final SupabaseClient _client;
   final CurrentUser _user;
 
+  /// The last profile row seen, shown offline.
+  final JsonCache _cache;
+  static const _cacheKey = 'profile';
+
   /// The offline copy of the tasks, forgotten when the account is deleted.
   final TaskLocalStore _tasksCache;
+
+  @override
+  Future<Profile?> cachedProfile() async {
+    final me = _user.id;
+    if (me == null) return null;
+    final row = await _cache.read(me, _cacheKey);
+    return row is Map ? _profileFrom(Map<String, dynamic>.from(row)) : null;
+  }
 
   @override
   Future<Either<Failure, Profile>> getProfile() => _run((me) async {
@@ -29,6 +49,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
         )
         .eq('id', me)
         .single();
+    await _cache.write(me, _cacheKey, row);
     return _profileFrom(row);
   });
 
@@ -73,8 +94,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
             )
             .eq('id', me)
             .single();
+        await _cache.write(me, _cacheKey, row);
         return _profileFrom(row);
-      });
+      }, timeout: const Duration(seconds: 60));
 
   @override
   Future<Either<Failure, Unit>> setColor(String color) => _run((me) async {
@@ -85,6 +107,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
           'updated_at': DateTime.now().toUtc().toIso8601String(),
         })
         .eq('id', me);
+    await _patchCache(me, {'color': color});
     return unit;
   });
 
@@ -98,6 +121,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
               'updated_at': DateTime.now().toUtc().toIso8601String(),
             })
             .eq('id', me);
+        await _patchCache(me, {
+          'calendar_visibility': value ? 'public' : 'private',
+        });
         return unit;
       });
 
@@ -107,6 +133,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
     // sent by the app, and removes avatars, rows and the auth user.
     await _client.functions.invoke('delete-account', method: HttpMethod.post);
     await _tasksCache.clear(me);
+    await _cache.clear(me);
     return unit;
   });
 
@@ -144,21 +171,26 @@ class ProfileRepositoryImpl implements ProfileRepository {
     );
   }
 
-  Future<Either<Failure, T>> _run<T>(Future<T> Function(String me) body) async {
+  Future<void> _patchCache(String me, Map<String, dynamic> changes) async {
+    final row = await _cache.read(me, _cacheKey);
+    if (row is! Map) return;
+    await _cache.write(me, _cacheKey, {...row, ...changes});
+  }
+
+  Future<Either<Failure, T>> _run<T>(
+    Future<T> Function(String me) body, {
+    Duration timeout = remoteTimeout,
+  }) async {
     final me = _user.id;
     if (me == null) return const Left(AuthFailure(message: 'Not signed in'));
     try {
-      return Right(await body(me));
+      return Right(await guardRemote(() => body(me), timeout: timeout));
     } on Failure catch (f) {
       return Left(f);
-    } on PostgrestException catch (e) {
+    } on NetworkException catch (e) {
+      return Left(NetworkFailure(message: e.message));
+    } on ServerException catch (e) {
       return Left(ServerFailure(message: e.message));
-    } on StorageException catch (e) {
-      return Left(ServerFailure(message: e.message));
-    } on AuthException catch (e) {
-      return Left(AuthFailure(message: e.message));
-    } on FunctionException catch (e) {
-      return Left(ServerFailure(message: '${e.status}: ${e.reasonPhrase}'));
     }
   }
 }

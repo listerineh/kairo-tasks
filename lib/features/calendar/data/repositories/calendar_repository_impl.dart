@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:injectable/injectable.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../../../core/cache/json_cache.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/session/current_user.dart';
 import '../../../tasks/data/models/task_model.dart';
@@ -15,49 +16,62 @@ import '../../domain/repositories/calendar_repository.dart';
 
 @LazySingleton(as: CalendarRepository)
 class CalendarRepositoryImpl implements CalendarRepository {
-  CalendarRepositoryImpl(this._client, this._user);
+  CalendarRepositoryImpl(this._client, this._user, this._cache);
 
   final SupabaseClient _client;
   final CurrentUser _user;
 
+  /// Last friends' calendar seen, shown offline.
+  final JsonCache _cache;
+
   static const _signedOut = AuthFailure(message: 'Not signed in');
 
   @override
-  Future<Either<Failure, FriendCalendar>> loadFriendCalendar() async {
+  Future<Either<Failure, FriendCalendar>> loadFriendCalendar() {
     final me = _user.id;
-    if (me == null) return const Left(_signedOut);
-    try {
-      final profile = await _client
-          .from('profiles')
-          .select('color')
-          .eq('id', me)
-          .single();
-      final friendships = await _client
-          .from('friendships')
-          .select(
-            'requester_id, addressee_id, requester_color, addressee_color',
-          )
-          .or('requester_id.eq.$me,addressee_id.eq.$me')
-          .eq('status', 'accepted');
-      final tasks = await _client.rpc<List<dynamic>>('get_public_friend_tasks');
-
-      return Right(
-        FriendCalendar(
+    if (me == null) return Future.value(const Left(_signedOut));
+    return _cache.readThrough(
+      userId: me,
+      key: 'friend_calendar',
+      fetch: () async {
+        final profile = await _client
+            .from('profiles')
+            .select('color')
+            .eq('id', me)
+            .single();
+        final friendships = await _client
+            .from('friendships')
+            .select(
+              'requester_id, addressee_id, requester_color, addressee_color',
+            )
+            .or('requester_id.eq.$me,addressee_id.eq.$me')
+            .eq('status', 'accepted');
+        final tasks = await _client.rpc<List<dynamic>>(
+          'get_public_friend_tasks',
+        );
+        return {
+          'profile': profile,
+          'friendships': friendships,
+          'tasks': tasks,
+        };
+      },
+      build: (raw) {
+        final data = Map<String, dynamic>.from(raw! as Map);
+        List<Map<String, dynamic>> rows(String key) => [
+          for (final r in data[key] as List) Map<String, dynamic>.from(r as Map),
+        ];
+        return FriendCalendar(
           palette: paletteFrom(
-            profile,
-            List<Map<String, dynamic>>.from(friendships),
+            Map<String, dynamic>.from(data['profile'] as Map),
+            rows('friendships'),
             me,
           ),
-          friendTasks: [
-            for (final row in tasks.cast<Map<String, dynamic>>())
-              friendTaskFrom(row),
-          ],
-        ),
-      );
-    } on PostgrestException catch (e) {
-      return Left(ServerFailure(message: e.message));
-    }
+          friendTasks: [for (final row in rows('tasks')) friendTaskFrom(row)],
+        );
+      },
+    );
   }
+
 
   /// My color, plus the color I chose for each friend (stored on my side
   /// of the friendship row).

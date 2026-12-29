@@ -29,7 +29,9 @@ class LocaleService {
             .from('profiles')
             .select('language')
             .eq('id', user.id)
-            .maybeSingle();
+            .maybeSingle()
+            // Never hold up startup offline; the default locale is fine.
+            .timeout(const Duration(seconds: 3));
         final raw = (row?['language'] as String?)?.toLowerCase();
         if (raw != null && (raw == 'en' || raw == 'es')) {
           locale.value = Locale(raw);

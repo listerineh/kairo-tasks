@@ -85,6 +85,16 @@ void main() {
     );
 
     blocTest<SocialBloc, SocialState>(
+      'offline with nothing cached waits for the connection, no error',
+      setUp: () =>
+          when(() => repo.getFriends())
+              .thenAnswer((_) async => const Left(NetworkFailure())),
+      build: build,
+      act: (bloc) => bloc.add(const SocialStarted()),
+      expect: () => [const SocialState(status: SocialStatus.offline)],
+    );
+
+    blocTest<SocialBloc, SocialState>(
       'reloads when friendships change on the server',
       build: build,
       act: (bloc) async {

@@ -5,6 +5,9 @@ import '../entities/profile.dart';
 
 /// The signed-in user's profile.
 abstract class ProfileRepository {
+  /// The last profile loaded on this device, for showing it offline.
+  Future<Profile?> cachedProfile();
+
   Future<Either<Failure, Profile>> getProfile();
 
   /// Saves name, username and (when [ProfileDraft.avatarPath] is set) a new

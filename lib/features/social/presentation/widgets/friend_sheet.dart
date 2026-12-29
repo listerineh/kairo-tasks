@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/kairo_button.dart';
+import '../../../../core/widgets/online_builder.dart';
 import '../../../calendar/presentation/widgets/tone_picker.dart';
 import '../../domain/entities/friend.dart';
 import '../bloc/social_bloc.dart';
@@ -77,10 +78,18 @@ class FriendSheet extends StatelessWidget {
               ),
             ),
             const SizedBox(height: AppSpacing.spacing8),
-            TonePicker(
-              selected: current,
-              onPick: (tone) => context.read<SocialBloc>().add(
-                FriendColorChanged(friend, TonePicker.hexOf(tone)),
+            OnlineBuilder(
+              builder: (context, online) => IgnorePointer(
+                ignoring: !online,
+                child: Opacity(
+                  opacity: online ? 1 : 0.4,
+                  child: TonePicker(
+                    selected: current,
+                    onPick: (tone) => context.read<SocialBloc>().add(
+                      FriendColorChanged(friend, TonePicker.hexOf(tone)),
+                    ),
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: AppSpacing.spacing24),
@@ -94,12 +103,16 @@ class FriendSheet extends StatelessWidget {
               },
             ),
             const SizedBox(height: AppSpacing.spacing8),
-            KairoButton(
-              label: l10n.removeFriend,
-              variant: KairoButtonVariant.plain,
-              destructive: true,
-              expand: true,
-              onPressed: () => _confirmRemove(context, friend),
+            OnlineBuilder(
+              builder: (context, online) => KairoButton(
+                label: online ? l10n.removeFriend : l10n.needsConnection,
+                variant: KairoButtonVariant.plain,
+                destructive: true,
+                expand: true,
+                onPressed: online
+                    ? () => _confirmRemove(context, friend)
+                    : null,
+              ),
             ),
           ],
         );

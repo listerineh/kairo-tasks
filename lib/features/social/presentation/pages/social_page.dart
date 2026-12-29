@@ -17,9 +17,12 @@ import '../../../../core/widgets/kairo_entrance.dart';
 import '../../../../core/widgets/kairo_loader.dart';
 import '../../../../core/widgets/kairo_sheet.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
+import '../../../../core/widgets/offline_state.dart';
+import '../../../../core/widgets/online_builder.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
+import '../../../tasks/presentation/widgets/sync_status_pill.dart';
 import '../../../tasks/presentation/widgets/task_feedback.dart';
 import '../../../tasks/presentation/widgets/task_form_sheet.dart';
 import '../../domain/entities/friend.dart';
@@ -73,10 +76,17 @@ class SocialView extends StatelessWidget {
                 builder: (context, social) => switch (social.status) {
                   SocialStatus.loading => const Center(child: KairoLoader()),
                   SocialStatus.failure => _loadError(context),
+                  SocialStatus.offline => const OfflineState(),
                   SocialStatus.ready => BlocBuilder<TasksBloc, TasksState>(
                     buildWhen: (a, b) => a.tasks != b.tasks,
-                    builder: (context, tasks) =>
-                        _content(context, social, sharedTasks(tasks.tasks)),
+                    builder: (context, tasks) => OnlineBuilder(
+                      builder: (context, online) => _content(
+                        context,
+                        social,
+                        sharedTasks(tasks.tasks),
+                        online: online,
+                      ),
+                    ),
                   ),
                 },
               ),
@@ -90,8 +100,9 @@ class SocialView extends StatelessWidget {
   Widget _content(
     BuildContext context,
     SocialState state,
-    List<TaskEntity> shared,
-  ) {
+    List<TaskEntity> shared, {
+    required bool online,
+  }) {
     final l10n = context.l10n;
     final bloc = context.read<SocialBloc>();
     final time = now ?? DateTime.now();
@@ -101,19 +112,29 @@ class SocialView extends StatelessWidget {
     );
 
     final sections = <Widget>[
-      _Header(
-        count: state.friends.length,
-        onAdd: () => _openAddFriend(context),
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _Header(
+            count: state.friends.length,
+            onAdd: online ? () => _openAddFriend(context) : null,
+          ),
+          const SyncStatusPill(),
+        ],
       ),
       for (final r in state.requests)
         RequestCard(
           key: ValueKey('request-${r.id}'),
           request: r,
-          onAccept: () {
-            unawaited(HapticFeedback.lightImpact());
-            bloc.add(FriendRequestAnswered(r, accept: true));
-          },
-          onDecline: () => bloc.add(FriendRequestAnswered(r, accept: false)),
+          onAccept: online
+              ? () {
+                  unawaited(HapticFeedback.lightImpact());
+                  bloc.add(FriendRequestAnswered(r, accept: true));
+                }
+              : null,
+          onDecline: online
+              ? () => bloc.add(FriendRequestAnswered(r, accept: false))
+              : null,
         ),
       if (state.friends.isEmpty)
         KairoCard(
@@ -125,7 +146,7 @@ class SocialView extends StatelessWidget {
               label: l10n.addFriend,
               icon: CupertinoIcons.person_add,
               variant: KairoButtonVariant.tinted,
-              onPressed: () => _openAddFriend(context),
+              onPressed: online ? () => _openAddFriend(context) : null,
             ),
           ),
         )
@@ -162,10 +183,12 @@ class SocialView extends StatelessWidget {
               task: t,
               now: time,
               nudged: state.nudged.contains(t.id),
-              onNudge: () {
-                unawaited(HapticFeedback.selectionClick());
-                bloc.add(NudgeSent(t));
-              },
+              onNudge: online
+                  ? () {
+                      unawaited(HapticFeedback.selectionClick());
+                      bloc.add(NudgeSent(t));
+                    }
+                  : null,
               onFocus: () => context.push('/focus', extra: t),
               onOpen: () => showTaskDetail(context, t),
             ),
@@ -275,7 +298,8 @@ class _Header extends StatelessWidget {
   const _Header({required this.count, required this.onAdd});
 
   final int count;
-  final VoidCallback onAdd;
+  /// Null while offline: finding people needs the network.
+  final VoidCallback? onAdd;
 
   @override
   Widget build(BuildContext context) {

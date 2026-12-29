@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../../../app/di/injection.dart';
@@ -355,7 +356,7 @@ class _SharedRow extends StatelessWidget {
             radius: 20,
             backgroundColor: colors.accentSoft,
             backgroundImage:
-                avatarUrl != null ? NetworkImage(avatarUrl) : null,
+                avatarUrl != null ? CachedNetworkImageProvider(avatarUrl) : null,
             child: avatarUrl == null
                 ? Text(
                     (displayName.isNotEmpty ? displayName[0] : '?')

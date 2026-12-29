@@ -18,8 +18,9 @@ class RequestCard extends StatelessWidget {
   });
 
   final FriendRequest request;
-  final VoidCallback onAccept;
-  final VoidCallback onDecline;
+  /// Null while offline: answering needs the network.
+  final VoidCallback? onAccept;
+  final VoidCallback? onDecline;
 
   @override
   Widget build(BuildContext context) {
@@ -95,7 +96,7 @@ class _RoundButton extends StatelessWidget {
   final String label;
   final Color background;
   final Color foreground;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) => Semantics(
