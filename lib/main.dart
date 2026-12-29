@@ -14,6 +14,8 @@ import 'app/locale/locale_service.dart';
 import 'app/router/app_router.dart';
 import 'app/theme/theme_service.dart';
 import 'core/constants/app_constants.dart';
+import 'core/network/network_info.dart';
+import 'core/network/reachability.dart';
 import 'core/services/logger_service.dart';
 import 'core/services/notification_service.dart';
 import 'core/services/notification_store.dart';
@@ -67,6 +69,14 @@ Future<void> _bootstrap() async {
   // Initialize dependency injection
   await configureDependencies();
   await getIt<PreferencesService>().load();
+
+  // One reachability value for the app: the device's connectivity here,
+  // the outcome of each request in guardRemote.
+  final network = getIt<NetworkInfo>();
+  Reachability.instance.setConnected(value: await network.isConnected);
+  network.onConnectionChanged.listen(
+    (value) => Reachability.instance.setConnected(value: value),
+  );
 
   // Load onboarding flag and current session
   final prefs = await SharedPreferences.getInstance();
