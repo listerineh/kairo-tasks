@@ -29,7 +29,8 @@ class SharedTaskCard extends StatelessWidget {
   final TaskEntity task;
   final DateTime now;
   final bool nudged;
-  final VoidCallback onNudge;
+  /// Null while offline: a nudge needs the network.
+  final VoidCallback? onNudge;
   final VoidCallback onFocus;
   final VoidCallback onOpen;
 

@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/errors/failures.dart';
+import '../../../../core/network/reachability.dart';
 import '../../../../core/services/logger_service.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
 import '../../domain/entities/friend.dart';
@@ -97,7 +98,8 @@ class _ServerChanged extends SocialEvent {
 
 // State
 
-enum SocialStatus { loading, ready, failure }
+/// [offline]: nothing cached yet and the server can't be reached.
+enum SocialStatus { loading, ready, failure, offline }
 
 /// One-shot feedback the page turns into a snackbar.
 enum SocialNotice {
@@ -245,6 +247,7 @@ class SocialBloc extends Bloc<SocialEvent, SocialState> {
   final Duration _changesWait;
 
   StreamSubscription<void>? _changes;
+  StreamSubscription<bool>? _reconnect;
   Timer? _changesTimer;
   String _latestQuery = '';
 
@@ -253,6 +256,13 @@ class SocialBloc extends Bloc<SocialEvent, SocialState> {
     Emitter<SocialState> emit,
   ) async {
     await _changes?.cancel();
+    await _reconnect?.cancel();
+    // Coming back online refreshes what was shown from the cache.
+    _reconnect = Reachability.instance.changes
+        .where((online) => online)
+        .listen((_) {
+          if (!isClosed) add(const _ServerChanged());
+        });
     _changes = _repository.changes().listen((_) {
       _changesTimer?.cancel();
       _changesTimer = Timer(_changesWait, () {
@@ -282,10 +292,17 @@ class SocialBloc extends Bloc<SocialEvent, SocialState> {
         data: {'operation': 'social.load', 'error': failure.message},
       );
       // Keep what is on screen after a refresh; fail only the first load.
+      // Offline is not news: the pill already says so.
       emit(
         state.status == SocialStatus.ready
-            ? state.withNotice(SocialNotice.failed)
-            : state.copyWith(status: SocialStatus.failure),
+            ? (failure is NetworkFailure
+                  ? state
+                  : state.withNotice(SocialNotice.failed))
+            : state.copyWith(
+                status: failure is NetworkFailure
+                    ? SocialStatus.offline
+                    : SocialStatus.failure,
+              ),
       );
       return;
     }
@@ -453,6 +470,7 @@ class SocialBloc extends Bloc<SocialEvent, SocialState> {
   Future<void> close() async {
     _changesTimer?.cancel();
     await _changes?.cancel();
+    await _reconnect?.cancel();
     return super.close();
   }
 }
