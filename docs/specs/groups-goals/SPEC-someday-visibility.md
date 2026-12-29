@@ -1,6 +1,6 @@
 # Spec: someday-visibility (undated tasks always in sight)
 
-> Module `someday-visibility` of the [capability map](MAP.md). No dependencies. Status: draft, waiting for the owner's approval.
+> Module `someday-visibility` of the [capability map](MAP.md). No dependencies. Status: approved 2026-12-29 and implemented.
 
 ## Objective
 
@@ -123,6 +123,13 @@ List<TaskEntity> filterTasks(
 ## Success criteria
 
 Analyze is clean, tests are green, goldens are reviewed. On the simulator, an undated task is visible on Hoy, gets a day in two taps, and can be found in Todas by search. `V 02.05.00` in `CHANGELOG.md`.
+
+## Deviations (implementation)
+
+- **Search is always visible** under the segments instead of revealed by pulling down: the page already uses pull to refresh, and the two gestures would collide.
+- **"Darle un día" on a row is a round icon button** (calendar with a plus) with the full label in semantics and a tooltip, so rows don't squeeze at 200% text.
+- **Open questions settled by default:** the three rows go by priority, then oldest first, and Hechas shows every completed task, newest first.
+- **Simulator check was read-only:** the card, Kairo's suggestion and the deep link into Sin fecha were checked with real data, but "Darle un día" was not tapped there, to avoid changing a real task. Widget tests cover that path.
 
 ## Open questions
 

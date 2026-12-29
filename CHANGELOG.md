@@ -10,6 +10,23 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.05.00 - Algún día always in sight (unreleased)
+
+### Added in V 02.05.00
+
+- **"Algún día · N" on Hoy:** up to three undated tasks (most important first, then the ones that have waited longest), with a button to give each one a day. The header opens Todas on Sin fecha.
+- **"Darle un día":** Hoy, Mañana, Este fin de semana or a picked date. It works offline and can be undone, from the card, by swiping an undated row or from its long-press menu.
+- **Kairo** suggests giving an undated task a day when today is free; tapping him does it.
+- **Todas:**
+  - Segments: Todas, Con fecha, Sin fecha and Hechas.
+  - Search by title or description, ignoring case and accents.
+  - Empty states per segment.
+  - Opens on a segment from a link (`/dashboard/tasks?show=someday`).
+
+### Changed in V 02.05.00
+
+- Planear's "Algún día" button opens Todas on Sin fecha; the separate sheet is gone, so undated tasks live in one place.
+
 ## V 02.04.00 - SQLite on the device (unreleased)
 
 ### Changed in V 02.04.00
