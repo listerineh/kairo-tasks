@@ -10,6 +10,27 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.08.00 - Complete with a photo (unreleased)
+
+### Added in V 02.08.00
+
+- **Completar con foto:** in a task's detail sheet and its long-press menu. The camera opens, and the task completes with the photo. The usual check stays one tap, with no photo.
+- **Seeing it:**
+  - Completed rows with a photo show a small thumbnail.
+  - The detail sheet shows the photo large; tap it for full screen with pinch zoom.
+  - The owner can change or remove it. Reopening a task keeps its photo.
+- **Shared tasks:** friends a task is shared with see its photo. Only the owner can add, change or remove it.
+- **Privacy:** photos are resized on the phone (1280 px, about 150 KB, plus a thumbnail) and re-encoded without EXIF, so no GPS or device data leaves the phone.
+- **Offline:** a photo is kept on the phone at once (SQLite schema v3 and its own outbox) and uploads once its task is on the server.
+- If camera access was refused, Kairo explains it and links to Settings.
+- Deleting a task deletes its photo. Deleting the account deletes every photo.
+
+### Database in V 02.08.00
+
+- `task_photos` table: one photo per task. RLS lets anyone who can see the task see its photo, and only the owner write it. A trigger raises `KP001` when a photo points at someone else's task.
+- Private `task-photos` bucket: JPEG only, 1 MB per file, read through signed URLs. Reads follow the task's visibility; writes go only to the owner's folder.
+- `delete-account` also removes the user's photo files.
+
 ## V 02.07.00 - Hoy is only today (unreleased)
 
 ### Changed in V 02.07.00

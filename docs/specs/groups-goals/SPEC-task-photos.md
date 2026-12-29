@@ -1,6 +1,6 @@
 # Spec: Complete a task with a photo (`task-photos`)
 
-> Status: approved 2026-12-29 (friends on a shared task see its photo). Feasibility reviewed with the owner the same day: viable on the free plan with on-device compression.
+> Status: approved and built, 2026-12-29 (friends on a shared task see its photo). Not yet applied to production. Feasibility reviewed with the owner the same day: viable on the free plan with on-device compression.
 > Target: `V 02.08.00`.
 
 ## Objective
@@ -143,3 +143,12 @@ The same as goals: repository against an interface, `Either<Failure, T>`, outbox
 2. **Can a task require a photo?** Default: no, the photo is always optional. A "photo required" option fits better in `group-tasks`.
 3. ~~Should friends on a shared task see the photo?~~ Decided 2026-12-29: yes, friends who can see a shared task see its photo.
 4. **Retention:** with about 180 KB per photo, the free plan's 1 GB of Storage holds about 5,500 photos across all users. Default: no automatic deletion now. The owner reviews usage monthly and moves to Pro (or adds a retention rule) when it nears the limit.
+
+## Deviations (as built)
+
+- **Resize:** the camera (`image_picker`) bounds the long side to 1280 px; `flutter_image_compress` re-encodes at quality 75 without EXIF and makes the thumbnail (long side 320 px, quality 70).
+- **Storage read policy:** files are readable by whoever can see the task in the path's second folder (`private.can_see_task_photo_file`), not only the owner folder.
+- **KP001:** raised only when the task exists and belongs to someone else. A task not on the server yet gets the foreign key's `23503`, and the upload retries after 20 s.
+- **Deleting a task:** the app removes the photo once the undo window has passed. A task deleted on another device leaves this device's local copy until the app is reinstalled; orphaned bucket files wait for the `supabase-platform` cron job.
+- **Camera text:** `Info.plist` has the English text only; there is no `InfoPlist.strings` for Spanish yet.
+- **Goldens** show the placeholder instead of a real image, so they stay deterministic.
