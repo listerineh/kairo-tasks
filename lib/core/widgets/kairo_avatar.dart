@@ -1,3 +1,4 @@
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../extensions/context_extensions.dart';
@@ -66,10 +67,12 @@ class KairoAvatar extends StatelessWidget {
         child: url == null || url.isEmpty
             ? initials
             : ClipOval(
-                child: Image.network(
-                  url,
+                // Kept on disk, so friends' photos show offline too.
+                child: CachedNetworkImage(
+                  imageUrl: url,
                   fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => initials,
+                  placeholder: (_, _) => initials,
+                  errorWidget: (_, _, _) => initials,
                 ),
               ),
       ),

@@ -465,9 +465,10 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     );
     try {
       await _client.auth.signOut();
-    } on AuthException {
-      // A deleted account has no session left on the server; forgetting the
-      // local one is all that remains.
+    } on Exception {
+      // A deleted account has no session left on the server, and offline
+      // the server can't be told: forgetting the local session is all that
+      // remains.
       await _client.auth.signOut(scope: SignOutScope.local);
     }
     emit(const AuthState(status: AuthStatus.unauthenticated));

@@ -14,6 +14,7 @@ import 'package:get_it/get_it.dart' as _i174;
 import 'package:injectable/injectable.dart' as _i526;
 import 'package:supabase_flutter/supabase_flutter.dart' as _i454;
 
+import '../../core/cache/json_cache.dart' as _i994;
 import '../../core/network/network_info.dart' as _i892;
 import '../../core/services/haptics_service.dart' as _i239;
 import '../../core/services/preferences_service.dart' as _i103;
@@ -74,11 +75,12 @@ extension GetItInjectableX on _i174.GetIt {
   }) {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final registerModule = _$RegisterModule();
+    final calendarModule = _$CalendarModule();
     final socialModule = _$SocialModule();
     final tasksModule = _$TasksModule();
-    final calendarModule = _$CalendarModule();
     gh.lazySingleton<_i454.SupabaseClient>(() => registerModule.supabaseClient);
     gh.lazySingleton<_i895.Connectivity>(() => registerModule.connectivity);
+    gh.lazySingleton<_i994.JsonCache>(() => _i994.JsonCache());
     gh.lazySingleton<_i239.HapticsService>(() => _i239.HapticsService());
     gh.lazySingleton<_i265.TaskLocalStore>(() => _i265.PrefsTaskLocalStore());
     gh.lazySingleton<_i9.FocusAlarm>(() => _i295.NotificationFocusAlarm());
@@ -91,11 +93,29 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i369.CurrentUser>(
       () => _i369.SupabaseCurrentUser(gh<_i454.SupabaseClient>()),
     );
+    gh.lazySingleton<_i894.ProfileRepository>(
+      () => _i334.ProfileRepositoryImpl(
+        gh<_i454.SupabaseClient>(),
+        gh<_i369.CurrentUser>(),
+        gh<_i265.TaskLocalStore>(),
+        gh<_i994.JsonCache>(),
+      ),
+    );
     gh.lazySingleton<_i25.TaskRemoteDataSource>(
       () => _i25.TaskRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
     );
+    gh.factory<_i36.ProfileCubit>(
+      () => _i36.ProfileCubit(gh<_i894.ProfileRepository>()),
+    );
     gh.factory<_i797.AuthBloc>(
       () => _i797.AuthBloc(gh<_i454.SupabaseClient>()),
+    );
+    gh.lazySingleton<_i555.FriendsRepository>(
+      () => _i880.FriendsRepositoryImpl(
+        gh<_i454.SupabaseClient>(),
+        gh<_i369.CurrentUser>(),
+        gh<_i994.JsonCache>(),
+      ),
     );
     gh.lazySingleton<_i892.NetworkInfo>(
       () => _i892.NetworkInfoImpl(gh<_i895.Connectivity>()),
@@ -106,23 +126,23 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i161.AuthRemoteDataSource>(
       () => _i161.AuthRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
     );
-    gh.lazySingleton<_i894.ProfileRepository>(
-      () => _i334.ProfileRepositoryImpl(
-        gh<_i454.SupabaseClient>(),
-        gh<_i369.CurrentUser>(),
-        gh<_i265.TaskLocalStore>(),
-      ),
-    );
-    gh.lazySingleton<_i555.FriendsRepository>(
-      () => _i880.FriendsRepositoryImpl(
-        gh<_i454.SupabaseClient>(),
-        gh<_i369.CurrentUser>(),
-      ),
-    );
     gh.lazySingleton<_i241.CalendarRepository>(
       () => _i712.CalendarRepositoryImpl(
         gh<_i454.SupabaseClient>(),
         gh<_i369.CurrentUser>(),
+        gh<_i994.JsonCache>(),
+      ),
+    );
+    gh.factory<_i410.LoadFriendCalendar>(
+      () => calendarModule.loadFriendCalendar(gh<_i241.CalendarRepository>()),
+    );
+    gh.factory<_i158.WatchCalendarChanges>(
+      () => calendarModule.watchCalendarChanges(gh<_i241.CalendarRepository>()),
+    );
+    gh.factory<_i131.CalendarCubit>(
+      () => _i131.CalendarCubit(
+        gh<_i410.LoadFriendCalendar>(),
+        gh<_i158.WatchCalendarChanges>(),
       ),
     );
     gh.lazySingleton<_i148.TaskRepository>(
@@ -138,9 +158,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i17.SocialBloc>(
       () => _i17.SocialBloc(gh<_i555.FriendsRepository>()),
-    );
-    gh.factory<_i36.ProfileCubit>(
-      () => _i36.ProfileCubit(gh<_i894.ProfileRepository>()),
     );
     gh.factory<_i517.WatchTasks>(
       () => tasksModule.watchTasks(gh<_i148.TaskRepository>()),
@@ -160,12 +177,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i580.WatchSyncStatus>(
       () => tasksModule.watchSyncStatus(gh<_i148.TaskRepository>()),
     );
-    gh.factory<_i410.LoadFriendCalendar>(
-      () => calendarModule.loadFriendCalendar(gh<_i241.CalendarRepository>()),
-    );
-    gh.factory<_i158.WatchCalendarChanges>(
-      () => calendarModule.watchCalendarChanges(gh<_i241.CalendarRepository>()),
-    );
     gh.factory<_i447.TasksBloc>(
       () => _i447.TasksBloc(
         gh<_i517.WatchTasks>(),
@@ -177,20 +188,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i369.CurrentUser>(),
       ),
     );
-    gh.factory<_i131.CalendarCubit>(
-      () => _i131.CalendarCubit(
-        gh<_i410.LoadFriendCalendar>(),
-        gh<_i158.WatchCalendarChanges>(),
-      ),
-    );
     return this;
   }
 }
 
 class _$RegisterModule extends _i291.RegisterModule {}
 
+class _$CalendarModule extends _i371.CalendarModule {}
+
 class _$SocialModule extends _i684.SocialModule {}
 
 class _$TasksModule extends _i473.TasksModule {}
-
-class _$CalendarModule extends _i371.CalendarModule {}
