@@ -171,7 +171,9 @@ class _LoginPageState extends State<LoginPage>
       if (context.mounted) context.go('/dashboard');
     } else if (state.status == AuthStatus.error) {
       _fail();
-      final message = state.errorMessage;
+      final message = state.offline
+          ? context.l10n.authOffline
+          : state.errorMessage;
       if (message != null) {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()

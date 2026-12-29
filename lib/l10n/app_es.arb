@@ -266,6 +266,7 @@
   "hideCompleted": "Ocultar tareas completadas",
   "tasksLoadError": "No pudimos cargar tus tareas. Revisa tu conexión e inténtalo de nuevo.",
   "tryAgain": "Reintentar",
+  "authOffline": "Sin conexión. Revisa tu internet e inténtalo de nuevo.",
   "needsConnection": "Necesita conexión",
   "offlineNothingYet": "Sin conexión. Lo verás en cuanto vuelva.",
   "taskActionFailed": "Algo salió mal y tu cambio no se guardó. Inténtalo de nuevo.",

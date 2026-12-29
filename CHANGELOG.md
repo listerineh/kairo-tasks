@@ -22,6 +22,7 @@ Format: **V xx.yy.zz**
 
 - Actions that need the server (editing the profile, color, calendar visibility, deleting the account, finding people, answering requests, nudges, friend color and removal) pause with "Necesita conexión" instead of failing.
 - With nothing saved yet, offline screens show "Sin conexión. Lo verás en cuanto vuelva." instead of an error or an endless loader.
+- Signing in with no connection says "Sin conexión. Revisa tu internet e inténtalo de nuevo." instead of the raw network error.
 - Every remote call goes through one guard (`guardRemote`) that tells network errors from server errors; the language lookup at launch gives up after 3 s; signing out works offline.
 
 ## V 02.02.00 - Kairo's loader (unreleased)

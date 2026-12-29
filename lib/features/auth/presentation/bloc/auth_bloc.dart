@@ -5,6 +5,7 @@ import 'dart:math';
 
 import 'package:crypto/crypto.dart';
 import 'package:equatable/equatable.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:injectable/injectable.dart';
@@ -71,26 +72,33 @@ class AuthState extends Equatable {
     this.status = AuthStatus.unknown,
     this.user,
     this.errorMessage,
+    this.offline = false,
   });
 
   final AuthStatus status;
   final User? user;
   final String? errorMessage;
 
+  /// The error was the server being out of reach, not a wrong answer: the
+  /// page says so in the person's language instead of [errorMessage].
+  final bool offline;
+
   AuthState copyWith({
     AuthStatus? status,
     User? user,
     String? errorMessage,
+    bool offline = false,
   }) {
     return AuthState(
       status: status ?? this.status,
       user: user ?? this.user,
       errorMessage: errorMessage,
+      offline: offline,
     );
   }
 
   @override
-  List<Object?> get props => [status, user, errorMessage];
+  List<Object?> get props => [status, user, errorMessage, offline];
 }
 
 // BLoC
@@ -167,6 +175,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         state.copyWith(
           status: AuthStatus.error,
           errorMessage: e.message,
+          offline: _isNetwork(e),
         ),
       );
     }
@@ -228,6 +237,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         state.copyWith(
           status: AuthStatus.error,
           errorMessage: e.message,
+          offline: _isNetwork(e),
         ),
       );
     }
@@ -328,6 +338,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         state.copyWith(
           status: AuthStatus.error,
           errorMessage: e.message,
+          offline: _isNetwork(e),
         ),
       );
     } on Exception catch (e) {
@@ -344,6 +355,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           status: AuthStatus.error,
           // The details are in the log; the person gets a short message.
           errorMessage: 'Google sign-in failed. Please try again.',
+          offline: _isNetwork(e),
         ),
       );
     }
@@ -435,6 +447,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         state.copyWith(
           status: AuthStatus.error,
           errorMessage: e.message,
+          offline: _isNetwork(e),
         ),
       );
     } catch (e) {
@@ -450,6 +463,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         state.copyWith(
           status: AuthStatus.error,
           errorMessage: 'Apple sign-in failed. Please try again.',
+          offline: _isNetwork(e),
         ),
       );
     }
@@ -477,6 +491,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       data: {'operation': 'auth.signOut'},
     );
   }
+
+  /// Whether [error] means the server could not be reached (no network,
+  /// DNS failure, timeout) rather than a refusal.
+  static bool _isNetwork(Object error) =>
+      error is AuthRetryableFetchException ||
+      error is SocketException ||
+      error is TimeoutException ||
+      (error is PlatformException && error.code == 'network_error');
 
   String _generateNonce([int length = 32]) {
     const charset =
