@@ -235,14 +235,13 @@ class _TodayPageState extends State<TodayPage> {
     final l10n = context.l10n;
     final header = _SectionHeader(
       title: l10n.pendingTitle,
-      trailing: summary.pending.isEmpty
-          ? null
-          : l10n.pendingCount(summary.pending.length),
+      trailing: l10n.pendingCount(summary.pending.length),
     );
+    // An empty section shows no title: with nothing pending only the
+    // empty-day card remains, and only when nothing was done either.
     if (summary.pending.isEmpty) {
-      if (summary.done.isNotEmpty) return [header];
+      if (summary.done.isNotEmpty) return const [];
       return [
-        header,
         KairoCard(
           child: EmptyState(
             icon: CupertinoIcons.sun_max,
