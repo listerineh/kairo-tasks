@@ -1,13 +1,18 @@
+import 'dart:async';
+
 import 'package:dartz/dartz.dart';
 import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:injectable/injectable.dart';
 
 import '../../../../core/errors/failures.dart';
+import '../../../../core/network/reachability.dart';
 import '../../domain/entities/profile.dart';
 import '../../domain/repositories/profile_repository.dart';
 
-enum ProfileStatus { loading, ready, failure }
+/// [offline]: nothing cached yet and the server can't be reached; the page
+/// waits for the connection instead of showing an error.
+enum ProfileStatus { loading, ready, failure, offline }
 
 /// Why a save did not go through; the sheet shows a message for each.
 enum ProfileSaveError { nameMissing, usernameInvalid, usernameTaken, failed }
@@ -75,23 +80,45 @@ class ProfileState extends Equatable {
 /// optimistically.
 @injectable
 class ProfileCubit extends Cubit<ProfileState> {
-  ProfileCubit(this._repository) : super(const ProfileState());
+  ProfileCubit(this._repository) : super(const ProfileState()) {
+    // Coming back online refreshes what was shown from the cache.
+    _reconnect = Reachability.instance.changes
+        .where((online) => online)
+        .listen((_) => unawaited(load()));
+  }
 
   final ProfileRepository _repository;
+  late final StreamSubscription<bool> _reconnect;
 
+  /// Shows the cached profile at once, then the server's.
   Future<void> load() async {
+    if (state.profile == null) {
+      final cached = await _repository.cachedProfile();
+      if (cached != null && !isClosed && state.profile == null) {
+        emit(state.copyWith(status: ProfileStatus.ready, profile: cached));
+      }
+    }
     final result = await _repository.getProfile();
+    if (isClosed) return;
     result.fold(
-      (_) => emit(
+      (failure) => emit(
         state.copyWith(
-          status: state.profile == null
-              ? ProfileStatus.failure
-              : ProfileStatus.ready,
+          status: state.profile != null
+              ? ProfileStatus.ready
+              : failure is NetworkFailure
+              ? ProfileStatus.offline
+              : ProfileStatus.failure,
         ),
       ),
       (profile) =>
           emit(state.copyWith(status: ProfileStatus.ready, profile: profile)),
     );
+  }
+
+  @override
+  Future<void> close() async {
+    await _reconnect.cancel();
+    return super.close();
   }
 
   Future<void> save(ProfileDraft draft) async {

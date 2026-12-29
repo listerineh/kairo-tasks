@@ -25,6 +25,8 @@ import '../../../../core/widgets/kairo_loader.dart';
 import '../../../../core/widgets/kairo_segmented_control.dart';
 import '../../../../core/widgets/kairo_sheet.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
+import '../../../../core/widgets/offline_state.dart';
+import '../../../../core/widgets/online_builder.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 import '../../../calendar/presentation/widgets/calendar_colors.dart';
@@ -32,6 +34,7 @@ import '../../../calendar/presentation/widgets/tone_picker.dart';
 import '../../../dashboard/domain/today_summary.dart';
 import '../../../dashboard/presentation/widgets/mascot/kairo_mascot.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
+import '../../../tasks/presentation/widgets/sync_status_pill.dart';
 import '../../domain/entities/profile.dart';
 import '../cubit/profile_cubit.dart';
 import '../widgets/edit_profile_sheet.dart';
@@ -125,7 +128,11 @@ class ProfileView extends StatelessWidget {
               builder: (context, state) => switch (state.status) {
                 ProfileStatus.loading => const Center(child: KairoLoader()),
                 ProfileStatus.failure => _loadError(context),
-                ProfileStatus.ready => _content(context, state.profile!),
+                ProfileStatus.offline => const OfflineState(),
+                ProfileStatus.ready => OnlineBuilder(
+                  builder: (context, online) =>
+                      _content(context, state.profile!, online: online),
+                ),
               },
             ),
           ),
@@ -152,8 +159,14 @@ class ProfileView extends StatelessWidget {
     );
   }
 
-  Widget _content(BuildContext context, Profile profile) {
+  Widget _content(
+    BuildContext context,
+    Profile profile, {
+    required bool online,
+  }) {
     final l10n = context.l10n;
+    // Shown under the rows that pause while offline.
+    final offlineNote = online ? null : l10n.needsConnection;
     final cubit = context.read<ProfileCubit>();
     final prefs = preferences;
     final bottom = math.max(
@@ -164,12 +177,21 @@ class ProfileView extends StatelessWidget {
     final sections = <Widget>[
       Padding(
         padding: const EdgeInsets.symmetric(horizontal: AppSpacing.spacing4),
-        child: Semantics(
-          header: true,
-          child: Text(l10n.navMe, style: context.typography.largeTitle),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Semantics(
+              header: true,
+              child: Text(l10n.navMe, style: context.typography.largeTitle),
+            ),
+            const SyncStatusPill(),
+          ],
         ),
       ),
-      _ProfileCard(profile: profile, onEdit: () => _openEdit(context)),
+      _ProfileCard(
+        profile: profile,
+        onEdit: online ? () => _openEdit(context) : null,
+      ),
       _KairoRow(now: now, userId: userId ?? profile.id),
       _section(
         header: l10n.account,
@@ -177,26 +199,31 @@ class ProfileView extends StatelessWidget {
           GroupedRow(
             leading: const Icon(CupertinoIcons.person_crop_circle),
             title: l10n.editProfile,
-            showChevron: true,
-            onTap: () => _openEdit(context),
+            subtitle: offlineNote,
+            showChevron: online,
+            onTap: online ? () => _openEdit(context) : null,
           ),
           GroupedRow(
             leading: const Icon(CupertinoIcons.circle_lefthalf_fill),
             title: l10n.myTaskColor,
-            subtitle: l10n.myColorSubtitle,
+            subtitle: offlineNote ?? l10n.myColorSubtitle,
             trailing: _Dot(color: CalendarTone.of(profile.color).dot),
-            showChevron: true,
-            onTap: () => _openColor(context, profile),
+            showChevron: online,
+            onTap: online ? () => _openColor(context, profile) : null,
           ),
           GroupedRow(
             leading: const Icon(CupertinoIcons.eye),
             title: l10n.calendarPublicSetting,
-            subtitle: profile.calendarPublic
-                ? l10n.privacyPublic
-                : l10n.privacyPrivate,
+            subtitle:
+                offlineNote ??
+                (profile.calendarPublic
+                    ? l10n.privacyPublic
+                    : l10n.privacyPrivate),
             trailing: _Switch(
               value: profile.calendarPublic,
-              onChanged: (v) => cubit.setCalendarPublic(value: v),
+              onChanged: online
+                  ? (v) => cubit.setCalendarPublic(value: v)
+                  : null,
             ),
           ),
         ],
@@ -309,9 +336,10 @@ class ProfileView extends StatelessWidget {
             selector: (s) => s.deletion == AccountDeletion.deleting,
             builder: (context, deleting) => GroupedRow(
               title: l10n.deleteAccount,
+              subtitle: offlineNote,
               destructive: true,
               trailing: deleting ? const KairoLoader.inline() : null,
-              onTap: deleting ? null : () => _confirmDelete(context),
+              onTap: deleting || !online ? null : () => _confirmDelete(context),
             ),
           ),
         ],
@@ -449,7 +477,9 @@ class _ProfileCard extends StatelessWidget {
   const _ProfileCard({required this.profile, required this.onEdit});
 
   final Profile profile;
-  final VoidCallback onEdit;
+
+  /// Null while offline: editing needs the network.
+  final VoidCallback? onEdit;
 
   @override
   Widget build(BuildContext context) {
@@ -659,7 +689,7 @@ class _Switch extends StatelessWidget {
   const _Switch({required this.value, required this.onChanged});
 
   final bool value;
-  final ValueChanged<bool> onChanged;
+  final ValueChanged<bool>? onChanged;
 
   @override
   Widget build(BuildContext context) => CupertinoSwitch(
