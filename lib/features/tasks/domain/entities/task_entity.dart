@@ -19,6 +19,7 @@ class TaskEntity extends Equatable {
     this.completedAt,
     this.sharedWith = const [],
     this.color,
+    this.goalId,
   });
 
   final String id;
@@ -34,6 +35,9 @@ class TaskEntity extends Equatable {
   final DateTime? completedAt;
   final List<Map<String, dynamic>> sharedWith;
   final String? color;
+
+  /// The goal this task belongs to, if any.
+  final String? goalId;
 
   bool get isShared => sharedWith.isNotEmpty;
 
@@ -51,6 +55,7 @@ class TaskEntity extends Equatable {
     DateTime? completedAt,
     List<Map<String, dynamic>>? sharedWith,
     String? color,
+    String? goalId,
   }) =>
       TaskEntity(
         id: id ?? this.id,
@@ -66,6 +71,7 @@ class TaskEntity extends Equatable {
         completedAt: completedAt ?? this.completedAt,
         sharedWith: sharedWith ?? this.sharedWith,
         color: color ?? this.color,
+        goalId: goalId ?? this.goalId,
       );
 
   bool get isOverdue =>
@@ -96,5 +102,6 @@ class TaskEntity extends Equatable {
         completedAt,
         sharedWith,
         color,
+        goalId,
       ];
 }

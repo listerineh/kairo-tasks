@@ -23,6 +23,7 @@ class TaskModel {
       updatedAt: _date(json['updated_at']),
       completedAt: _date(json['completed_at']),
       sharedWith: _sharedWith(json['shared_tasks'], currentUserId),
+      goalId: json['goal_id'] as String?,
     );
   }
 
@@ -34,6 +35,7 @@ class TaskModel {
     'status': 'pending',
     if (draft.startDate != null) 'start_date': _iso(draft.startDate!),
     if (draft.dueDate != null) 'due_date': _iso(draft.dueDate!),
+    if (draft.goal?.goalId != null) 'goal_id': draft.goal!.goalId,
   };
 
   static Map<String, dynamic> updateJson(TaskDraft draft) => {
@@ -42,6 +44,7 @@ class TaskModel {
     'priority': draft.priority.name,
     'start_date': draft.startDate == null ? null : _iso(draft.startDate!),
     'due_date': draft.dueDate == null ? null : _iso(draft.dueDate!),
+    if (draft.goal != null) 'goal_id': draft.goal!.goalId,
   };
 
   static String statusName(TaskStatus status) => switch (status) {

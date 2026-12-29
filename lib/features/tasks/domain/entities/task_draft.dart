@@ -11,6 +11,7 @@ class TaskDraft extends Equatable {
     this.startDate,
     this.dueDate,
     this.sharedWithIds,
+    this.goal,
   });
 
   final String title;
@@ -23,6 +24,10 @@ class TaskDraft extends Equatable {
   /// on update; an empty list removes them all.
   final List<String>? sharedWithIds;
 
+  /// The goal to put the task in. Null leaves it as it is on update;
+  /// `GoalLink(null)` takes the task out of its goal.
+  final GoalLink? goal;
+
   @override
   List<Object?> get props => [
     title,
@@ -31,5 +36,16 @@ class TaskDraft extends Equatable {
     startDate,
     dueDate,
     sharedWithIds,
+    goal,
   ];
+}
+
+/// Which goal a task should be in ([goalId] null: none).
+class GoalLink extends Equatable {
+  const GoalLink(this.goalId);
+
+  final String? goalId;
+
+  @override
+  List<Object?> get props => [goalId];
 }
