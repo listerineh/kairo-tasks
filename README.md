@@ -7,9 +7,10 @@
 <p align="center">A calm task app for planning today, focusing on one thing, and getting things done with friends.</p>
 
 <p align="center">
+  <a href="https://github.com/listerineh/kairo-tasks/actions/workflows/ci.yml"><img src="https://github.com/listerineh/kairo-tasks/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
   <a href="https://github.com/listerineh/kairo-tasks/actions/workflows/release.yml"><img src="https://github.com/listerineh/kairo-tasks/actions/workflows/release.yml/badge.svg" alt="Android release"></a>
   <a href="https://github.com/listerineh/kairo-tasks/actions/workflows/release_ios.yml"><img src="https://github.com/listerineh/kairo-tasks/actions/workflows/release_ios.yml/badge.svg" alt="iOS release"></a>
-  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.8.1-1E5B45" alt="Version 2.8.1"></a>
+  <a href="CHANGELOG.md"><img src="https://img.shields.io/badge/version-2.8.2-1E5B45" alt="Version 2.8.2"></a>
   <img src="https://img.shields.io/badge/Flutter-3.47-02569B?logo=flutter" alt="Flutter 3.47">
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-121417" alt="MIT license"></a>
 </p>

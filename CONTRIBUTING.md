@@ -20,7 +20,7 @@ Thanks for helping. This guide covers how work is proposed, built and merged. Se
 A pull request is ready for review when:
 
 - [ ] `flutter analyze` reports no issues.
-- [ ] `flutter test` passes, including the docs link test.
+- [ ] `flutter test` passes, including the docs link test. CI runs both on every pull request.
 - [ ] New behavior has tests: unit or repository tests for logic, and widget tests and goldens for UI ([testing](docs/engineering/testing.md)).
 - [ ] Goldens changed by the PR were reviewed in light, dark and 200% text.
 - [ ] User-facing strings are in both ARB files.

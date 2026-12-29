@@ -155,7 +155,7 @@ flutter run -d "iPhone 17 Pro" --dart-define-from-file=.env   # screenshots
 ## Deviations (as built)
 
 - **Screenshots:** the README uses the existing store screenshots in `store/screenshots/ios-6.9/` (from 2.1) instead of new ones, so `docs/assets/` was not created.
-- **Badges:** there is no test workflow, so the CI badges show the two release workflows. `docs/engineering/testing.md` records that CI does not run `flutter analyze` or `flutter test`.
+- **Badges:** the CI badge came in V 02.08.02 with `.github/workflows/ci.yml`; the README also shows the two release workflows.
 - **Doc paths in code comments and migrations** were updated to the new locations. That is a comment-only change, not an app change.
 - **`CLAUDE.md`** now points to the capability map and the handbook instead of the archived redesign plan.
 - **Found while documenting (not fixed here):** deleting an account leaves the cached goals, the photos and their outboxes on the device. Recorded as a known gap in `offline-sync.md` and `privacy.md`.

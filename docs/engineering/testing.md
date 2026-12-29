@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What is tested, how, and what must pass before a change lands |
 | **Audience** | Engineers |
-| **Last reviewed** | 2026-12-29, V 02.08.00 |
+| **Last reviewed** | 2026-12-29, V 02.08.02 |
 
 ## The bar
 
@@ -60,4 +60,14 @@ Then add a test to `test/core/database/migration_test.dart` that starts at each 
 
 ## Continuous integration
 
-The GitHub workflows (`release.yml`, `release_ios.yml`) build and publish on tags; **they do not run `flutter analyze` or `flutter test`**. Until a pull-request workflow runs both, run them locally before every push.
+`.github/workflows/ci.yml` runs on every pull request and every push to `main`:
+
+1. `flutter pub get`
+2. `dart run build_runner build --delete-conflicting-outputs` (generated code is not committed)
+3. `flutter gen-l10n`
+4. `flutter analyze`
+5. `flutter test`
+
+It runs on macOS, where the goldens are recorded, with Flutter 3.47.1 as in the release workflows, and needs no secrets. When a golden fails, the diff images in `test/goldens/failures/` are uploaded as the `golden-failures` artifact. A red check blocks the merge; protect `main` with it as a required status check in the repository settings.
+
+The release workflows (`release.yml`, `release_ios.yml`) build and publish on tags and do not run the tests again.
