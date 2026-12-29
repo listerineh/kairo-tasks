@@ -10,6 +10,17 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.02.00 - Kairo's loader (unreleased)
+
+### Added in V 02.02.00
+
+- **Ovillo**, the app's one loader: Kairo bats a ball of yarn that rolls away and back while his head follows it. Screens and sections that load show the whole scene; buttons, the sync pill, the friend search field and account deletion show the ball alone. Still under reduced motion, announced once as "Cargando", and paused when off screen.
+- `docs/specs/groups-goals/`: the Kairo 2.2 capability map (loader, offline, undated tasks, goals, groups, calendar sync) and the loader spec.
+
+### Changed in V 02.02.00
+
+- Every platform spinner (`CupertinoActivityIndicator`) is replaced by the loader; a test keeps new ones out of `lib/`.
+
 ## V 02.01.00 - Ready for the stores (unreleased)
 
 ### Added in V 02.01.00
