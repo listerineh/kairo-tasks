@@ -13,8 +13,9 @@ Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md)
 | Stage | What |
 | --- | --- |
 | Released | 2.0.1 (2026-11-12), as an Android APK on GitHub Releases; not in the App Store or Google Play yet |
-| Built, waiting for a release | 2.1 to 2.8.2 (store readiness, the Kairo 2.2 modules, docs, CI) |
-| Next | Release 2.8, then `supabase-platform` → `streak` → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot |
+| Built, waiting for a release | 2.1 to 2.8.3 (store readiness, the Kairo 2.2 modules, docs, CI) |
+| Next | `supabase-platform` → `streak` → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot |
+| Last | The first App Store and Google Play release |
 | Later | Recap with photos, an admin panel, subtasks, widgets |
 
 ## Shipped
@@ -42,23 +43,9 @@ All of these are on `main` or in review, and pass CI. None has been released yet
 | 2.8.2 | CI: analyze and test on every pull request | — |
 | 2.8.3 | Account deletion clears everything on the phone | — |
 
-## Release 2.8: what blocks it
-
-The next release ships everything above, and is the first one for TestFlight and Google Play. Before tagging it:
-
-| # | Step | Owner | Where |
-| --- | --- | --- | --- |
-| 1 | ~~Apply the `goals` and `task_photos` migrations to production and deploy `delete-account`~~ Done 2026-12-29 | Engineering | [Migrations](../operations/migrations.md#pending-in-production) |
-| 2 | ~~Clear the offline copy fully on account deletion~~ Done in 2.8.3 | Engineering | [Privacy](../security/privacy.md#deletion) |
-| 3 | Try photos on a real iPhone: camera permission, offline capture, a friend sees the photo | Owner | [Task photos spec](../specs/groups-goals/SPEC-task-photos.md) |
-| 4 | Store leftovers: the terms link (404), localized sign-in strings, Spanish `InfoPlist.strings`, photos in the App Store and Play privacy answers | Engineering + owner | [Store listing](../product/store-listing.md) |
-| 5 | The one-time console steps still open (SMTP, demo password, Play upload key and AAB) | Owner | [Launch checklist](../operations/launch-checklist.md) |
-
-Then tag the latest version (now `v2.8.3+130`) ([release](../operations/release.md)).
-
 ## Next modules
 
-Each needs its spec written and approved first. None has a spec yet.
+Each needs its spec approved first. `supabase-platform` has a [draft spec](../specs/groups-goals/SPEC-supabase-platform.md); the others have none yet.
 
 ```mermaid
 flowchart LR
@@ -80,6 +67,20 @@ flowchart LR
 | any | `calendar-sync` | Kairo tasks in a "Kairo" calendar on the phone (Apple Calendar and Google accounts), one-way, opt-in from Yo, ready for two-way later | — | — |
 
 Invite links need the portfolio (`listerineh.dev`) to host `apple-app-site-association` and `assetlinks.json` before `groups` ships.
+
+## Store release (last)
+
+The first TestFlight and Google Play release comes after the modules above, by the owner's decision (2026-12-29). It ships everything built by then. Before tagging it:
+
+| # | Step | Owner | Where |
+| --- | --- | --- | --- |
+| 1 | ~~Apply the `goals` and `task_photos` migrations to production and deploy `delete-account`~~ Done 2026-12-29 | Engineering | [Migrations](../operations/migrations.md#pending-in-production) |
+| 2 | ~~Clear the offline copy fully on account deletion~~ Done in 2.8.3 | Engineering | [Privacy](../security/privacy.md#deletion) |
+| 3 | Try photos on a real iPhone: camera permission, offline capture, a friend sees the photo | Owner | [Task photos spec](../specs/groups-goals/SPEC-task-photos.md) |
+| 4 | Store leftovers: the terms link (404), localized sign-in strings, Spanish `InfoPlist.strings`, photos in the App Store and Play privacy answers | Engineering + owner | [Store listing](../product/store-listing.md) |
+| 5 | The one-time console steps still open (SMTP, demo password, Play upload key and AAB) | Owner | [Launch checklist](../operations/launch-checklist.md) |
+
+Then tag the latest version ([release](../operations/release.md)).
 
 ## Later
 
