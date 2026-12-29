@@ -156,3 +156,12 @@ DateTime? inheritedDue(Goal goal, TaskEntity task) =>
 1. **Design first on the canvas?** The goal card, the goal page and the Metas row on Hoy are new screens. I suggest one canvas board (two or three options for the card and the Hoy row) before building the UI, like the loader. The data layer can start meanwhile.
 2. **Manual "lograda":** should a goal also be markable as achieved by hand, with tasks still open? The spec only completes it automatically.
 3. **Goal chip on Hoy rows:** the spec keeps Hoy rows clean, with no goal chip. OK?
+
+## Deviations (as built, V 02.06.00)
+
+- **Progress style:** beads, one per task ("Cuentas", chosen on the canvas), instead of a bar. Past 30 tasks the beads become a bar in the goal's tone.
+- **Device storage:** goals have their own `cached_goals` and `goal_outbox_ops` tables in schema v2, instead of an `entity` column on `outbox_ops`. The task and goal outboxes stay independent.
+- **Ordering offline:** a task that points at a goal created offline retries on a foreign-key error (`23503`) after 2 s and 6 s, then sends without the goal. `KG001` drops the goal at once. Both are logged as `tasks.sync.goalDropped`.
+- **Routes:** `/dashboard/goals` and `/dashboard/goals/:id`, inside the Hoy tab, so the tab bar stays and back returns to Hoy. Yo links to the same list.
+- **Task form:** the "Meta" row is a reveal chip like Prioridad and Con alguien, shown only when there are active goals.
+- **Deferred:** the goal chip on task rows in Todas and on the goal page.

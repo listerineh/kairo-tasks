@@ -10,6 +10,29 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.06.00 - Goals (unreleased)
+
+### Added in V 02.06.00
+
+- **Metas:** a goal gathers tasks toward something bigger, with a title, an optional note and date, and one of five tones.
+- **Progress as beads:** one bead per task, filled as each one is done ("3 de 5").
+- **Goal page:**
+  - Pending tasks, with done tasks folded.
+  - "Añadir tarea" and "Añadir existentes".
+  - Edit, archive and delete. Deleting keeps the tasks.
+- **Goals list** with Logradas and Archivadas folded, and an empty state with Kairo.
+- **Hoy** shows up to three active goals, nearest due date first. Yo has a Metas entry.
+- **Task form:** a new "Meta" row. An undated task takes the goal's date, and moving the goal's date moves the tasks that followed it.
+- **"¡Meta lograda!"**: Kairo hops and the beads fill when the last task is done.
+- **Offline:** goals are cached in SQLite (schema v2) with their own outbox.
+
+### Database in V 02.06.00
+
+- Migration `20261229000001_goals.sql`:
+  - New `goals` table with owner-only RLS.
+  - New column `tasks.goal_id`, set to null when its goal is deleted.
+  - The `KG001` trigger stops a task from pointing at someone else's goal.
+
 ## V 02.05.00 - Algún día always in sight (unreleased)
 
 ### Added in V 02.05.00
