@@ -12,16 +12,22 @@ import '../../../../core/widgets/grouped_section.dart';
 import '../../../../core/widgets/kairo_button.dart';
 import '../../../../core/widgets/kairo_large_title_scaffold.dart';
 import '../../../../core/widgets/kairo_loader.dart';
+import '../../../../core/widgets/kairo_segmented_control.dart';
 import '../../domain/entities/task_entity.dart';
+import '../../domain/task_filter.dart';
 import '../../domain/task_sections.dart';
 import '../bloc/tasks_bloc.dart';
+import '../cubit/tasks_view_cubit.dart';
 import '../widgets/task_feedback.dart';
 import '../widgets/task_form_sheet.dart';
 import '../widgets/task_list_item.dart';
 import '../widgets/task_row.dart';
 
 class TasksPage extends StatefulWidget {
-  const TasksPage({super.key});
+  const TasksPage({this.segment = TasksSegment.all, super.key});
+
+  /// The segment to open on (`/dashboard/tasks?show=someday`).
+  final TasksSegment segment;
 
   @override
   State<TasksPage> createState() => _TasksPageState();
@@ -29,12 +35,42 @@ class TasksPage extends StatefulWidget {
 
 class _TasksPageState extends State<TasksPage> {
   bool _showCompleted = false;
+  late final TasksViewCubit _view = TasksViewCubit(segment: widget.segment);
+  final _search = TextEditingController();
+
+  @override
+  void didUpdateWidget(TasksPage old) {
+    super.didUpdateWidget(old);
+    // Arriving again from a deep link with another segment.
+    if (widget.segment != old.segment) _view.showSegment(widget.segment);
+  }
+
+  @override
+  void dispose() {
+    unawaited(_view.close());
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     return TaskFeedbackListener(
-      child: BlocBuilder<TasksBloc, TasksState>(
-        builder: (context, state) => KairoLargeTitleScaffold(
+      child: BlocProvider.value(
+        value: _view,
+        child: BlocBuilder<TasksViewCubit, TasksViewState>(
+          builder: (context, view) => BlocBuilder<TasksBloc, TasksState>(
+            builder: (context, state) => _scaffold(context, state, view),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _scaffold(
+    BuildContext context,
+    TasksState state,
+    TasksViewState view,
+  ) => KairoLargeTitleScaffold(
           title: context.l10n.tasks,
           actions: [
             _FilterButton(filter: state.filter),
@@ -46,14 +82,55 @@ class _TasksPageState extends State<TasksPage> {
           ],
           slivers: [
             CupertinoSliverRefreshControl(onRefresh: () => _refresh(context)),
-            ..._content(context, state),
+            if (state.tasks.isNotEmpty) _controls(context, view),
+            ..._content(context, state, view),
+          ],
+        );
+
+  /// Segments and search, above the list.
+  Widget _controls(BuildContext context, TasksViewState view) {
+    final l10n = context.l10n;
+    return SliverToBoxAdapter(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(
+          AppSpacing.screenMargin,
+          AppSpacing.spacing8,
+          AppSpacing.screenMargin,
+          0,
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            KairoSegmentedControl<TasksSegment>(
+              segments: {
+                TasksSegment.all: l10n.segmentAll,
+                TasksSegment.dated: l10n.segmentDated,
+                TasksSegment.someday: l10n.segmentSomeday,
+                TasksSegment.done: l10n.segmentDone,
+              },
+              selected: view.segment,
+              onChanged: _view.showSegment,
+            ),
+            const SizedBox(height: AppSpacing.spacing8),
+            CupertinoSearchTextField(
+              controller: _search,
+              placeholder: l10n.searchTasks,
+              onChanged: _view.search,
+              style: context.typography.body.copyWith(
+                color: context.appColors.label,
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
-  List<Widget> _content(BuildContext context, TasksState state) {
+  List<Widget> _content(
+    BuildContext context,
+    TasksState state,
+    TasksViewState view,
+  ) {
     final l10n = context.l10n;
     if (state.tasks.isEmpty) {
       return [
@@ -91,15 +168,36 @@ class _TasksPageState extends State<TasksPage> {
     }
 
     final now = DateTime.now();
-    final sections = groupTasks(_filtered(state), now);
+    final sections = groupTasks(
+      filterTasks(
+        state.tasks,
+        segment: view.segment,
+        priority: _priority(state.filter),
+        query: view.query,
+      ),
+      now,
+    );
     if (sections.isEmpty) {
+      final query = view.query.trim();
       return [
         SliverFillRemaining(
           hasScrollBody: false,
           child: Center(
-            child: EmptyState(
-              icon: CupertinoIcons.line_horizontal_3_decrease,
-              title: l10n.emptyAllClear,
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.screenMargin),
+              child: EmptyState(
+                icon: query.isNotEmpty
+                    ? CupertinoIcons.search
+                    : CupertinoIcons.line_horizontal_3_decrease,
+                title: query.isNotEmpty
+                    ? l10n.noResultsFor(query)
+                    : switch (view.segment) {
+                        TasksSegment.all => l10n.emptyAllClear,
+                        TasksSegment.dated => l10n.emptyDated,
+                        TasksSegment.someday => l10n.emptySomeday,
+                        TasksSegment.done => l10n.emptyDone,
+                      },
+              ),
             ),
           ),
         ),
@@ -112,7 +210,10 @@ class _TasksPageState extends State<TasksPage> {
         SliverToBoxAdapter(
           child: Padding(
             padding: const EdgeInsets.only(bottom: AppSpacing.spacing24),
-            child: section.kind == TaskSectionKind.completed
+            // Under Hechas the list is the completed tasks: no fold.
+            child:
+                section.kind == TaskSectionKind.completed &&
+                    view.segment != TasksSegment.done
                 ? _completedSection(context, section, now)
                 : GroupedSection(
                     header: _title(context, section.kind),
@@ -168,17 +269,13 @@ class _TasksPageState extends State<TasksPage> {
       ),
   ];
 
-  List<TaskEntity> _filtered(TasksState state) {
-    final priority = switch (state.filter) {
-      TasksFilter.urgent => TaskPriority.urgent,
-      TasksFilter.high => TaskPriority.high,
-      TasksFilter.medium => TaskPriority.medium,
-      TasksFilter.low => TaskPriority.low,
-      TasksFilter.all || TasksFilter.completed => null,
-    };
-    if (priority == null) return state.tasks;
-    return state.tasks.where((t) => t.priority == priority).toList();
-  }
+  static TaskPriority? _priority(TasksFilter filter) => switch (filter) {
+    TasksFilter.urgent => TaskPriority.urgent,
+    TasksFilter.high => TaskPriority.high,
+    TasksFilter.medium => TaskPriority.medium,
+    TasksFilter.low => TaskPriority.low,
+    TasksFilter.all || TasksFilter.completed => null,
+  };
 
   String _title(BuildContext context, TaskSectionKind kind) {
     final l10n = context.l10n;

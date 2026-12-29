@@ -1,9 +1,11 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kairotasks/app/theme/app_theme.dart';
 import 'package:kairotasks/features/tasks/domain/entities/task_entity.dart';
+import 'package:kairotasks/features/tasks/domain/task_filter.dart';
 import 'package:kairotasks/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:kairotasks/features/tasks/presentation/pages/tasks_page.dart';
 import 'package:kairotasks/generated/app_localizations.dart';
@@ -34,6 +36,7 @@ void main() {
     WidgetTester tester,
     TasksState state, {
     Stream<TasksState>? states,
+    TasksSegment segment = TasksSegment.all,
   }) {
     bloc = MockTasksBloc();
     if (states != null) {
@@ -49,7 +52,7 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: BlocProvider<TasksBloc>.value(
           value: bloc,
-          child: const TasksPage(),
+          child: TasksPage(segment: segment),
         ),
       ),
     );
@@ -164,5 +167,49 @@ void main() {
       ),
       findsOneWidget,
     );
+  });
+
+  group('segments and search', () {
+    TasksState loaded() => TasksState(
+      status: TasksStatus.loaded,
+      tasks: [
+        task('dated', due: DateTime(today.year, today.month, today.day, 23)),
+        task('someday'),
+        task('done', status: TaskStatus.completed),
+      ],
+    );
+
+    testWidgets('opens on the segment from the link', (tester) async {
+      await pump(tester, loaded(), segment: TasksSegment.someday);
+      expect(find.text('Task someday'), findsOneWidget);
+      expect(find.text('Task dated'), findsNothing);
+    });
+
+    testWidgets('switching segments filters the list', (tester) async {
+      await pump(tester, loaded());
+      await tester.tap(find.text('Dated'));
+      await tester.pumpAndSettle();
+      expect(find.text('Task dated'), findsOneWidget);
+      expect(find.text('Task someday'), findsNothing);
+
+      await tester.tap(find.text('Done').first);
+      await tester.pumpAndSettle();
+      // Under Done the completed tasks show without the fold.
+      expect(find.text('Task done'), findsOneWidget);
+    });
+
+    testWidgets('search narrows and says when nothing matches', (
+      tester,
+    ) async {
+      await pump(tester, loaded());
+      await tester.enterText(find.byType(CupertinoSearchTextField), 'some');
+      await tester.pumpAndSettle();
+      expect(find.text('Task someday'), findsOneWidget);
+      expect(find.text('Task dated'), findsNothing);
+
+      await tester.enterText(find.byType(CupertinoSearchTextField), 'zzz');
+      await tester.pumpAndSettle();
+      expect(find.text('No results for “zzz”'), findsOneWidget);
+    });
   });
 }

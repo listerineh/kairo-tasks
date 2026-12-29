@@ -13,6 +13,7 @@ import '../../features/profile/presentation/pages/kairo_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/social/presentation/pages/social_page.dart';
 import '../../features/tasks/domain/entities/task_entity.dart';
+import '../../features/tasks/domain/task_filter.dart';
 import '../../features/tasks/presentation/pages/tasks_page.dart';
 import '../gallery/gallery_page.dart';
 import '../router/shell_scaffold.dart';
@@ -82,7 +83,11 @@ class AppRouter {
                     GoRoute(
                       path: 'tasks',
                       name: RouteNames.tasks,
-                      builder: (context, state) => const TasksPage(),
+                      builder: (context, state) => TasksPage(
+                        segment: TasksSegment.fromQuery(
+                          state.uri.queryParameters['show'],
+                        ),
+                      ),
                     ),
                   ],
                 ),

@@ -3,15 +3,13 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/injection.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/session/current_user.dart';
-import '../../../../core/widgets/empty_state.dart';
-import '../../../../core/widgets/kairo_card.dart';
 import '../../../../core/widgets/kairo_segmented_control.dart';
-import '../../../../core/widgets/kairo_sheet.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../tasks/domain/entities/task_draft.dart';
@@ -20,7 +18,6 @@ import '../../../tasks/domain/task_sections.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
 import '../../../tasks/presentation/widgets/task_feedback.dart';
 import '../../../tasks/presentation/widgets/task_form_sheet.dart';
-import '../../../tasks/presentation/widgets/task_list_item.dart';
 import '../../domain/calendar_range.dart';
 import '../../domain/timeline_layout.dart';
 import '../cubit/calendar_cubit.dart';
@@ -165,24 +162,9 @@ class _CalendarPageState extends State<CalendarPage> {
     if (_isMine(task)) showTaskDetail(context, task);
   }
 
-  void _showSomeday(BuildContext context) {
-    // The sheet lives on the root navigator, above the shell's providers.
-    final bloc = context.read<TasksBloc>();
-    unawaited(
-      showKairoSheet<void>(
-        context: context,
-        builder: (context, controller) => BlocProvider.value(
-          value: bloc,
-          child: BlocBuilder<TasksBloc, TasksState>(
-            builder: (context, state) => _SomedaySheet(
-              tasks: _someday(state.tasks),
-              controller: controller,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
+  /// One place for undated tasks: Todas on Sin fecha.
+  void _showSomeday(BuildContext context) =>
+      context.go('/dashboard/tasks?show=someday');
 
   /// Drag to reschedule: same length, new start; sharing is left as is.
   void _move(TaskEntity task, DateTime newStart) {
@@ -519,67 +501,6 @@ class _WeekStrip extends StatelessWidget {
           ],
         ],
       ),
-    );
-  }
-}
-
-/// "Algún día": unfinished tasks without a date. Rows swipe, open and edit
-/// like everywhere else; giving one a date moves it onto the calendar.
-class _SomedaySheet extends StatelessWidget {
-  const _SomedaySheet({required this.tasks, required this.controller});
-
-  final List<TaskEntity> tasks;
-  final ScrollController controller;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final colors = context.appColors;
-    final now = DateTime.now();
-    return ListView(
-      controller: controller,
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.screenMargin,
-        AppSpacing.spacing8,
-        AppSpacing.screenMargin,
-        AppSpacing.spacing32,
-      ),
-      children: [
-        Semantics(
-          header: true,
-          child: Text(l10n.someday, style: context.typography.title1),
-        ),
-        const SizedBox(height: AppSpacing.spacing4),
-        Text(
-          l10n.somedayHint,
-          style: context.typography.subheadline.copyWith(
-            color: colors.labelSecondary,
-          ),
-        ),
-        const SizedBox(height: AppSpacing.spacing16),
-        if (tasks.isEmpty)
-          EmptyState(icon: CupertinoIcons.tray, title: l10n.somedayEmpty)
-        else
-          KairoCard(
-            padding: EdgeInsets.zero,
-            child: Column(
-              children: [
-                for (var i = 0; i < tasks.length; i++) ...[
-                  if (i > 0)
-                    Divider(height: 1, thickness: 1, color: colors.separator),
-                  TaskListItem(
-                    key: ValueKey(tasks[i].id),
-                    task: tasks[i],
-                    now: now,
-                    onOpen: () => showTaskDetail(context, tasks[i]),
-                    onEdit: () =>
-                        unawaited(showTaskForm(context, task: tasks[i])),
-                  ),
-                ],
-              ],
-            ),
-          ),
-      ],
     );
   }
 }
