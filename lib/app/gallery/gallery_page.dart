@@ -10,6 +10,7 @@ import '../../core/widgets/kairo_card.dart';
 import '../../core/widgets/kairo_chip.dart';
 import '../../core/widgets/kairo_entrance.dart';
 import '../../core/widgets/kairo_large_title_scaffold.dart';
+import '../../core/widgets/kairo_loader.dart';
 import '../../core/widgets/kairo_segmented_control.dart';
 import '../../core/widgets/kairo_sheet.dart';
 import '../../core/widgets/kairo_tab_bar.dart';
@@ -97,6 +98,8 @@ class _GalleryPageState extends State<GalleryPage> {
             const SizedBox(height: AppSpacing.spacing16),
             _buttons(),
             gap,
+            _loaders(),
+            gap,
             const _CardsAndChips(),
             gap,
             _settingsRows(),
@@ -142,6 +145,15 @@ class _GalleryPageState extends State<GalleryPage> {
       ],
     );
   }
+
+  Widget _loaders() => const Row(
+    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+    children: [
+      KairoLoader(),
+      KairoLoader.inline(),
+      KairoLoader.inline(size: 28),
+    ],
+  );
 
   Widget _buttons() {
     return Padding(
