@@ -467,5 +467,9 @@
   "goalsEmptyBody": "A goal gathers tasks toward something bigger, like moving or learning a language.",
   "goalsAchievedCount": "Achieved · {count}",
   "goalsArchivedCount": "Archived · {count}",
-  "goalsRowSubtitle": "Gather tasks toward something bigger"
+  "goalsRowSubtitle": "Gather tasks toward something bigger",
+  "planList": "List",
+  "searchTitle": "Search",
+  "searchHint": "Search by title or note",
+  "searchTasksAction": "Search tasks"
 }

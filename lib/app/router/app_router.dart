@@ -5,6 +5,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/calendar/presentation/pages/calendar_page.dart';
+import '../../features/calendar/presentation/plan_request.dart';
 import '../../features/dashboard/presentation/pages/today_page.dart';
 import '../../features/focus/presentation/pages/focus_page.dart';
 import '../../features/goals/presentation/pages/goal_page.dart';
@@ -16,7 +17,7 @@ import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/social/presentation/pages/social_page.dart';
 import '../../features/tasks/domain/entities/task_entity.dart';
 import '../../features/tasks/domain/task_filter.dart';
-import '../../features/tasks/presentation/pages/tasks_page.dart';
+import '../../features/tasks/presentation/pages/task_search_page.dart';
 import '../gallery/gallery_page.dart';
 import '../router/shell_scaffold.dart';
 import 'route_names.dart';
@@ -41,7 +42,14 @@ class AppRouter {
         // The debug gallery needs no session.
         if (state.matchedLocation == '/gallery') return null;
         // Tasks moved under Hoy; old links (notifications, login) still work.
-        if (state.matchedLocation == '/tasks') return '/dashboard/tasks';
+        // Todas became Planear → Lista; old links (notifications, login,
+        // `/dashboard/tasks?show=`) still land there.
+        if (state.matchedLocation == '/tasks' ||
+            state.matchedLocation == '/dashboard/tasks') {
+          return planListLocation(
+            TasksSegment.fromQuery(state.uri.queryParameters['show']),
+          );
+        }
         if (!isLoggedIn && !isOnAuth) return '/login';
         if (isLoggedIn && isOnAuth) return '/dashboard';
         return null;
@@ -96,13 +104,9 @@ class AppRouter {
                       ],
                     ),
                     GoRoute(
-                      path: 'tasks',
-                      name: RouteNames.tasks,
-                      builder: (context, state) => TasksPage(
-                        segment: TasksSegment.fromQuery(
-                          state.uri.queryParameters['show'],
-                        ),
-                      ),
+                      path: 'search',
+                      name: RouteNames.search,
+                      builder: (context, state) => const TaskSearchPage(),
                     ),
                   ],
                 ),
@@ -113,7 +117,8 @@ class AppRouter {
                 GoRoute(
                   path: '/calendar',
                   name: RouteNames.calendar,
-                  builder: (context, state) => const CalendarPage(),
+                  builder: (context, state) =>
+                      CalendarPage(request: PlanRequest.fromState(state)),
                 ),
               ],
             ),

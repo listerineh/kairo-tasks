@@ -92,6 +92,19 @@ void main() {
     expect(find.text('Focus'), findsOneWidget);
   });
 
+  testWidgets('searches from the header; no "View all tasks" link', (
+    tester,
+  ) async {
+    await pump(tester, busyDay);
+    expect(find.byTooltip('Search tasks'), findsOneWidget);
+    expect(find.text('View all tasks'), findsNothing);
+  });
+
+  testWidgets('with nothing pending the To do title is gone', (tester) async {
+    await pump(tester, [busyDay.last]);
+    expect(find.text('To do'), findsNothing);
+  });
+
   testWidgets('lists overdue and today, and checking one completes it', (
     tester,
   ) async {

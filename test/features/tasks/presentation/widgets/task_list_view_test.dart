@@ -7,7 +7,9 @@ import 'package:kairotasks/app/theme/app_theme.dart';
 import 'package:kairotasks/features/tasks/domain/entities/task_entity.dart';
 import 'package:kairotasks/features/tasks/domain/task_filter.dart';
 import 'package:kairotasks/features/tasks/presentation/bloc/tasks_bloc.dart';
-import 'package:kairotasks/features/tasks/presentation/pages/tasks_page.dart';
+import 'package:kairotasks/features/tasks/presentation/cubit/tasks_view_cubit.dart';
+import 'package:kairotasks/features/tasks/presentation/widgets/task_feedback.dart';
+import 'package:kairotasks/features/tasks/presentation/widgets/task_list_view.dart';
 import 'package:kairotasks/generated/app_localizations.dart';
 import 'package:mocktail/mocktail.dart';
 
@@ -37,6 +39,7 @@ void main() {
     TasksState state, {
     Stream<TasksState>? states,
     TasksSegment segment = TasksSegment.all,
+    bool searchOnly = false,
   }) {
     bloc = MockTasksBloc();
     if (states != null) {
@@ -52,7 +55,14 @@ void main() {
         supportedLocales: AppLocalizations.supportedLocales,
         home: BlocProvider<TasksBloc>.value(
           value: bloc,
-          child: TasksPage(segment: segment),
+          child: Scaffold(
+            body: TaskFeedbackListener(
+              child: TaskListView(
+                view: TasksViewCubit(segment: segment),
+                searchOnly: searchOnly,
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -198,9 +208,7 @@ void main() {
       expect(find.text('Task done'), findsOneWidget);
     });
 
-    testWidgets('search narrows and says when nothing matches', (
-      tester,
-    ) async {
+    testWidgets('search narrows and says when nothing matches', (tester) async {
       await pump(tester, loaded());
       await tester.enterText(find.byType(CupertinoSearchTextField), 'some');
       await tester.pumpAndSettle();
@@ -210,6 +218,44 @@ void main() {
       await tester.enterText(find.byType(CupertinoSearchTextField), 'zzz');
       await tester.pumpAndSettle();
       expect(find.text('No results for “zzz”'), findsOneWidget);
+    });
+  });
+
+  group('Buscar', () {
+    final tasks = TasksState(
+      status: TasksStatus.loaded,
+      tasks: [
+        task('1', due: DateTime(2000)),
+        TaskEntity(
+          id: 'c',
+          ownerId: 'me',
+          title: 'Llamar a la cafetería',
+          createdAt: DateTime(2026),
+        ),
+      ],
+    );
+
+    testWidgets('shows a hint, no list, until there is a query', (
+      tester,
+    ) async {
+      await pump(tester, tasks, searchOnly: true);
+      expect(find.text('Search by title or note'), findsOneWidget);
+      expect(find.text('Task 1'), findsNothing);
+      expect(find.text('All'), findsNothing);
+    });
+
+    testWidgets('finds ignoring accents and hides empty groups', (
+      tester,
+    ) async {
+      await pump(tester, tasks, searchOnly: true);
+      await tester.enterText(
+        find.byType(CupertinoSearchTextField),
+        'cafeteria',
+      );
+      await tester.pumpAndSettle();
+      expect(find.text('Llamar a la cafetería'), findsOneWidget);
+      expect(find.text('No date'), findsOneWidget);
+      expect(find.text('Overdue'), findsNothing);
     });
   });
 }

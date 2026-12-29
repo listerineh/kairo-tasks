@@ -533,5 +533,9 @@
   "@goalsAchievedCount": {"placeholders": {"count": {"type": "int"}}},
   "goalsArchivedCount": "Archivadas · {count}",
   "@goalsArchivedCount": {"placeholders": {"count": {"type": "int"}}},
-  "goalsRowSubtitle": "Junta tareas hacia algo más grande"
+  "goalsRowSubtitle": "Junta tareas hacia algo más grande",
+  "planList": "Lista",
+  "searchTitle": "Buscar",
+  "searchHint": "Busca por título o nota",
+  "searchTasksAction": "Buscar tareas"
 }

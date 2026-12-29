@@ -10,7 +10,6 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/grouped_section.dart';
 import '../../../../core/widgets/kairo_button.dart';
-import '../../../../core/widgets/kairo_large_title_scaffold.dart';
 import '../../../../core/widgets/kairo_loader.dart';
 import '../../../../core/widgets/kairo_segmented_control.dart';
 import '../../domain/entities/task_entity.dart';
@@ -18,77 +17,77 @@ import '../../domain/task_filter.dart';
 import '../../domain/task_sections.dart';
 import '../bloc/tasks_bloc.dart';
 import '../cubit/tasks_view_cubit.dart';
-import '../widgets/task_feedback.dart';
-import '../widgets/task_form_sheet.dart';
-import '../widgets/task_list_item.dart';
-import '../widgets/task_row.dart';
+import 'task_feedback.dart';
+import 'task_form_sheet.dart';
+import 'task_list_item.dart';
+import 'task_row.dart';
 
-class TasksPage extends StatefulWidget {
-  const TasksPage({this.segment = TasksSegment.all, super.key});
+/// Every task with segments (Todas, Con fecha, Sin fecha, Hechas), search
+/// and the priority filter: Planear → Lista. With [searchOnly] it is Buscar:
+/// only the search field, focused, and no list until there is a query.
+///
+/// [view] belongs to the caller, so it can switch the segment from outside
+/// (the Algún día button, a link) and keep it while the app is open.
+class TaskListView extends StatefulWidget {
+  const TaskListView({
+    required this.view,
+    this.searchOnly = false,
+    this.bottomInset = 0,
+    super.key,
+  });
 
-  /// The segment to open on (`/dashboard/tasks?show=someday`).
-  final TasksSegment segment;
+  final TasksViewCubit view;
+  final bool searchOnly;
+
+  /// Space kept clear under the list (the floating tab bar).
+  final double bottomInset;
 
   @override
-  State<TasksPage> createState() => _TasksPageState();
+  State<TaskListView> createState() => _TaskListViewState();
 }
 
-class _TasksPageState extends State<TasksPage> {
+class _TaskListViewState extends State<TaskListView> {
   bool _showCompleted = false;
-  late final TasksViewCubit _view = TasksViewCubit(segment: widget.segment);
-  final _search = TextEditingController();
+  late final _search = TextEditingController(text: widget.view.state.query);
 
-  @override
-  void didUpdateWidget(TasksPage old) {
-    super.didUpdateWidget(old);
-    // Arriving again from a deep link with another segment.
-    if (widget.segment != old.segment) _view.showSegment(widget.segment);
-  }
+  TasksViewCubit get _view => widget.view;
 
   @override
   void dispose() {
-    unawaited(_view.close());
     _search.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
-    return TaskFeedbackListener(
-      child: BlocProvider.value(
-        value: _view,
-        child: BlocBuilder<TasksViewCubit, TasksViewState>(
-          builder: (context, view) => BlocBuilder<TasksBloc, TasksState>(
-            builder: (context, state) => _scaffold(context, state, view),
+    return BlocProvider.value(
+      value: _view,
+      child: BlocBuilder<TasksViewCubit, TasksViewState>(
+        builder: (context, view) => BlocBuilder<TasksBloc, TasksState>(
+          builder: (context, state) => CustomScrollView(
+            keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+            slivers: [
+              if (!widget.searchOnly)
+                CupertinoSliverRefreshControl(
+                  onRefresh: () => _refresh(context),
+                ),
+              if (state.tasks.isNotEmpty || widget.searchOnly)
+                _controls(context, view, state.filter),
+              ..._content(context, state, view),
+              SliverToBoxAdapter(child: SizedBox(height: widget.bottomInset)),
+            ],
           ),
         ),
       ),
     );
   }
 
-  Widget _scaffold(
-    BuildContext context,
-    TasksState state,
-    TasksViewState view,
-  ) => KairoLargeTitleScaffold(
-          title: context.l10n.tasks,
-          actions: [
-            _FilterButton(filter: state.filter),
-            IconButton(
-              tooltip: context.l10n.newTask,
-              icon: const Icon(CupertinoIcons.plus),
-              onPressed: () => _showCreateSheet(context),
-            ),
-          ],
-          slivers: [
-            CupertinoSliverRefreshControl(onRefresh: () => _refresh(context)),
-            if (state.tasks.isNotEmpty) _controls(context, view),
-            ..._content(context, state, view),
-          ],
-        );
-
   /// Segments and search, above the list.
-  Widget _controls(BuildContext context, TasksViewState view) {
+  Widget _controls(
+    BuildContext context,
+    TasksViewState view,
+    TasksFilter filter,
+  ) {
     final l10n = context.l10n;
     return SliverToBoxAdapter(
       child: Padding(
@@ -101,24 +100,34 @@ class _TasksPageState extends State<TasksPage> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            KairoSegmentedControl<TasksSegment>(
-              segments: {
-                TasksSegment.all: l10n.segmentAll,
-                TasksSegment.dated: l10n.segmentDated,
-                TasksSegment.someday: l10n.segmentSomeday,
-                TasksSegment.done: l10n.segmentDone,
-              },
-              selected: view.segment,
-              onChanged: _view.showSegment,
-            ),
-            const SizedBox(height: AppSpacing.spacing8),
-            CupertinoSearchTextField(
-              controller: _search,
-              placeholder: l10n.searchTasks,
-              onChanged: _view.search,
-              style: context.typography.body.copyWith(
-                color: context.appColors.label,
+            if (!widget.searchOnly) ...[
+              KairoSegmentedControl<TasksSegment>(
+                segments: {
+                  TasksSegment.all: l10n.segmentAll,
+                  TasksSegment.dated: l10n.segmentDated,
+                  TasksSegment.someday: l10n.segmentSomeday,
+                  TasksSegment.done: l10n.segmentDone,
+                },
+                selected: view.segment,
+                onChanged: _view.showSegment,
               ),
+              const SizedBox(height: AppSpacing.spacing8),
+            ],
+            Row(
+              children: [
+                Expanded(
+                  child: CupertinoSearchTextField(
+                    controller: _search,
+                    autofocus: widget.searchOnly,
+                    placeholder: l10n.searchTasks,
+                    onChanged: _view.search,
+                    style: context.typography.body.copyWith(
+                      color: context.appColors.label,
+                    ),
+                  ),
+                ),
+                if (!widget.searchOnly) _FilterButton(filter: filter),
+              ],
             ),
           ],
         ),
@@ -138,8 +147,7 @@ class _TasksPageState extends State<TasksPage> {
           hasScrollBody: false,
           child: Center(
             child: switch (state.status) {
-              TasksStatus.initial ||
-              TasksStatus.loading => const KairoLoader(),
+              TasksStatus.initial || TasksStatus.loading => const KairoLoader(),
               TasksStatus.error => EmptyState(
                 icon: CupertinoIcons.exclamationmark_triangle,
                 title: l10n.tasksLoadError,
@@ -167,12 +175,29 @@ class _TasksPageState extends State<TasksPage> {
       ];
     }
 
+    if (widget.searchOnly && view.query.trim().isEmpty) {
+      return [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(AppSpacing.screenMargin),
+              child: EmptyState(
+                icon: CupertinoIcons.search,
+                title: l10n.searchHint,
+              ),
+            ),
+          ),
+        ),
+      ];
+    }
+
     final now = DateTime.now();
     final sections = groupTasks(
       filterTasks(
         state.tasks,
-        segment: view.segment,
-        priority: _priority(state.filter),
+        segment: widget.searchOnly ? TasksSegment.all : view.segment,
+        priority: widget.searchOnly ? null : _priority(state.filter),
         query: view.query,
       ),
       now,

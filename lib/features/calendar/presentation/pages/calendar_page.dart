@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:go_router/go_router.dart';
 
 import '../../../../app/di/injection.dart';
 import '../../../../app/theme/app_spacing.dart';
@@ -14,21 +13,33 @@ import '../../../../core/widgets/kairo_tab_bar.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../tasks/domain/entities/task_draft.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
+import '../../../tasks/domain/task_filter.dart';
 import '../../../tasks/domain/task_sections.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
+import '../../../tasks/presentation/cubit/tasks_view_cubit.dart';
 import '../../../tasks/presentation/widgets/task_feedback.dart';
 import '../../../tasks/presentation/widgets/task_form_sheet.dart';
+import '../../../tasks/presentation/widgets/task_list_view.dart';
 import '../../domain/calendar_range.dart';
 import '../../domain/timeline_layout.dart';
 import '../cubit/calendar_cubit.dart';
+import '../plan_request.dart';
 import '../widgets/calendar_colors.dart';
 import '../widgets/month_view.dart';
 import '../widgets/time_grid.dart';
 
-/// Planear (docs/redesign-plan.md §2.3): the calendar in Day, Week and Month,
-/// plus "Algún día" for tasks without a date.
+/// What Planear shows: the calendar in one of its views, or Lista (every
+/// task, the former Todas page).
+enum PlanView { day, week, month, list }
+
+/// Planear (docs/redesign-plan.md §2.3): the calendar in Day, Week and
+/// Month, and Lista with every task.
 class CalendarPage extends StatefulWidget {
-  const CalendarPage({super.key});
+  const CalendarPage({this.request, super.key});
+
+  /// What a link asked for (`/calendar?view=list&show=someday`), applied
+  /// once per navigation: see [PlanRequest].
+  final PlanRequest? request;
 
   @override
   State<CalendarPage> createState() => _CalendarPageState();
@@ -36,12 +47,51 @@ class CalendarPage extends StatefulWidget {
 
 class _CalendarPageState extends State<CalendarPage> {
   late final CalendarCubit _cubit = getIt<CalendarCubit>()..start();
+  final _listView = TasksViewCubit();
+  bool _list = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _apply(widget.request);
+  }
+
+  @override
+  void didUpdateWidget(CalendarPage old) {
+    super.didUpdateWidget(old);
+    if (widget.request != old.request) _apply(widget.request);
+  }
+
+  void _apply(PlanRequest? request) {
+    if (request == null || !request.list) return;
+    _list = true;
+    _listView.showSegment(request.segment);
+  }
+
+  void _showList(TasksSegment segment) {
+    _listView.showSegment(segment);
+    setState(() => _list = true);
+  }
+
+  void _onView(PlanView view) {
+    if (view == PlanView.list) {
+      setState(() => _list = true);
+      return;
+    }
+    setState(() => _list = false);
+    _cubit.setView(switch (view) {
+      PlanView.day => CalendarViewType.day,
+      PlanView.week => CalendarViewType.week,
+      _ => CalendarViewType.month,
+    });
+  }
 
   String? get _me => getIt<CurrentUser>().id;
 
   @override
   void dispose() {
     unawaited(_cubit.close());
+    unawaited(_listView.close());
     super.dispose();
   }
 
@@ -65,20 +115,30 @@ class _CalendarPageState extends State<CalendarPage> {
                     children: [
                       _Header(
                         state: calendar,
+                        list: _list,
                         somedayCount: someday.length,
-                        onView: _cubit.setView,
+                        onView: _onView,
                         onPrevious: _cubit.previous,
                         onNext: _cubit.next,
                         onToday: _cubit.today,
                         onSomeday: () => _showSomeday(context),
                       ),
-                      if (calendar.viewType != CalendarViewType.month)
+                      if (!_list && calendar.viewType != CalendarViewType.month)
                         _WeekStrip(
                           selectedDate: calendar.selectedDate,
                           tasks: visible,
                           onSelect: _cubit.selectDate,
                         ),
-                      Expanded(child: _body(calendar, visible)),
+                      Expanded(
+                        child: _list
+                            ? TaskListView(
+                                view: _listView,
+                                bottomInset: KairoTabBar.contentPadding(
+                                  context,
+                                ),
+                              )
+                            : _body(calendar, visible),
+                      ),
                     ],
                   );
                 },
@@ -162,9 +222,8 @@ class _CalendarPageState extends State<CalendarPage> {
     if (_isMine(task)) showTaskDetail(context, task);
   }
 
-  /// One place for undated tasks: Todas on Sin fecha.
-  void _showSomeday(BuildContext context) =>
-      context.go('/dashboard/tasks?show=someday');
+  /// One place for undated tasks: Lista on Sin fecha.
+  void _showSomeday(BuildContext context) => _showList(TasksSegment.someday);
 
   /// Drag to reschedule: same length, new start; sharing is left as is.
   void _move(TaskEntity task, DateTime newStart) {
@@ -187,6 +246,7 @@ class _CalendarPageState extends State<CalendarPage> {
 class _Header extends StatelessWidget {
   const _Header({
     required this.state,
+    required this.list,
     required this.somedayCount,
     required this.onView,
     required this.onPrevious,
@@ -196,8 +256,11 @@ class _Header extends StatelessWidget {
   });
 
   final CalendarState state;
+
+  /// Lista is showing: no month, arrows or calendar pills.
+  final bool list;
   final int somedayCount;
-  final ValueChanged<CalendarViewType> onView;
+  final ValueChanged<PlanView> onView;
   final VoidCallback onPrevious;
   final VoidCallback onNext;
   final VoidCallback onToday;
@@ -273,7 +336,9 @@ class _Header extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (large) ...[
+          if (list)
+            title
+          else if (large) ...[
             monthLabel,
             title,
             const SizedBox(height: AppSpacing.spacing8),
@@ -292,13 +357,20 @@ class _Header extends StatelessWidget {
               ],
             ),
           const SizedBox(height: AppSpacing.spacing12),
-          KairoSegmentedControl<CalendarViewType>(
+          KairoSegmentedControl<PlanView>(
             segments: {
-              CalendarViewType.day: l10n.calendarDay,
-              CalendarViewType.week: l10n.calendarWeek,
-              CalendarViewType.month: l10n.calendarMonth,
+              PlanView.day: l10n.calendarDay,
+              PlanView.week: l10n.calendarWeek,
+              PlanView.month: l10n.calendarMonth,
+              PlanView.list: l10n.planList,
             },
-            selected: state.viewType,
+            selected: list
+                ? PlanView.list
+                : switch (state.viewType) {
+                    CalendarViewType.day => PlanView.day,
+                    CalendarViewType.week => PlanView.week,
+                    CalendarViewType.month => PlanView.month,
+                  },
             onChanged: onView,
           ),
         ],

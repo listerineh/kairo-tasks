@@ -7,7 +7,7 @@ class RouteNames {
 
   // Main tabs
   static const dashboard = 'dashboard';
-  static const tasks = 'tasks';
+  static const search = 'search';
   static const goals = 'goals';
   static const goal = 'goal';
   static const calendar = 'calendar';

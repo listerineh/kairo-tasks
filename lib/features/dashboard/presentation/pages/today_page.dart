@@ -19,9 +19,11 @@ import '../../../../core/widgets/kairo_card.dart';
 import '../../../../core/widgets/kairo_entrance.dart';
 import '../../../../core/widgets/kairo_loader.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
+import '../../../calendar/presentation/plan_request.dart';
 import '../../../goals/presentation/pages/goals_page.dart';
 import '../../../goals/presentation/widgets/goals_row.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
+import '../../../tasks/domain/task_filter.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
 import '../../../tasks/presentation/widgets/give_a_day_menu.dart';
 import '../../../tasks/presentation/widgets/sync_status_pill.dart';
@@ -163,17 +165,9 @@ class _TodayPageState extends State<TodayPage> {
         SomedayCard(
           count: summary.someday.length,
           tasks: summary.somedayTop,
-          onSeeAll: () => context.go('/dashboard/tasks?show=someday'),
+          onSeeAll: () => openPlanList(context, TasksSegment.someday),
         ),
       if (summary.done.isNotEmpty) _done(context, summary, now),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: KairoButton(
-          label: context.l10n.viewAllTasks,
-          variant: KairoButtonVariant.plain,
-          onPressed: () => context.go('/dashboard/tasks'),
-        ),
-      ),
     ];
 
     return ListView.separated(
@@ -326,6 +320,18 @@ class _TodayPageState extends State<TodayPage> {
   }
 }
 
+/// Searches every task (Buscar), now that Todas lives in Planear.
+class _SearchButton extends StatelessWidget {
+  const _SearchButton();
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: context.l10n.searchTasksAction,
+    icon: const Icon(CupertinoIcons.search),
+    onPressed: () => context.push('/dashboard/search'),
+  );
+}
+
 class _Header extends StatelessWidget {
   const _Header({required this.now});
 
@@ -364,6 +370,7 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          const _SearchButton(),
           const NotificationBell(),
         ],
       ),

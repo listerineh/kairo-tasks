@@ -3,7 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:kairotasks/features/tasks/domain/entities/task_entity.dart';
 import 'package:kairotasks/features/tasks/domain/task_filter.dart';
 import 'package:kairotasks/features/tasks/presentation/bloc/tasks_bloc.dart';
-import 'package:kairotasks/features/tasks/presentation/pages/tasks_page.dart';
+import 'package:kairotasks/features/tasks/presentation/cubit/tasks_view_cubit.dart';
+import 'package:kairotasks/features/tasks/presentation/widgets/task_list_view.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../helpers/golden.dart';
@@ -34,14 +35,19 @@ void main() {
     size: const Size(390, 760),
     builder: (context) {
       final bloc = MockTasksBloc();
-      when(
-        () => bloc.state,
-      ).thenReturn(TasksState(status: TasksStatus.loaded, tasks: tasks));
+      when(() => bloc.state)
+          .thenReturn(TasksState(status: TasksStatus.loaded, tasks: tasks));
       return MediaQuery(
         data: MediaQuery.of(context).copyWith(disableAnimations: true),
         child: BlocProvider<TasksBloc>.value(
           value: bloc,
-          child: const TasksPage(segment: TasksSegment.someday),
+          child: Scaffold(
+            body: SafeArea(
+              child: TaskListView(
+                view: TasksViewCubit(segment: TasksSegment.someday),
+              ),
+            ),
+          ),
         ),
       );
     },
