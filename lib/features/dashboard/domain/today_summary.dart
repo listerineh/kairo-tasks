@@ -21,6 +21,9 @@ enum KairoTipKind {
 
   /// Nothing planned and nothing done.
   rest,
+
+  /// Today is free and undated tasks wait: "give «X» a day?".
+  giveADay,
 }
 
 /// The facts the Hoy screen shows, computed from the task list for [now].
@@ -34,6 +37,7 @@ class TodaySummary {
     required this.streak,
     required this.next,
     required this.lastCompletionDay,
+    required this.someday,
   });
 
   factory TodaySummary.from(
@@ -59,6 +63,12 @@ class TodaySummary {
       }
     }
 
+    // Mine only: someone else's shared task is theirs to plan.
+    final someday = [
+      for (final t in sections[TaskSectionKind.noDate] ?? <TaskEntity>[])
+        if (userId == null || t.ownerId == userId) t,
+    ]..sort(_somedayOrder);
+
     return TodaySummary._(
       now: now,
       pending: [...overdue, ...dueToday],
@@ -67,6 +77,7 @@ class TodaySummary {
       streak: userId == null ? 0 : Streak.forTasks(tasks, userId, now),
       next: _next(dueToday, now),
       lastCompletionDay: lastCompletion,
+      someday: someday,
     );
   }
 
@@ -83,6 +94,13 @@ class TodaySummary {
   /// The timed task for the "Ahora" card, if any.
   final TaskEntity? next;
   final DateTime? lastCompletionDay;
+
+  /// My unfinished undated tasks: most important first, then the ones
+  /// that have waited longest.
+  final List<TaskEntity> someday;
+
+  /// What the "Algún día" card on Hoy lists.
+  List<TaskEntity> get somedayTop => someday.take(3).toList();
 
   int get total => pending.length + done.length;
 
@@ -105,6 +123,9 @@ class TodaySummary {
 
   /// Kairo's suggestions in rotation order; tapping him shows the next one.
   List<KairoTipKind> get tips {
+    if (pending.isEmpty && someday.isNotEmpty) {
+      return const [KairoTipKind.giveADay];
+    }
     if (total == 0) return const [KairoTipKind.rest];
     if (pending.isEmpty) return const [KairoTipKind.allDone];
     return [
@@ -117,6 +138,11 @@ class TodaySummary {
   /// The task "start with" names: the next timed one, else the most
   /// pressing pending one.
   TaskEntity? get firstStep => next ?? (pending.isEmpty ? null : pending.first);
+
+  static int _somedayOrder(TaskEntity a, TaskEntity b) {
+    final c = a.priority.index.compareTo(b.priority.index);
+    return c != 0 ? c : a.createdAt.compareTo(b.createdAt);
+  }
 
   static DateTime? _timeOf(TaskEntity t) {
     for (final d in [t.startDate, t.dueDate]) {
