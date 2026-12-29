@@ -20,6 +20,7 @@
 | `streak` | Make the streak a moment, not a number: a dedicated streak view (current and best streak, week strip with done days, a calendar of the month), a full-screen celebration when the day's streak is earned (Kairo reacts, the counter rolls up, confetti in apricot, haptics), milestone moments (7, 30, 100 days) and a gentle "keep it alive" reminder in the evening. Designed first on the canvas, the owner picks one. Original look: inspired by how Duolingo makes the streak lively, without copying its flame, characters or screens. Respects reduced motion | — |
 | `someday-visibility` | Undated tasks always reachable: an "Algún día" strip on Hoy (count + top 3 by priority) and a "Todas" view with filters | — |
 | `goals` | Personal goals: `goals` table, `tasks.goal_id`, progress bar, goal page, pick a goal in the create sheet | — |
+| `today-focus` | Hoy shows only today: "Ver todas" leaves Hoy, Todas becomes Planear → Lista, and a search icon on Hoy searches every task | `someday-visibility` |
 | `groups` | Groups, members and roles (owner, admin, member), invite links (deep link), group settings, Grupos section in Juntos | — |
 | `group-tasks` | `tasks.group_id`, assignees (empty = whole group), visibility rules in RLS (extend `private.can_see_task`), group push notifications | `groups` |
 | `group-goals` | Goals owned by a group, progress across members, per-member view of their part | `goals`, `group-tasks` |
