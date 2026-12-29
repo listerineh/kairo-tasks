@@ -1,6 +1,6 @@
 # Spec: Supabase platform (`supabase-platform`)
 
-> Status: draft, 2026-12-29. Waiting for the owner's approval.
+> Status: approved 2026-12-29, with the recommended answers to the open questions.
 > Target: `V 02.09.00`.
 
 ## Objective
@@ -174,9 +174,9 @@ Migrations follow [migrations](../../operations/migrations.md):
 4. Logs older than 90 days and orphaned photo files are gone after the jobs run.
 5. Two friends on two devices: when one starts a focus round, the other sees "En foco" within a few seconds, and it disappears when the round ends.
 
-## Open questions
+## Decisions (were open questions)
 
-1. **Anonymous sign-in** (try the app without an account, link it later): build it in this module, move it to its own module, or drop it? Recommendation: its own later module. It touches login, onboarding, account deletion and the store answers.
-2. **Push latency** of about 15 seconds instead of about 1 second, in exchange for retries: acceptable? The alternative is to send directly as today and queue only the failures, which is faster but more complex.
-3. **"En foco" switch on by default?** Recommendation: on, because it shows only that you are focusing, never what on.
-4. **Log retention of 90 days:** fine, or another number?
+1. **Anonymous sign-in:** its own later module (`guest-mode`). It touches login, onboarding, account deletion and the store answers.
+2. **Push latency:** about 15 seconds is accepted in exchange for retries.
+3. **"En foco" switch:** on by default; it shows only that you are focusing, never what on.
+4. **Log retention:** 90 days.
