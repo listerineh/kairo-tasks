@@ -10,6 +10,12 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.08.03 - Account deletion clears the phone (unreleased)
+
+### Fixed in V 02.08.03
+
+- **Deleting the account** now leaves nothing of it on the phone: its photo files go first, then every cached table and outbox of that account (tasks, goals, photos, profile and friends caches). Other accounts on the same phone keep theirs; if the server refuses the deletion, nothing local is cleared. Before, only the tasks and the JSON caches were cleared.
+
 ## V 02.08.02 - Continuous integration (unreleased)
 
 ### Added in V 02.08.02

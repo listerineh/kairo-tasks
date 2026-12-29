@@ -11,7 +11,7 @@
 A change is ready when:
 
 - `flutter analyze` reports no issues;
-- `flutter test` passes (617 tests at V 02.08.02);
+- `flutter test` passes (620 tests at V 02.08.03);
 - new or changed screens have reviewed goldens in light, dark and 200% text.
 
 Behavior changes come with tests in the same commit.

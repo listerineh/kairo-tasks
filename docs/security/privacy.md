@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What personal data Kairo keeps, where, who can read it, and how it is deleted |
 | **Audience** | Security and privacy reviewers, store submissions, engineers adding data |
-| **Last reviewed** | 2026-12-29, V 02.08.00 |
+| **Last reviewed** | 2026-12-29, V 02.08.03 |
 
 The public policy is at listerineh.dev/kairo/privacy. This page is the engineering view behind it. When a feature adds data, update this page, `ios/Runner/PrivacyInfo.xcprivacy` and the store answers in [store listing](../product/store-listing.md) in the same change.
 
@@ -37,12 +37,9 @@ The public policy is at listerineh.dev/kairo/privacy. This page is the engineeri
 | --- | --- | --- |
 | Delete a task | The row is deleted; shares and its photo row cascade | Its photo files are removed after the undo window |
 | Remove a photo | The row and both files are deleted | The local copies are deleted |
-| Delete the account (Yo) | `delete-account` removes avatar and photo files, then `delete_account` removes the auth user, which cascades to every row they own, and deletes their logs | The cached tasks and `JsonCache` are cleared |
+| Delete the account (Yo) | `delete-account` removes avatar and photo files, then `delete_account` removes the auth user, which cascades to every row they own, and deletes their logs | Every cached table of that account, its outboxes and its photo files are removed |
 
-**Known gaps (V 02.08.00):**
-
-1. After an account is deleted, the cached goals and photo rows, the photo files under `photos/` and their outboxes stay on that phone until the app is removed. The fix is to call `AppDatabase.clearUser` and delete the user's photo files from `ProfileRepositoryImpl.deleteAccount`.
-2. Bucket files left by a failed delete are not yet cleaned up. A scheduled job in `supabase-platform` will remove them.
+**Known gap:** bucket files left by a failed delete are not yet cleaned up. A scheduled job in `supabase-platform` will remove them.
 
 ## Store declarations
 

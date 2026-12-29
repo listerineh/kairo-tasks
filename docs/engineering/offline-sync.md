@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How Kairo works without a connection, and how changes reach the server |
 | **Audience** | Engineers touching repositories, data sources or the local database |
-| **Last reviewed** | 2026-12-29, V 02.08.00 |
+| **Last reviewed** | 2026-12-29, V 02.08.03 |
 
 Principle: **the device is the first copy.** Screens render from what is stored on the phone; the network refreshes it. A write is shown at once and sent later. The only actions that need a connection are those that make no sense without one (signing out, searching for people), and they say so inline ("Necesita conexión") instead of failing.
 
@@ -95,7 +95,7 @@ Signing out keeps the rows, keyed by user, so the same account opens instantly n
 
 Deleting the account calls the `delete-account` Edge Function, which removes avatar and photo files from Storage before the database cascade. On the device, `ProfileRepositoryImpl.deleteAccount` then clears the cached tasks and the `JsonCache`.
 
-> **Known gap (V 02.08.00):** the cached goals, cached photo rows, their outboxes and the photo files under `photos/` stay on the device after the account is deleted. `AppDatabase.clearUser` already wipes every table; calling it and deleting the user's photo files from `deleteAccount` closes the gap.
+Since V 02.08.03, deleting the account first removes the user's photo files (`PhotoRepository.forgetLocal`), then calls `AppDatabase.clearUser`, which wipes that user's rows in every table. Other accounts on the same phone keep theirs. If the server refuses the deletion, nothing local is cleared.
 
 ## Testing
 
