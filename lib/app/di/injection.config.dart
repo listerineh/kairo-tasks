@@ -194,21 +194,19 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i369.CurrentUser>(),
       ),
     );
-    gh.lazySingleton<_i894.ProfileRepository>(
-      () => _i334.ProfileRepositoryImpl(
-        gh<_i454.SupabaseClient>(),
-        gh<_i369.CurrentUser>(),
-        gh<_i265.TaskLocalStore>(),
-        gh<_i994.JsonCache>(),
-      ),
-    );
-    gh.factory<_i36.ProfileCubit>(
-      () => _i36.ProfileCubit(gh<_i894.ProfileRepository>()),
-    );
     gh.lazySingleton<_i555.FriendsRepository>(
       () => _i880.FriendsRepositoryImpl(
         gh<_i454.SupabaseClient>(),
         gh<_i369.CurrentUser>(),
+        gh<_i994.JsonCache>(),
+      ),
+    );
+    gh.lazySingleton<_i894.ProfileRepository>(
+      () => _i334.ProfileRepositoryImpl(
+        gh<_i454.SupabaseClient>(),
+        gh<_i369.CurrentUser>(),
+        gh<_i50.AppDatabase>(),
+        gh<_i551.PhotoRepository>(),
         gh<_i994.JsonCache>(),
       ),
     );
@@ -256,6 +254,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i17.SocialBloc>(
       () => _i17.SocialBloc(gh<_i555.FriendsRepository>()),
+    );
+    gh.factory<_i36.ProfileCubit>(
+      () => _i36.ProfileCubit(gh<_i894.ProfileRepository>()),
     );
     return this;
   }

@@ -93,7 +93,7 @@ Photo uploads read the bytes from the device copy, so a photo taken offline need
 
 Signing out keeps the rows, keyed by user, so the same account opens instantly next time; another account never reads them.
 
-Deleting the account calls the `delete-account` Edge Function, which removes avatar and photo files from Storage before the database cascade. On the device, `ProfileRepositoryImpl.deleteAccount` then clears the cached tasks and the `JsonCache`.
+Deleting the account calls the `delete-account` Edge Function, which removes avatar and photo files from Storage before the database cascade. On the device, `ProfileRepositoryImpl.deleteAccount` then clears everything of that account (below).
 
 Since V 02.08.03, deleting the account first removes the user's photo files (`PhotoRepository.forgetLocal`), then calls `AppDatabase.clearUser`, which wipes that user's rows in every table. Other accounts on the same phone keep theirs. If the server refuses the deletion, nothing local is cleared.
 
