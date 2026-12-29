@@ -14,6 +14,7 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/kairo_button.dart';
 import '../../../../core/widgets/kairo_card.dart';
 import '../../../../core/widgets/kairo_entrance.dart';
+import '../../../../core/widgets/kairo_loader.dart';
 import '../../../../core/widgets/kairo_sheet.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
 import '../../../../core/widgets/pressable.dart';
@@ -70,9 +71,7 @@ class SocialView extends StatelessWidget {
               style: TextStyle(color: context.appColors.label),
               child: BlocBuilder<SocialBloc, SocialState>(
                 builder: (context, social) => switch (social.status) {
-                  SocialStatus.loading => const Center(
-                    child: CupertinoActivityIndicator(),
-                  ),
+                  SocialStatus.loading => const Center(child: KairoLoader()),
                   SocialStatus.failure => _loadError(context),
                   SocialStatus.ready => BlocBuilder<TasksBloc, TasksState>(
                     buildWhen: (a, b) => a.tasks != b.tasks,

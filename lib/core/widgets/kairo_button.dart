@@ -1,8 +1,8 @@
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
 import '../../app/theme/app_spacing.dart';
 import '../extensions/context_extensions.dart';
+import 'kairo_loader.dart';
 import 'pressable.dart';
 
 enum KairoButtonVariant {
@@ -47,7 +47,7 @@ class KairoButton extends StatelessWidget {
   final IconData? icon;
   final bool destructive;
 
-  /// Shows a spinner in place of the content and ignores taps.
+  /// Shows the inline [KairoLoader] in place of the content and ignores taps.
   final bool loading;
 
   /// Fills the available width.
@@ -85,7 +85,11 @@ class KairoButton extends StatelessWidget {
     final textStyle = context.typography.headline.copyWith(color: foreground);
 
     final content = loading
-        ? CupertinoActivityIndicator(color: foreground)
+        ? KairoLoader.inline(
+            color: variant == KairoButtonVariant.filled && !destructive
+                ? colors.lime
+                : foreground,
+          )
         : Row(
             mainAxisSize: MainAxisSize.min,
             children: [

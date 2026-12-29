@@ -17,6 +17,7 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/kairo_button.dart';
 import '../../../../core/widgets/kairo_card.dart';
 import '../../../../core/widgets/kairo_entrance.dart';
+import '../../../../core/widgets/kairo_loader.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
@@ -102,7 +103,7 @@ class _TodayPageState extends State<TodayPage> {
               child: DefaultTextStyle.merge(
                 style: TextStyle(color: context.appColors.label),
                 child: loading
-                    ? const Center(child: CupertinoActivityIndicator())
+                    ? const Center(child: KairoLoader())
                     : state.status == TasksStatus.error && state.tasks.isEmpty
                     ? _loadError(context)
                     : _content(context, summary, now),

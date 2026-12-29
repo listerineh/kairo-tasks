@@ -7,6 +7,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/services/notification_service.dart';
 import '../../../../core/widgets/grouped_section.dart';
+import '../../../../core/widgets/kairo_loader.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
 
 /// Which pushes and reminders to get, stored on the device.
@@ -118,7 +119,7 @@ class _NotificationsSheetState extends State<NotificationsSheet> {
         ),
         const SizedBox(height: AppSpacing.spacing16),
         if (_loading)
-          const Center(child: CupertinoActivityIndicator())
+          const Center(child: KairoLoader(size: 88))
         else
           GroupedSection(
             footer: l10n.notificationsSubtitle,
