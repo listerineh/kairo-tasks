@@ -11,6 +11,7 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/grouped_section.dart';
 import '../../../../core/widgets/kairo_button.dart';
 import '../../../../core/widgets/kairo_large_title_scaffold.dart';
+import '../../../../core/widgets/kairo_loader.dart';
 import '../../domain/entities/task_entity.dart';
 import '../../domain/task_sections.dart';
 import '../bloc/tasks_bloc.dart';
@@ -61,7 +62,7 @@ class _TasksPageState extends State<TasksPage> {
           child: Center(
             child: switch (state.status) {
               TasksStatus.initial ||
-              TasksStatus.loading => const CupertinoActivityIndicator(),
+              TasksStatus.loading => const KairoLoader(),
               TasksStatus.error => EmptyState(
                 icon: CupertinoIcons.exclamationmark_triangle,
                 title: l10n.tasksLoadError,

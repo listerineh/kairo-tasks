@@ -21,6 +21,7 @@ import '../../../../core/widgets/kairo_avatar.dart';
 import '../../../../core/widgets/kairo_button.dart';
 import '../../../../core/widgets/kairo_card.dart';
 import '../../../../core/widgets/kairo_entrance.dart';
+import '../../../../core/widgets/kairo_loader.dart';
 import '../../../../core/widgets/kairo_segmented_control.dart';
 import '../../../../core/widgets/kairo_sheet.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
@@ -122,9 +123,7 @@ class ProfileView extends StatelessWidget {
             style: TextStyle(color: colors.label),
             child: BlocBuilder<ProfileCubit, ProfileState>(
               builder: (context, state) => switch (state.status) {
-                ProfileStatus.loading => const Center(
-                  child: CupertinoActivityIndicator(),
-                ),
+                ProfileStatus.loading => const Center(child: KairoLoader()),
                 ProfileStatus.failure => _loadError(context),
                 ProfileStatus.ready => _content(context, state.profile!),
               },
@@ -311,7 +310,7 @@ class ProfileView extends StatelessWidget {
             builder: (context, deleting) => GroupedRow(
               title: l10n.deleteAccount,
               destructive: true,
-              trailing: deleting ? const CupertinoActivityIndicator() : null,
+              trailing: deleting ? const KairoLoader.inline() : null,
               onTap: deleting ? null : () => _confirmDelete(context),
             ),
           ),

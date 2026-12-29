@@ -7,6 +7,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/kairo_button.dart';
 import '../../../../core/widgets/kairo_card.dart';
+import '../../../../core/widgets/kairo_loader.dart';
 import '../../domain/entities/person.dart';
 import '../bloc/social_bloc.dart';
 import 'person_avatar.dart';
@@ -72,7 +73,7 @@ class _AddFriendSheetState extends State<AddFriendSheet> {
                 suffixIcon: state.searching
                     ? const Padding(
                         padding: EdgeInsets.all(12),
-                        child: CupertinoActivityIndicator(),
+                        child: KairoLoader.inline(),
                       )
                     : null,
                 filled: true,

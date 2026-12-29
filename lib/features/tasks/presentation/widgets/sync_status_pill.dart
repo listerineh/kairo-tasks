@@ -5,6 +5,7 @@ import 'package:flutter/cupertino.dart';
 import '../../../../app/di/injection.dart';
 import '../../../../app/theme/app_motion.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/widgets/kairo_loader.dart';
 import '../../domain/entities/task_sync_status.dart';
 import '../../domain/usecases/watch_sync_status.dart';
 
@@ -82,10 +83,7 @@ class _SyncStatusPillState extends State<SyncStatusPill> {
                           color: colors.labelSecondary,
                         )
                       else
-                        CupertinoActivityIndicator(
-                          radius: 6,
-                          color: colors.tint,
-                        ),
+                        KairoLoader.inline(size: 14, color: colors.tint),
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
