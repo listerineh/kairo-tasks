@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What is tested, how, and what must pass before a change lands |
 | **Audience** | Engineers |
-| **Last reviewed** | 2026-12-29, V 02.08.02 |
+| **Last reviewed** | 2026-12-29, V 02.09.00 |
 
 ## The bar
 
@@ -59,6 +59,15 @@ dart run drift_dev schema generate drift_schemas/ test/core/database/generated/
 
 Then add a test to `test/core/database/migration_test.dart` that starts at each previous version and calls `migrateAndValidate` to the new one.
 
+Server migrations have pgTAP tests in `supabase/tests/database/` (access rules, error-code triggers, jobs, the push queue, the `focus:` channels). Run them on a local stack:
+
+```bash
+supabase start
+supabase test db
+```
+
+The Edge Functions' logic sits in pure modules with Deno tests (`supabase/functions/*/*_test.ts`): `deno test supabase/functions/push/drain_test.ts supabase/functions/storage-cleanup/cleanup_test.ts`.
+
 ## Continuous integration
 
 `.github/workflows/ci.yml` runs on every pull request and every push to `main`:
@@ -69,6 +78,8 @@ Then add a test to `test/core/database/migration_test.dart` that starts at each 
 4. `flutter analyze`
 5. `flutter test`
 
-It runs on macOS, where the goldens are recorded, with Flutter 3.47.1 as in the release workflows, and needs no secrets. When a golden fails, the diff images in `test/goldens/failures/` are uploaded as the `golden-failures` artifact. A red check blocks the merge; protect `main` with it as a required status check in the repository settings.
+A second job, `database`, runs on Ubuntu: it starts Supabase with the CLI, which applies every migration from zero, then runs the pgTAP and Deno tests. A migration that does not apply cleanly fails it.
+
+The first job runs on macOS, where the goldens are recorded, with Flutter 3.47.1 as in the release workflows, and needs no secrets. When a golden fails, the diff images in `test/goldens/failures/` are uploaded as the `golden-failures` artifact. A red check blocks the merge; protect `main` with it as a required status check in the repository settings.
 
 The release workflows (`release.yml`, `release_ios.yml`) build and publish on tags and do not run the tests again.

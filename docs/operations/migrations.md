@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How a schema change is written, tested, approved, applied and rolled back |
 | **Audience** | Engineers changing the database, the owner applying changes |
-| **Last reviewed** | 2026-12-29, V 02.08.03 |
+| **Last reviewed** | 2026-12-29, V 02.09.00 |
 
 The production project is the live database for every user. Changes to it go through this process, with no exceptions.
 
@@ -30,7 +30,7 @@ The production project is the live database for every user. Changes to it go thr
    supabase db reset
    ```
 
-2. Exercise the RLS as each role in the [access matrix](../engineering/data-model.md#access-matrix): owner, shared friend, another user.
+2. Add or update the pgTAP tests in `supabase/tests/database/` for every policy, trigger or job the migration adds, as each role in the [access matrix](../engineering/data-model.md#access-matrix): owner, shared friend, another user. Run them with `supabase test db`; CI runs them too, on every migration from zero.
 3. Run the app against it and go through the checks in the feature's spec.
 4. If the device schema changes too:
    - add a drift migration;
@@ -40,9 +40,10 @@ The production project is the live database for every user. Changes to it go thr
 ## Approval and applying
 
 - Applying to production needs the owner's explicit approval for that migration.
+- Run the security and performance advisors **before** applying, and keep their findings to compare.
 - Apply in order with `supabase db push`, then deploy any Edge Function that depends on it.
 - The migration ships **before** the app version that uses it. Older app versions must keep working against the new schema.
-- After applying, check the project's security and performance advisors and the API logs for new errors.
+- After applying, run the advisors again: nothing new may appear. Check the API logs for new errors.
 
 ## Rolling back
 
@@ -50,11 +51,20 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-None. The last ones applied to production:
+Waiting for the owner's approval, in this order, then the `push` and `storage-cleanup` functions:
+
+| Migration | What |
+| --- | --- |
+| `20261229000003_harden_platform.sql` | Policies call `auth.uid()` once; private calendars stop sending titles; index fixes |
+| `20261229000004_scheduled_jobs.sql` | `pg_cron`, logs retention, orphaned photo cleanup |
+| `20261229000005_push_queue.sql` | `pgmq` queue `push`; `fcm_send` enqueues; `kairo-push-drain` |
+| `20261229000006_focus_presence.sql` | Realtime Authorization for `focus:<user id>` |
+
+Deploy `push` and `storage-cleanup` right after `20261229000005`: until `push` exists, pushes wait in the queue. The old `fcm` function is removed a week later, with the owner's OK.
+
+The last ones applied to production:
 
 | Migration | Applied |
 | --- | --- |
 | `20261229000001_goals.sql` | 2026-12-29 |
 | `20261229000002_task_photos.sql` | 2026-12-29, with `delete-account` v3 deployed |
-
-After applying, the advisors raised nothing new. Findings that were already there (auth calls re-evaluated per row in older policies, `public.rls_auto_enable` callable by `anon`, `pg_net` in `public`, a duplicate username index, leaked-password protection off) are left for `supabase-platform`.

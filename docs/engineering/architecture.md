@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How the app is built: layers, features, state, navigation, realtime |
 | **Audience** | Engineers working on the app |
-| **Last reviewed** | 2026-12-29, V 02.08.00 |
+| **Last reviewed** | 2026-12-29, V 02.09.00 |
 
 Kairo is a Flutter app (iOS and Android) on Supabase. Within each feature it follows Clean Architecture, the code is organized by feature, and state lives in BLoC/Cubit. The reasons for these choices are recorded in [ADR 0001](../adr/0001-clean-architecture-and-bloc.md) and [ADR 0002](../adr/0002-supabase-backend.md). Related pages:
 
@@ -27,7 +27,7 @@ flowchart LR
   Data -- "Realtime" --> RT["Realtime"]
   Data -- "Auth" --> Auth["Auth<br/>email · Google · Apple"]
   Data -- "Storage" --> ST[("avatars · task-photos")]
-  Data -- "Functions" --> EF["Edge Functions<br/>fcm · logs · delete-account"]
+  Data -- "Functions" --> EF["Edge Functions<br/>push · storage-cleanup · logs · delete-account"]
   PG -- "pg_net triggers" --> EF
   EF --> FCM["Firebase Cloud Messaging"] --> Device
 ```
@@ -116,13 +116,16 @@ sequenceDiagram
   participant DB as Postgres
   participant RT as Realtime
   participant B as User B
-  participant F as fcm function
+  participant F as push function
   A->>DB: update a shared task
   DB-->>RT: change
   RT-->>B: change event, B refetches and redraws
-  DB->>F: trigger (pg_net) for pushes
+  DB->>DB: trigger enqueues the push (pgmq)
+  DB->>F: kairo-push-drain, every 10 s (pg_net)
   F-->>B: push, when the event is one that notifies
 ```
+
+"En foco" uses Realtime Presence on private channels, `focus:<user id>`. `FocusPresenceSync` (in `lib/app/`) shares a running focus round through the `FocusPresence` service, and `FriendsFocusCubit` shows the friends who are focusing in Juntos. The policies on `realtime.messages` decide who may track and listen ([data model](data-model.md#access-matrix)).
 
 ## Localization
 

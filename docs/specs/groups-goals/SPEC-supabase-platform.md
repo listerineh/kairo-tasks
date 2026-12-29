@@ -1,6 +1,6 @@
 # Spec: Supabase platform (`supabase-platform`)
 
-> Status: approved 2026-12-29, with the recommended answers to the open questions.
+> Status: approved 2026-12-29, with the recommended answers to the open questions. Built 2026-12-29 (`V 02.09.00`); not yet applied to production.
 > Target: `V 02.09.00`.
 
 ## Objective
@@ -42,30 +42,30 @@ The map lists more for this module. This spec builds only the pieces that have a
 
 ### 1. Hardening (migration `…_harden_platform.sql`)
 
-- [ ] The 15 policies flagged with `auth_rls_initplan` (on `friendships`, `nudges`, `profiles`, `shared_tasks`, `tasks`) use `(select auth.uid())`. Same rules, no behavior change.
-- [ ] `public.rls_auto_enable()`: `execute` is revoked from `anon` and `authenticated`, or the function is dropped if nothing uses it (checked first).
-- [ ] The duplicate index `idx_profiles_username_unique` is dropped (`profiles_username_key` stays).
-- [ ] Indexes are added for `nudges.task_id` and `shared_tasks.shared_by_id`.
-- [ ] `public.get_public_friend_tasks()` is reviewed: kept as `security definer` callable by `authenticated` only if it still filters by friendship and calendar visibility. The reason is written in a comment.
-- [ ] **Accepted, not changed:** `pg_net` stays in `public`. Moving it means dropping and recreating it, which breaks the push triggers. Supabase documents this. The reason goes in `docs/operations/supabase.md`.
+- [x] The 15 policies flagged with `auth_rls_initplan` (on `friendships`, `nudges`, `profiles`, `shared_tasks`, `tasks`) use `(select auth.uid())`. Same rules, no behavior change.
+- [x] `public.rls_auto_enable()`: `execute` is revoked from `anon` and `authenticated`, or the function is dropped if nothing uses it (checked first).
+- [x] The duplicate index `idx_profiles_username_unique` is dropped (`profiles_username_key` stays).
+- [x] Indexes are added for `nudges.task_id` and `shared_tasks.shared_by_id`.
+- [x] `public.get_public_friend_tasks()` is reviewed: kept as `security definer` callable by `authenticated` only if it still filters by friendship and calendar visibility. The reason is written in a comment.
+- [x] **Accepted, not changed:** `pg_net` stays in `public`. Moving it means dropping and recreating it, which breaks the push triggers. Supabase documents this. The reason goes in `docs/operations/supabase.md`.
 - [ ] **Owner, dashboard:** leaked-password protection, if the plan offers it. Otherwise recorded as accepted.
 
 ### 2. Scheduled jobs (`pg_cron`)
 
-- [ ] `pg_cron` is enabled. Jobs are created in migrations with stable names, so applying again replaces them instead of duplicating them.
-- [ ] `kairo-logs-retention`, daily at 03:00 UTC: deletes `logs` older than 90 days.
-- [ ] `kairo-orphan-photos`, weekly, Sunday 04:00 UTC:
+- [x] `pg_cron` is enabled. Jobs are created in migrations with stable names, so applying again replaces them instead of duplicating them.
+- [x] `kairo-logs-retention`, daily at 03:00 UTC: deletes `logs` older than 90 days.
+- [x] `kairo-orphan-photos`, weekly, Sunday 04:00 UTC:
   - calls a new Edge Function, `storage-cleanup`, through `pg_net`, with the internal key from Vault;
   - the function lists `task-photos` files with no `task_photos` row that are older than 24 hours, and removes them through the Storage API, never by deleting from `storage.objects`;
   - it handles at most 1,000 files per run and logs how many it removed.
-- [ ] Each run is visible in `cron.job_run_details`. A failed run writes a `logs` row at level `error`.
+- [x] Each run is visible in `cron.job_run_details`. A failed run writes a `logs` row at level `error`.
 
 ### 3. Push queue (`pgmq`)
 
-- [ ] `pgmq` is enabled, with a queue named `push`.
-- [ ] `fcm_send(...)` keeps its signature, so no trigger changes. It **enqueues** `{user_id, title, body, payload}` instead of calling `net.http_post`.
-- [ ] A cron job, `kairo-push-drain`, runs every 10 seconds. It calls the `push` Edge Function only when the queue has messages, so an idle project costs no invocations.
-- [ ] The `push` Edge Function is the current `fcm` function reworked to drain the queue:
+- [x] `pgmq` is enabled, with a queue named `push`.
+- [x] `fcm_send(...)` keeps its signature, so no trigger changes. It **enqueues** `{user_id, title, body, payload}` instead of calling `net.http_post`.
+- [x] A cron job, `kairo-push-drain`, runs every 10 seconds. It calls the `push` Edge Function only when the queue has messages, so an idle project costs no invocations.
+- [x] The `push` Edge Function is the current `fcm` function reworked to drain the queue:
   - it reads up to 50 messages with a 60-second visibility timeout and sends each to FCM;
   - **on success** it deletes the message;
   - **on `UNREGISTERED` or `INVALID_ARGUMENT` for the token** it clears `profiles.fcm_token` and deletes the message;
@@ -76,29 +76,29 @@ The map lists more for this module. This spec builds only the pieces that have a
 
 ### 4. Presence: "focusing now" in Juntos
 
-- [ ] While a focus round runs, the app tracks presence on a **private** Realtime channel, `focus:<my id>`, with `{state: 'focusing', until: <round end>}`. It untracks when the round ends, pauses or the app goes to the background longer than the round.
-- [ ] Realtime Authorization, through RLS on `realtime.messages`:
+- [x] While a focus round runs, the app tracks presence on a **private** Realtime channel, `focus:<my id>`, with `{state: 'focusing', until: <round end>}`. It untracks when the round ends, pauses or the app goes to the background longer than the round.
+- [x] Realtime Authorization, through RLS on `realtime.messages`:
   - only I can track on `focus:<my id>`;
   - only my accepted friends can listen to it.
-- [ ] Juntos shows a quiet "En foco" mark on each friend focusing now, with the minutes left. It uses the existing tokens: lime on ink, no new color. There is no mark for plain "online"; Kairo shows only focus.
-- [ ] Privacy: a switch in Yo, "Mostrar cuando estoy en foco", on by default (open question 3). A friend whose calendar is private still shows "En foco", because it reveals no task.
-- [ ] Offline or with the switch off: nothing is tracked, and the friends list looks exactly as it does today. Presence never blocks or delays the list.
-- [ ] Code: a `FocusPresence` service in `features/social/data/` behind a domain interface, and a `FriendsFocusCubit` that Juntos reads. The tasks and focus features do not depend on Realtime directly.
+- [x] Juntos shows a quiet "En foco" mark on each friend focusing now, with the minutes left. It uses the existing tokens: lime on ink, no new color. There is no mark for plain "online"; Kairo shows only focus.
+- [x] Privacy: a switch in Yo, "Mostrar cuando estoy en foco", on by default (open question 3). A friend whose calendar is private still shows "En foco", because it reveals no task.
+- [x] Offline or with the switch off: nothing is tracked, and the friends list looks exactly as it does today. Presence never blocks or delays the list.
+- [x] Code: a `FocusPresence` service in `features/social/data/` behind a domain interface, and a `FriendsFocusCubit` that Juntos reads. The tasks and focus features do not depend on Realtime directly.
 
 ### 5. Database tests in CI
 
-- [ ] `supabase/tests/` holds pgTAP tests, run with `supabase test db`, for:
+- [x] `supabase/tests/` holds pgTAP tests, run with `supabase test db`, for:
   - the RLS of `tasks`, `shared_tasks`, `goals`, `task_photos` and the `task-photos` storage policies, as owner, shared friend and stranger;
   - the `KG001` and `KP001` triggers;
   - `fcm_send` enqueuing;
   - the `focus:` channel policies.
-- [ ] A second CI job (`database`, on `ubuntu-latest`) starts Supabase with the CLI, applies every migration from zero and runs the pgTAP tests. A migration that does not apply cleanly from zero fails CI.
+- [x] A second CI job (`database`, on `ubuntu-latest`) starts Supabase with the CLI, applies every migration from zero and runs the pgTAP tests. A migration that does not apply cleanly from zero fails CI.
 
 ### 6. Process
 
-- [ ] `docs/operations/migrations.md` gains the steps: **run the advisors before and after applying**, and **add or update pgTAP tests** for every policy or trigger.
-- [ ] `docs/operations/supabase.md` documents the new extensions, the three cron jobs and the `push` and `storage-cleanup` functions, with their secrets.
-- [ ] `docs/engineering/data-model.md` gains the queue, the cron jobs and the Realtime policies.
+- [x] `docs/operations/migrations.md` gains the steps: **run the advisors before and after applying**, and **add or update pgTAP tests** for every policy or trigger.
+- [x] `docs/operations/supabase.md` documents the new extensions, the three cron jobs and the `push` and `storage-cleanup` functions, with their secrets.
+- [x] `docs/engineering/data-model.md` gains the queue, the cron jobs and the Realtime policies.
 
 ## Tech stack
 
@@ -180,3 +180,12 @@ Migrations follow [migrations](../../operations/migrations.md):
 2. **Push latency:** about 15 seconds is accepted in exchange for retries.
 3. **"En foco" switch:** on by default; it shows only that you are focusing, never what on.
 4. **Log retention:** 90 days.
+
+## As built
+
+- **Hardening:** besides the listed fixes, `get_public_friend_tasks()` sent the titles and descriptions of tasks on private calendars, and only the app hid them. It now returns them only for public calendars or tasks shared with the caller.
+- **Jobs:** `private.invoke_internal(function)` calls any of our functions with the Vault key; `private.log_server` writes the job lines into `logs`.
+- **Queue:** the queue is reached through `public.push_read`, `push_delete` and `push_archive`, callable by the service role only. A push for someone with no token is dropped, not retried.
+- **Presence:** the app wiring lives in `lib/app/focus_presence_sync.dart`, so the focus feature does not know about social or Realtime. A friend's mark expires on its own when their `until` passes. The switch is stored on the device (`pref_show_focus`).
+- **Tests:** 43 pgTAP tests in three files, 8 Deno tests for the two new functions, and Dart tests for the sync, the cubit and the payloads.
+- **Left for production:** applying the four migrations, deploying `push` and `storage-cleanup`, the two-device check of success criterion 5, the advisors check, and removing `fcm` a week later. Each needs the owner's OK.

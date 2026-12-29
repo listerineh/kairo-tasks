@@ -10,6 +10,20 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.09.00 - Supabase platform (unreleased)
+
+### Fixed in V 02.09.00
+
+- **Private calendars** no longer send task titles or descriptions to friends: the server now returns them only for public calendars or tasks shared with the friend. Before, the app hid them but they were in the response.
+- Older policies call `auth.uid()` once per query, `rls_auto_enable` is no longer callable from the API, a duplicate username index is gone, and two foreign keys got their indexes.
+
+### Added in V 02.09.00
+
+- **"En foco" in Juntos**: a friend in a focus round shows "En foco" and the minutes left. Only accepted friends can see it, and only that you are focusing, never on what. Switch in Yo, "Mostrar cuando estoy en foco", on by default.
+- **Push queue with retries** (`pgmq`): pushes are queued and sent by the new `push` function; failures are retried, stale tokens are cleared, and a push that keeps failing is archived. Pushes arrive within about 15 seconds.
+- **Scheduled jobs** (`pg_cron`): logs older than 90 days are deleted daily, and orphaned photo files are removed weekly by the new `storage-cleanup` function.
+- **Database tests**: 43 pgTAP tests (access rules, error codes, jobs, queue, focus channels) and Deno tests for the new functions, run in a new `database` CI job that applies every migration from zero.
+
 ## V 02.08.03 - Account deletion clears the phone (unreleased)
 
 ### Fixed in V 02.08.03

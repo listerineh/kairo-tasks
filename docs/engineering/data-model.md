@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Every table, bucket and access rule on the server, and the tables on the device |
 | **Audience** | Engineers changing data, security reviewers |
-| **Last reviewed** | 2026-12-29, V 02.08.00 |
+| **Last reviewed** | 2026-12-29, V 02.09.00 |
 
 The source of truth is `supabase/migrations/` (server) and `lib/core/database/app_database.dart` (device). This page describes them; when the two disagree, the code wins and this page is wrong.
 
@@ -130,7 +130,7 @@ The `task_photos_check_owner` trigger rejects a photo for a task that exists and
 
 ### `logs`
 
-Client logs, written only by the `logs` Edge Function with the service role. No client can read or write them directly.
+Client logs, written only by the `logs` Edge Function with the service role, plus server lines (`device_os = 'server'`) from the jobs and the push queue. No client can read or write them directly. Kept 90 days (`kairo-logs-retention`).
 
 | Column | Type |
 | --- | --- |
@@ -166,7 +166,9 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `task-photos` files | All | **Read** | — | — |
 | `logs` | — | — | — | — |
 
-**Friends' calendars:** `get_public_friend_tasks()` is `SECURITY DEFINER`. It returns accepted friends' tasks together with each owner's `calendar_visibility`, and the app draws a private calendar as "Ocupado" (busy) blocks.
+**Friends' calendars:** `get_public_friend_tasks()` is `SECURITY DEFINER`. It returns accepted friends' tasks with each owner's `calendar_visibility`. Title and description come back only when the calendar is public or the task is shared with the caller; otherwise they are null, and the app draws "Ocupado" (busy) blocks.
+
+**"En foco" channels:** on `realtime.messages`, presence on the private topic `focus:<user id>` can be tracked only by that user and listened to by that user and their accepted friends. Every other private topic is closed.
 
 ## Server functions and triggers
 
@@ -178,7 +180,11 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `private.tasks_check_goal_owner` | Trigger | `KG001` |
 | `private.task_photos_check_owner` | Trigger | `KP001` |
 | `public.nudges_rate_limit` | Trigger | `KN001` |
-| `fcm_*` | Triggers | Push for friend requests, shares, unshares, completions and nudges (through `pg_net` to the `fcm` Edge Function) |
+| `fcm_*` | Triggers | Push for friend requests, shares, unshares, completions and nudges; `fcm_send` enqueues into `push` |
+| `public.push_read`, `push_delete`, `push_archive` | Definer, service role only | The `push` function's access to the queue |
+| `public.orphan_task_photo_files(limit)` | Definer, service role only | `task-photos` files with no row, older than a day |
+| `private.are_friends(a, b)`, `private.focus_topic_owner(topic)` | SQL | The `focus:` channel policies |
+| `private.run_logs_retention`, `private.drain_push`, `private.invoke_internal` | Definer | Cron job bodies; `invoke_internal` calls an Edge Function with the Vault key |
 | `public.delete_account(target)` | Definer | Removes the user and, by cascade, their data |
 
 The `private` schema is not exposed by the API, so its functions cannot be called over REST.
@@ -193,9 +199,13 @@ The `private` schema is not exposed by the API, so its functions cannot be calle
 | `23503` | Foreign key, row not there yet | Retries (goal before task, task before photo) |
 | `23505` | Unique violation on create | Sends the create again as an update |
 
+## Queue and jobs
+
+`pgmq` queue `push`: one message per push (`user_id`, `title`, `body`, `data`), read with a 60-second visibility timeout, archived after 5 reads. Jobs: see [Supabase › Scheduled jobs](../operations/supabase.md#scheduled-jobs).
+
 ## Realtime
 
-Published tables: `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos`. Each repository refetches when its table changes; see [architecture](architecture.md#realtime).
+Published tables: `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos`. Each repository refetches when its table changes; see [architecture](architecture.md#realtime). Presence runs on private `focus:<user id>` channels (`RealtimeFocusPresence`).
 
 ## On the device (drift, schema v3)
 
