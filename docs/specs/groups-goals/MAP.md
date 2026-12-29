@@ -1,0 +1,46 @@
+# Capability Map: Loader, Offline, Grupos, Metas, Sin fecha y Calendario (Kairo 2.2)
+
+> Status: approved 2026-12-28. Module specs (`SPEC-<id>.md` in this folder) are written only after this map is approved.
+
+## Decisions taken with the owner (2026-12-28)
+
+- A group can include people who are not friends (invite by link).
+- Visibility rules are set per group. Each user's existing choice to hide their task details (`profiles.calendar_visibility`) still applies: the most restrictive of the two wins.
+- A group task is for the whole group by default; the creator can narrow it to some members.
+- **Metas** (goals): a user or a group creates a goal that holds tasks; the goal shows a progress bar (completed / total tasks).
+- Calendar sync is one-way (Kairo → calendar) at first, with a data model that allows two-way later.
+
+## Modules
+
+| Module id | Responsibility | Depends on |
+| --- | --- | --- |
+| `kairo-loader` | One custom animated loader (simple, alive) for the whole app; designed first on the Kairo 2.0 canvas, the owner picks one, then every spinner, progress and loading state uses it (respects reduced motion) | — |
+| `offline-first` | The app stays usable with no connection: every feature renders from the last cached data (tasks already have a local store and outbox; extend caching to profile, friends, groups, calendar, nudges); only actions that need the network pause, with a quiet inline state instead of endless loaders or "sin conexión" screens | — |
+| `someday-visibility` | Undated tasks always reachable: an "Algún día" strip on Hoy (count + top 3 by priority) and a "Todas" view with filters | — |
+| `goals` | Personal goals: `goals` table, `tasks.goal_id`, progress bar, goal page, pick a goal in the create sheet | — |
+| `groups` | Groups, members and roles (owner, admin, member), invite links (deep link), group settings, Grupos section in Juntos | — |
+| `group-tasks` | `tasks.group_id`, assignees (empty = whole group), visibility rules in RLS (extend `private.can_see_task`), group push notifications | `groups` |
+| `group-goals` | Goals owned by a group, progress across members, per-member view of their part | `goals`, `group-tasks` |
+| `calendar-sync` | On-device sync to a "Kairo" calendar (EventKit / CalendarContract): covers Apple Calendar and Google accounts on the phone; opt-in from Yo; local task↔event mapping with `updated_at` so two-way can come later | — |
+
+Build order: `kairo-loader` → `offline-first` → `someday-visibility` → `goals` → `groups` → `group-tasks` → `group-goals`. `calendar-sync` has no dependency and can go in any slot.
+
+`offline-first` goes before the new features so goals and groups are built cache-first from the start, and its "paused" states use the new loader.
+
+Versioning: each module that ships is a minor bump (`V 02.02.00`, `V 02.03.00`, ...).
+
+## Assumptions (correct now or they stand)
+
+1. Existing one-to-one sharing (`shared_tasks`) stays as is; groups do not replace it.
+2. A task belongs to at most one goal and at most one group.
+3. Group tasks and goals work offline like personal tasks (outbox, last-write-wins). Friends, profile, group membership and settings are read from cache offline; changing them needs the network (that part pauses).
+4. Invite links use a Supabase-issued token with an expiry, opened through a universal link / app link on `listerineh.dev` (needs the portfolio to host `apple-app-site-association` and `assetlinks.json`).
+5. Google Calendar server API and the `.ics` feed are out of scope for now.
+6. Online-only actions that pause offline: sign-in/out, friend requests, invites, nudges, account deletion, group membership changes. Everything else reads from cache and queues writes.
+
+## Decisions on the former open questions
+
+1. Owner and admins change group settings and remove members.
+2. When someone leaves a group, everything they created stays with the group.
+3. A goal can have a due date; its tasks inherit it by default unless they already have their own date.
+4. A group has at most 20 members.
