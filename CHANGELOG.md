@@ -14,7 +14,7 @@ Format: **V xx.yy.zz**
 
 ### Added in V 02.08.02
 
-- **CI workflow** (`.github/workflows/ci.yml`): every pull request and push to `main` generates code and strings, then runs `flutter analyze` and `flutter test` on macOS with Flutter 3.47.1. Golden diffs are uploaded when a golden fails. CI badge in the README; testing docs updated.
+- **CI workflow** (`.github/workflows/ci.yml`): every pull request and push to `main` generates code and strings, then runs `flutter analyze` and `flutter test` on macOS with Flutter 3.47.1. Golden diffs are uploaded when a golden fails. Goldens tolerate up to 0.1% differing pixels, so antialiasing noise between the runner and a Mac does not fail them. CI badge in the README; testing docs updated.
 
 ## V 02.08.01 - Documentation (unreleased)
 

@@ -11,7 +11,7 @@
 A change is ready when:
 
 - `flutter analyze` reports no issues;
-- `flutter test` passes (615 tests at V 02.08.01);
+- `flutter test` passes (617 tests at V 02.08.02);
 - new or changed screens have reviewed goldens in light, dark and 200% text.
 
 Behavior changes come with tests in the same commit.
@@ -37,7 +37,8 @@ Not automated: Postgres RLS and triggers. They are checked by hand against a loc
 | `test/helpers/golden.dart` | `goldenTest(name, builder:, size:)` renders light, dark and largeText (200%) variants with the real Manrope font and real blurred shadows |
 | `test/helpers/mocks.dart` | Shared fakes, including `FakeCurrentUser` |
 | `test/helpers/test_database.dart` | `testDatabase()`: an in-memory `AppDatabase` |
-| `test/flutter_test_config.dart` | Loads the app fonts once for the whole suite |
+| `test/flutter_test_config.dart` | Loads the app fonts once for the whole suite and installs the tolerant golden comparator |
+| `test/helpers/tolerant_golden_comparator.dart` | Accepts up to 0.1% differing pixels: antialiasing noise between machines (up to 0.02% between the CI runner and a Mac), far below any real UI change |
 
 ## Goldens
 
