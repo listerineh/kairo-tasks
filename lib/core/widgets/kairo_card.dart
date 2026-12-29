@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_spacing.dart';
 import '../extensions/context_extensions.dart';
 
-/// Which surface a [KairoCard] uses (docs/design.md § Components).
+/// Which surface a [KairoCard] uses (docs/engineering/design-system.md § Components).
 enum KairoCardStyle {
   /// Flat white tile on the background (radius 22).
   tile,

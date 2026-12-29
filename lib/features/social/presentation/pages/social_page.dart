@@ -34,7 +34,7 @@ import '../widgets/friends_strip.dart';
 import '../widgets/request_card.dart';
 import '../widgets/shared_task_card.dart';
 
-/// Juntos (docs/redesign-plan.md §2.3): requests, friends, and the tasks you
+/// Juntos (docs/history/redesign-plan-2.0.md §2.3): requests, friends, and the tasks you
 /// share, with a nudge and a focus session for each.
 class SocialPage extends StatelessWidget {
   const SocialPage({super.key, this.bloc});

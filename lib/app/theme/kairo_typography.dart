@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Kairo 2.0 type scale (docs/design.md § Typography).
+/// Kairo 2.0 type scale (docs/engineering/design-system.md § Typography).
 ///
 /// Manrope on every platform, bundled as static weights (400-800, cut from
 /// the variable font) so iOS, Android and golden tests render the same

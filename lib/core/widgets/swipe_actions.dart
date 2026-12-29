@@ -29,7 +29,7 @@ class SwipeAction {
   final VoidCallback onTriggered;
 }
 
-/// Mail-style swipe actions (docs/redesign-plan.md §3, Tasks).
+/// Mail-style swipe actions (docs/history/redesign-plan-2.0.md §3, Tasks).
 ///
 /// Dragging reveals [leading] (swipe right) or [trailing] (swipe left)
 /// buttons. Releasing past half the buttons' width snaps open; swiping past

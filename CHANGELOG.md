@@ -10,6 +10,22 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.08.01 - Documentation (unreleased)
+
+### Changed in V 02.08.01
+
+- **README** rewritten: overview, capabilities, architecture diagram, a five-command quick start, status, security and contributing.
+- **Handbook** in `docs/`, indexed by reader in `docs/README.md`:
+  - product (overview, roadmap, store listing)
+  - engineering (architecture, data model, offline sync, design system, development, testing)
+  - operations (Supabase, migrations, release, launch checklist)
+  - security (privacy)
+  - eight Architecture Decision Records
+  - the archived 2.0 redesign plan
+- **New:** `CONTRIBUTING.md` with the definition of done, and `SECURITY.md` with private vulnerability reporting.
+- `AGENTS.md` points to the handbook instead of repeating setup and release steps; the personal device details are gone.
+- `test/docs/links_test.dart` fails on any broken relative link or anchor in the repository's Markdown, and on a handbook page without its header block.
+
 ## V 02.08.00 - Complete with a photo (unreleased)
 
 ### Added in V 02.08.00
@@ -122,7 +138,7 @@ Format: **V xx.yy.zz**
 - iOS releases go to **TestFlight**: each `v*` tag builds, signs with Xcode's cloud-managed certificates (App Store Connect API key) and uploads the app. No `.p12` or provisioning profile in the secrets anymore.
 - **Sign in with Apple** on the iOS login screen ("Continuar con Apple"), above Google, black or white with the theme.
 - iOS **push notifications** capability (`aps-environment`) and the remote-notification background mode.
-- `docs/ios-release.md`: one-time setup in the Apple and Firebase consoles, the GitHub secrets and how to check a release.
+- `docs/operations/release.md`: one-time setup in the Apple and Firebase consoles, the GitHub secrets and how to check a release.
 - **Delete account** in Yo: after a confirmation, the `delete-account` Edge Function removes the user, their profile, tasks, shares, friendships, nudges, logs and photo at once, and the app clears its offline copy and signs out. Friends get no "stopped sharing" pushes from it.
 - **Privacy policy** links in Yo (Acerca de) and on the login screen, to listerineh.dev/kairo/privacy.
 - iOS privacy manifest (`PrivacyInfo.xcprivacy`): no tracking; the data the app keeps and why; the UserDefaults reason.
@@ -198,8 +214,8 @@ Kairo 2.0 is a full redesign: "Calma viva, con carácter". It gathers everything
 
 ### Docs in V 02.00.00
 
-- README, `docs/architecture.md`, `docs/design.md` and `AGENTS.md` now describe the app as it is: features, folders, routes, the `nudges` table, Focus, and golden tests.
-- `docs/redesign-plan.md` is marked as shipped and lists what moved to 2.1.
+- README, `docs/engineering/architecture.md`, `docs/engineering/design-system.md` and `AGENTS.md` now describe the app as it is: features, folders, routes, the `nudges` table, Focus, and golden tests.
+- `docs/history/redesign-plan-2.0.md` is marked as shipped and lists what moved to 2.1.
 
 ## V 01.35.00 - Kairo 2.0 v2 (V10): offline tasks (2026-10-22)
 
@@ -364,7 +380,7 @@ Kairo 2.0 is a full redesign: "Calma viva, con carácter". It gathers everything
 
 ### Changed in V 01.26.00
 
-- New direction "Calma viva, con carácter", approved from the interactive prototype. `docs/redesign-plan.md` and `docs/design.md` are rewritten for it.
+- New direction "Calma viva, con carácter", approved from the interactive prototype. `docs/history/redesign-plan-2.0.md` and `docs/engineering/design-system.md` are rewritten for it.
 - New palette: Niebla ground, Tinta text, Pino brand, plus `ink`, `onInk`, `onInkSecondary`, `lime`, `onLime` and `apricot` tokens for the dark accent surface and celebrations. Every text pair still passes WCAG AA (tests cover the new pairs).
 - Manrope (bundled static weights 400-800) replaces SF/Inter and the DM fonts on every platform, with a new type scale: heavy, tight titles and 600-weight text.
 - Removed the `google_fonts` dependency and the Inter files.
@@ -387,7 +403,7 @@ Kairo 2.0 is a full redesign: "Calma viva, con carácter". It gathers everything
 
 ### Added in V 01.25.02
 
-- `docs/supabase-setup.md`: step-by-step setup for a new Supabase project (schema, vault secrets, Edge Functions, auth providers, app config, checks).
+- `docs/operations/supabase.md`: step-by-step setup for a new Supabase project (schema, vault secrets, Edge Functions, auth providers, app config, checks).
 
 ---
 
@@ -557,9 +573,9 @@ Kairo 2.0 is a full redesign: "Calma viva, con carácter". It gathers everything
 
 - DI wiring with injectable: `SupabaseClient` module, task and auth data sources, `TaskRepository`, and `AuthBloc` and `TasksBloc` as factories (the client is injected through the constructor).
 - Test setup: mocktail mocks, a font loader for golden tests (`flutter_test_config.dart`), and the first unit and bloc tests for `TaskModel`, `TaskRepositoryImpl`, `TasksBloc` and `AuthBloc`.
-- Added `docs/redesign-plan.md` and `CLAUDE.md`.
+- Added `docs/history/redesign-plan-2.0.md` and `CLAUDE.md`.
 - Bumped version to `1.18.0+98`.
-- Removed the `--delete-conflicting-outputs` flag (dropped by build_runner) from `AGENTS.md` and `docs/architecture.md`.
+- Removed the `--delete-conflicting-outputs` flag (dropped by build_runner) from `AGENTS.md` and `docs/engineering/architecture.md`.
 
 ---
 
@@ -1870,7 +1886,7 @@ Kairo 2.0 is a full redesign: "Calma viva, con carácter". It gathers everything
 - Domain entities: TaskEntity, UserEntity
 - Repository contracts: TaskRepository, AuthRepository
 - Core utilities: Failure classes, context extensions, app constants
-- Project documentation: AGENTS.md, docs/design.md, docs/architecture.md, README.md
+- Project documentation: AGENTS.md, docs/engineering/design-system.md, docs/engineering/architecture.md, README.md
 - Android SDK configuration for APK generation
 
 ### Technical in V 01.00.01

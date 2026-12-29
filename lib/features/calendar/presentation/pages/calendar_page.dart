@@ -32,7 +32,7 @@ import '../widgets/time_grid.dart';
 /// task, the former Todas page).
 enum PlanView { day, week, month, list }
 
-/// Planear (docs/redesign-plan.md §2.3): the calendar in Day, Week and
+/// Planear (docs/history/redesign-plan-2.0.md §2.3): the calendar in Day, Week and
 /// Month, and Lista with every task.
 class CalendarPage extends StatefulWidget {
   const CalendarPage({this.request, super.key});

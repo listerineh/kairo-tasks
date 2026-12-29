@@ -22,7 +22,7 @@ import '../../../dashboard/presentation/widgets/mascot/kairo_mascot.dart';
 import '../../../dashboard/presentation/widgets/mascot/mascot_behavior.dart';
 import '../bloc/auth_bloc.dart';
 
-/// Sign in or create an account (docs/design.md § Login and onboarding).
+/// Sign in or create an account (docs/engineering/design-system.md § Login and onboarding).
 ///
 /// It opens on Kairo, a greeting and the ways in: Apple (iOS), Google, and
 /// "Continue with email". Email slides a white sheet up with the form while

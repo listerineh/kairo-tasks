@@ -1,4 +1,4 @@
--- App Review demo account (docs/store-listing.md § Demo account).
+-- App Review demo account (docs/product/store-listing.md § Demo account).
 --
 -- Creates, if missing, the reviewer account and a friend ("Ana"), then
 -- rebuilds their tasks around today's date in America/Bogota, so every

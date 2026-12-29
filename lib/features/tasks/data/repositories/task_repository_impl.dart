@@ -19,7 +19,7 @@ import '../models/task_model.dart';
 import '../sync/outbox.dart';
 import '../sync/pending_op.dart';
 
-/// Offline-first tasks (docs/redesign-plan.md § V10).
+/// Offline-first tasks (docs/history/redesign-plan-2.0.md § V10).
 ///
 /// - Reads: the stored copy shows at once; a server fetch replaces it and
 ///   is stored again. Waiting changes are always laid on top ([overlay]).

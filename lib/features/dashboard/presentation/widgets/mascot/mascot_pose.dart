@@ -52,7 +52,7 @@ class MascotPose {
     headY: v[17],
   );
 
-  /// Target pose for a mood (docs/design.md § Kairo, the cat).
+  /// Target pose for a mood (docs/engineering/design-system.md § Kairo, the cat).
   factory MascotPose.forMood(MascotMood mood) => switch (mood) {
     MascotMood.idle => const MascotPose(),
     MascotMood.focused => const MascotPose(

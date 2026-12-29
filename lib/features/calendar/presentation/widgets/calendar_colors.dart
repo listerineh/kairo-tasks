@@ -10,7 +10,7 @@ Color? calendarColor(String? hex) {
   return parsed == null ? null : Color(parsed);
 }
 
-/// One of the five muted calendar tones (docs/design.md § Calendar and
+/// One of the five muted calendar tones (docs/engineering/design-system.md § Calendar and
 /// people). Text on a tone is always dark in light mode and `label` in dark.
 @immutable
 class CalendarTone {

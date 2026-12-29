@@ -42,7 +42,7 @@ import '../widgets/kairo_lines.dart';
 import '../widgets/notifications_sheet.dart';
 import '../widgets/text_size_sheet.dart';
 
-/// Yo (docs/design.md § Yo): who I am, Kairo, and every setting as an
+/// Yo (docs/engineering/design-system.md § Yo): who I am, Kairo, and every setting as an
 /// iOS Settings-style grouped list.
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key, this.cubit, this.preferences, this.userId});

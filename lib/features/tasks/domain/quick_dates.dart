@@ -1,4 +1,4 @@
-/// Date shortcuts offered when planning a task (docs/redesign-plan.md §3).
+/// Date shortcuts offered when planning a task (docs/history/redesign-plan-2.0.md §3).
 enum QuickDate { today, tomorrow, weekend }
 
 /// The day a [QuickDate] stands for, at midnight (a date without a time).

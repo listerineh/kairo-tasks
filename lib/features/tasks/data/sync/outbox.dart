@@ -1,6 +1,6 @@
 import 'pending_op.dart';
 
-/// Pure rules for the task outbox (docs/redesign-plan.md § V10): how a new
+/// Pure rules for the task outbox (docs/history/redesign-plan-2.0.md § V10): how a new
 /// change merges with the ones already waiting, how waiting changes show on
 /// top of the server rows, and when a change still wins against the server.
 

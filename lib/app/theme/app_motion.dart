@@ -3,7 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:flutter/physics.dart';
 
-/// Spring presets (docs/redesign-plan.md §2.5), described the way SwiftUI
+/// Spring presets (docs/history/redesign-plan-2.0.md §2.5), described the way SwiftUI
 /// does: `response` (seconds per oscillation) and `bounce` (0 = critically
 /// damped).
 ///

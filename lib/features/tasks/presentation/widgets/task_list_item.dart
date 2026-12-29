@@ -18,7 +18,7 @@ import 'give_a_day_menu.dart';
 import 'task_row.dart';
 
 /// A [TaskRow] with its gestures: swipe right to complete, swipe left to
-/// delete or edit, long press for the context menu (docs/redesign-plan.md
+/// delete or edit, long press for the context menu (docs/history/redesign-plan-2.0.md
 /// §3, Tasks). Completing shows an undo snackbar; deleting is undone from
 /// the page, which owns the deletion undo window.
 class TaskListItem extends StatelessWidget {

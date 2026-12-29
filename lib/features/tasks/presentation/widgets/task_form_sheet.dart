@@ -76,7 +76,7 @@ List<Goal> goalsIn(BuildContext context, {String? keep}) {
   ];
 }
 
-/// One form for creating and editing tasks (docs/redesign-plan.md §3).
+/// One form for creating and editing tasks (docs/history/redesign-plan-2.0.md §3).
 ///
 /// Title first: Return saves. Date, priority and sharing stay folded behind
 /// small buttons until needed (or shown when the task already uses them).

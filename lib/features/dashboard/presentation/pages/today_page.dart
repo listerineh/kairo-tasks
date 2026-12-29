@@ -34,7 +34,7 @@ import '../../domain/today_summary.dart';
 import '../widgets/mascot/kairo_mascot.dart';
 import '../widgets/someday_card.dart';
 
-/// Hoy (docs/redesign-plan.md §2.3): Kairo with a suggestion, three
+/// Hoy (docs/history/redesign-plan-2.0.md §2.3): Kairo with a suggestion, three
 /// metrics, the dark "Ahora" card, today's pending tasks and the ones done.
 /// Replaces the Dashboard and Tasks tabs.
 class TodayPage extends StatefulWidget {

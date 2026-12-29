@@ -9,7 +9,7 @@ import '../../core/widgets/kairo_tab_bar.dart';
 import '../../features/tasks/presentation/widgets/task_form_sheet.dart';
 
 /// The app shell: four tabs (Hoy, Planear, Juntos, Yo) in the floating
-/// `KairoTabBar`, with "new task" in the middle (docs/design.md
+/// `KairoTabBar`, with "new task" in the middle (docs/engineering/design-system.md
 /// § Navigation). Content scrolls under the bar.
 class ShellScaffold extends StatelessWidget {
   const ShellScaffold({required this.navigationShell, super.key});

@@ -12,7 +12,7 @@ import 'mascot_controller.dart';
 import 'mascot_painter.dart';
 
 /// Kairo, the calico cat. Shows [mood] and reacts to what happens
-/// (docs/design.md § Kairo, the cat):
+/// (docs/engineering/design-system.md § Kairo, the cat):
 ///
 /// - Idle life: breathing, blinks, a swaying tail, and every few seconds a
 ///   cat thing (stand, stretch, groom, yawn, look, flick). All of it stops

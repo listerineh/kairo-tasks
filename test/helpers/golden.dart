@@ -4,7 +4,7 @@ import 'package:kairotasks/app/theme/app_theme.dart';
 import 'package:kairotasks/generated/app_localizations.dart';
 
 /// The three renders every component is reviewed in
-/// (docs/redesign-plan.md §4).
+/// (docs/history/redesign-plan-2.0.md §4).
 enum GoldenVariant {
   light,
   dark,

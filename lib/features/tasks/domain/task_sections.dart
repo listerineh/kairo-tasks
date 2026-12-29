@@ -1,6 +1,6 @@
 import 'entities/task_entity.dart';
 
-/// List sections, in display order (docs/redesign-plan.md §3, Tasks).
+/// List sections, in display order (docs/history/redesign-plan-2.0.md §3, Tasks).
 enum TaskSectionKind { overdue, today, upcoming, noDate, completed }
 
 class TaskSection {

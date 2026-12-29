@@ -23,7 +23,7 @@ import '../../domain/focus_session.dart';
 import '../cubit/focus_cubit.dart';
 import '../cubit/focus_state.dart';
 
-/// Foco (docs/design.md § Focus screen): dark whatever the theme, a lime
+/// Foco (docs/engineering/design-system.md § Focus screen): dark whatever the theme, a lime
 /// ring that drains, Kairo concentrating with you, rounds and rests.
 class FocusPage extends StatelessWidget {
   const FocusPage({this.initialTask, this.cubit, super.key});
