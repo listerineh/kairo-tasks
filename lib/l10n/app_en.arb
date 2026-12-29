@@ -396,5 +396,20 @@
   "kairoWhatReduced": "A still pose for each mood; he changes mood without animating.",
   "kairoNotLooking": "I'm not looking, promise.",
   "syncOffline": "Offline · your changes are saved here",
-  "syncPending": "{count, plural, =1{Syncing 1 change} other{Syncing {count} changes}}"
+  "syncPending": "{count, plural, =1{Syncing 1 change} other{Syncing {count} changes}}",
+  "giveADay": "Give it a day",
+  "gaveADay": "Done, it has a day now.",
+  "pickADate": "Pick a date…",
+  "somedayCardTitle": "Someday · {count}",
+  "tipGiveADay": "Today is free. Give “{title}” a day?",
+  "segmentAll": "All",
+  "segmentDated": "Dated",
+  "segmentSomeday": "Undated",
+  "segmentDone": "Done",
+  "searchTasks": "Search tasks",
+  "noResultsFor": "No results for “{query}”",
+  "emptyDated": "Nothing dated. What you plan shows up here.",
+  "emptySomeday": "Nothing is waiting without a date.",
+  "emptyDone": "You haven't finished a task yet.",
+  "seeSomeday": "See every undated task"
 }

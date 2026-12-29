@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,6 +10,7 @@ import '../../../../core/widgets/swipe_actions.dart';
 import '../../domain/entities/task_draft.dart';
 import '../../domain/entities/task_entity.dart';
 import '../bloc/tasks_bloc.dart';
+import 'give_a_day_menu.dart';
 import 'task_row.dart';
 
 /// A [TaskRow] with its gestures: swipe right to complete, swipe left to
@@ -31,6 +34,10 @@ class TaskListItem extends StatelessWidget {
   final VoidCallback onEdit;
 
   bool get _done => task.status == TaskStatus.completed;
+
+  /// Unfinished and without a date: offer "Darle un día".
+  bool get _undated =>
+      !_done && task.dueDate == null && task.startDate == null;
 
   void _toggle(BuildContext context) {
     final bloc = context.read<TasksBloc>()..add(TaskStatusToggled(task.id));
@@ -127,6 +134,13 @@ class TaskListItem extends StatelessWidget {
           label: _done ? l10n.taskActionReopen : l10n.taskActionComplete,
           onPressed: () => _toggle(context),
         ),
+        if (_undated)
+          _menuAction(
+            context,
+            icon: CupertinoIcons.calendar_badge_plus,
+            label: l10n.giveADay,
+            onPressed: () => unawaited(showGiveADay(context, task)),
+          ),
         _menuAction(
           context,
           icon: CupertinoIcons.pencil,
@@ -192,6 +206,14 @@ class TaskListItem extends StatelessWidget {
               foreground: colors.surface,
               onTriggered: onEdit,
             ),
+            if (_undated)
+              SwipeAction(
+                icon: CupertinoIcons.calendar_badge_plus,
+                label: l10n.giveADay,
+                color: colors.tint,
+                foreground: colors.onTint,
+                onTriggered: () => unawaited(showGiveADay(context, task)),
+              ),
           ],
           child: row,
         );

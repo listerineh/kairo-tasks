@@ -36,11 +36,13 @@ void main() {
     task('4', 'Buy coffee', due: at(0), priority: TaskPriority.low),
     task('5', 'Walk 20 minutes', due: at(8), completedAt: at(8, 30)),
     task('6', 'Yoga', due: at(7), completedAt: at(7, 45, 20)),
+    task('7', 'Learn Greek', priority: TaskPriority.high),
+    task('8', 'Fix the bike'),
   ];
 
   goldenTest(
     'today_page',
-    size: const Size(390, 1100),
+    size: const Size(390, 1400),
     builder: (context) {
       final bloc = MockTasksBloc();
       when(() => bloc.state)

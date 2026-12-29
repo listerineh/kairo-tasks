@@ -113,4 +113,46 @@ void main() {
     expect(s.mood(), MascotMood.happy);
     expect(s.mood(focusRunning: true), MascotMood.focused);
   });
+
+  group('someday', () {
+    TaskEntity undated(
+      String id, {
+      TaskPriority priority = TaskPriority.medium,
+      DateTime? created,
+      String owner = 'me',
+    }) => TaskEntity(
+      id: id,
+      ownerId: owner,
+      title: id,
+      priority: priority,
+      createdAt: created ?? DateTime(2026),
+    );
+
+    test('mine only, by priority then oldest first, top 3', () {
+      final s = summary([
+        undated('low', priority: TaskPriority.low),
+        undated('new', created: DateTime(2026, 9)),
+        undated('old', created: DateTime(2026, 1)),
+        undated('urgent', priority: TaskPriority.urgent),
+        undated('theirs', owner: 'friend', priority: TaskPriority.urgent),
+        task('dated', due: at(12)),
+      ]);
+      expect([for (final t in s.someday) t.id], ['urgent', 'old', 'new', 'low']);
+      expect([for (final t in s.somedayTop) t.id], ['urgent', 'old', 'new']);
+    });
+
+    test('a free day with undated tasks suggests giving one a day', () {
+      expect(summary([undated('a')]).tips, [KairoTipKind.giveADay]);
+      expect(
+        summary([task('d', due: at(9), done: true, completedAt: at(9)),
+            undated('a')]).tips,
+        [KairoTipKind.giveADay],
+      );
+    });
+
+    test('pending work keeps the usual tips', () {
+      final s = summary([task('t', due: at(12)), undated('a')]);
+      expect(s.tips.first, KairoTipKind.startWith);
+    });
+  });
 }

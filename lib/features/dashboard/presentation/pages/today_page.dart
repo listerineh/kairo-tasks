@@ -21,12 +21,14 @@ import '../../../../core/widgets/kairo_loader.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
+import '../../../tasks/presentation/widgets/give_a_day_menu.dart';
 import '../../../tasks/presentation/widgets/sync_status_pill.dart';
 import '../../../tasks/presentation/widgets/task_feedback.dart';
 import '../../../tasks/presentation/widgets/task_form_sheet.dart';
 import '../../../tasks/presentation/widgets/task_list_item.dart';
 import '../../domain/today_summary.dart';
 import '../widgets/mascot/kairo_mascot.dart';
+import '../widgets/someday_card.dart';
 
 /// Hoy (docs/redesign-plan.md §2.3): Kairo with a suggestion, three
 /// metrics, the dark "Ahora" card, today's pending tasks and the ones done.
@@ -133,14 +135,27 @@ class _TodayPageState extends State<TodayPage> {
       _Hero(
         summary: summary,
         tip: _tipText(context, summary),
-        onTapCat: () => setState(() {
-          _tip++;
-          _cheer = false;
-        }),
+        onTapCat: () {
+          // A free day's one suggestion is an offer: tapping takes it.
+          if (summary.tips.first == KairoTipKind.giveADay && !_cheer) {
+            unawaited(showGiveADay(context, summary.someday.first));
+            return;
+          }
+          setState(() {
+            _tip++;
+            _cheer = false;
+          });
+        },
       ),
       _Metrics(summary: summary),
       if (summary.next != null) _NowCard(summary: summary, now: now),
       ..._pending(context, summary, now),
+      if (summary.someday.isNotEmpty)
+        SomedayCard(
+          count: summary.someday.length,
+          tasks: summary.somedayTop,
+          onSeeAll: () => context.go('/dashboard/tasks?show=someday'),
+        ),
       if (summary.done.isNotEmpty) _done(context, summary, now),
       Align(
         alignment: Alignment.centerLeft,
@@ -199,6 +214,7 @@ class _TodayPageState extends State<TodayPage> {
       KairoTipKind.focus => l10n.tipFocus,
       KairoTipKind.allDone => l10n.tipAllDone,
       KairoTipKind.rest => l10n.tipRest,
+      KairoTipKind.giveADay => l10n.tipGiveADay(summary.someday.first.title),
     };
   }
 
