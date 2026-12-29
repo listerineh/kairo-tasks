@@ -1,7 +1,13 @@
-# Kairo - Design System
+# Design system
+
+| | |
+| --- | --- |
+| **Purpose** | Tokens, typography, motion, components and the character Kairo |
+| **Audience** | Anyone building UI |
+| **Last reviewed** | 2026-12-29, V 02.08.00 |
 
 > Kairo 2.0 direction: **"Calma viva, con carácter"**. Mature and elegant, but alive.
-> The plan and phase status live in [redesign-plan.md](redesign-plan.md). This document describes the code as it is in V 02.00.00.
+> This page describes the code as it is. The record of how the 2.0 direction was chosen is [the 2.0 redesign plan](../history/redesign-plan-2.0.md).
 
 ---
 
@@ -171,7 +177,7 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
 
 ### Cards and lists
 - `KairoCard` styles: `tile` (white, 22), `hero` (white, 28, soft elevation), `ink` (dark accent, 28).
-- White card, radius 22, rows separated by 1 px `#EEF0ED` lines; no card per row.
+- White card, radius 22, rows separated by 1 px `separator` hairlines (`#E1E4E0` light); no card per row.
 - Row: 28 px check circle (2 px ring in the priority color), title (`body`), meta line with priority dot + label + time (`subheadline`, secondary).
 
 ### Hoy

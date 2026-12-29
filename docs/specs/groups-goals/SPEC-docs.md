@@ -1,6 +1,6 @@
 # Spec: Professional documentation (`docs`)
 
-> Status: draft, 2026-12-29.
+> Status: approved and built, 2026-12-29.
 > Target: `V 02.08.01` (docs only, no app change).
 
 ## Objective
@@ -151,3 +151,12 @@ flutter run -d "iPhone 17 Pro" --dart-define-from-file=.env   # screenshots
 2. **Security contact:** GitHub private vulnerability reporting (default) or an email address.
 3. **Screenshots:** new ones from the simulator (default), or the existing store images if you have them.
 4. **AGENTS.md:** replace the personal iPhone name and UDID with placeholders? Default: yes.
+
+## Deviations (as built)
+
+- **Screenshots:** the README uses the existing store screenshots in `store/screenshots/ios-6.9/` (from 2.1) instead of new ones, so `docs/assets/` was not created.
+- **Badges:** there is no test workflow, so the CI badges show the two release workflows. `docs/engineering/testing.md` records that CI does not run `flutter analyze` or `flutter test`.
+- **Doc paths in code comments and migrations** were updated to the new locations. That is a comment-only change, not an app change.
+- **`CLAUDE.md`** now points to the capability map and the handbook instead of the archived redesign plan.
+- **Found while documenting (not fixed here):** deleting an account leaves the cached goals, the photos and their outboxes on the device. Recorded as a known gap in `offline-sync.md` and `privacy.md`.
+

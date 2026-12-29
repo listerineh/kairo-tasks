@@ -1,7 +1,13 @@
 # Kairo 2.0 - Redesign Plan (v2: "Calma viva, con carácter")
 
+| | |
+| --- | --- |
+| **Purpose** | Record of the Kairo 2.0 redesign: direction, phases, what was deferred |
+| **Audience** | Anyone curious why the app looks the way it does |
+| **Last reviewed** | 2026-12-29, V 02.08.00 |
+
 > Brief for the V 02.00.00 redesign. Rewritten on 2026-10-21 after the interactive prototype was approved. **Status: shipped as V 02.00.00**; every phase below is done, and this file stays as the record of the direction and what was deferred.
-> When a phase ships, update `docs/design.md` / `docs/architecture.md` so they describe the code as it is, and log it in `CHANGELOG.md`.
+> Archived: kept as a record. The current design is in [design system](../engineering/design-system.md).
 
 Per the changelog convention a full redesign is a **major** bump: `V 02.00.00`. Intermediate phases ship as `V 01.x`; cut `2.0.0` when every screen uses the new direction.
 
@@ -29,7 +35,7 @@ The architecture (Clean Architecture, BLoC, repositories, use cases) does not ch
 
 Mature and elegant, but alive. Calm comes from a quiet palette and clear hierarchy; character comes from motion, one dark accent surface per screen, and Kairo the cat.
 
-Full tokens and component rules live in `docs/design.md`. Summary:
+Full tokens and component rules live in `docs/engineering/design-system.md`. Summary:
 
 ### 2.1 Palette
 

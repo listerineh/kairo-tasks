@@ -9,7 +9,7 @@ Hoy ends with a plain "Ver todas las tareas" button. It reads as an afterthought
 
 - **Hoy shows today and nothing else.** Every task, whatever its date, lives in **Planear → Lista**.
 - **Finding a task stays one tap away:** a search icon in Hoy's header searches every task.
-- This closes the open decision in `docs/redesign-plan.md` §5 ("Does a Todas view still need to exist?"): it exists, inside Planear.
+- This closes the open decision in `docs/history/redesign-plan-2.0.md` §5 ("Does a Todas view still need to exist?"): it exists, inside Planear.
 
 User: the owner and anyone with ADHD who needs Hoy calm. Success: Hoy has no generic link to all tasks, and any task can be found from Hoy in one tap plus typing.
 

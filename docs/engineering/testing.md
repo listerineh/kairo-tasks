@@ -1,0 +1,63 @@
+# Testing
+
+| | |
+| --- | --- |
+| **Purpose** | What is tested, how, and what must pass before a change lands |
+| **Audience** | Engineers |
+| **Last reviewed** | 2026-12-29, V 02.08.00 |
+
+## The bar
+
+A change is ready when:
+
+- `flutter analyze` reports no issues;
+- `flutter test` passes (615 tests at V 02.08.01);
+- new or changed screens have reviewed goldens in light, dark and 200% text.
+
+Behavior changes come with tests in the same commit.
+
+## Levels
+
+| Level | Covers | Tools | Lives in |
+| --- | --- | --- | --- |
+| Unit | Domain rules (outbox merge, goal progress, mascot mood, focus session), models | `flutter_test` | `test/features/<feature>/domain/`, `test/core/` |
+| Repository | Offline-first behavior against an in-memory database and a mocked remote: stored-first reads, queued writes, reconnect, conflict rules, error codes | `mocktail`, drift in memory (`testDatabase()`) | `test/features/<feature>/data/` |
+| BLoC / Cubit | Event or method → state sequences | `bloc_test` | `test/features/<feature>/presentation/` |
+| Widget | Rendering, interaction, accessibility labels, with mocked blocs | `flutter_test`, `MockBloc` / `MockCubit` | `test/features/<feature>/presentation/` |
+| Golden | Pixel snapshots of components and screens | `goldenTest` helper | `test/goldens/` |
+| Database migration | Every drift schema upgrade | drift `SchemaVerifier` | `test/core/database/` |
+| Docs | Every relative link and anchor in the repository's Markdown resolves | `flutter_test` | `test/docs/` |
+
+Not automated: Postgres RLS and triggers. They are checked by hand against a local stack or a branch, as in [migrations](../operations/migrations.md#testing). No end-to-end tests run against a live backend.
+
+## Helpers
+
+| Helper | Role |
+| --- | --- |
+| `test/helpers/golden.dart` | `goldenTest(name, builder:, size:)` renders light, dark and largeText (200%) variants with the real Manrope font and real blurred shadows |
+| `test/helpers/mocks.dart` | Shared fakes, including `FakeCurrentUser` |
+| `test/helpers/test_database.dart` | `testDatabase()`: an in-memory `AppDatabase` |
+| `test/flutter_test_config.dart` | Loads the app fonts once for the whole suite |
+
+## Goldens
+
+```bash
+flutter test --update-goldens test/goldens
+```
+
+Review every changed PNG before committing it. Wrap golden widgets in a `Scaffold`, so text gets a `Material` ancestor and no debug underline. Wrap anything with Kairo in `disableAnimations: true`, so it settles. Network images are replaced by their placeholder, which keeps goldens deterministic.
+
+## Database migrations
+
+When the drift schema version goes up:
+
+```bash
+dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/
+dart run drift_dev schema generate drift_schemas/ test/core/database/generated/
+```
+
+Then add a test to `test/core/database/migration_test.dart` that starts at each previous version and calls `migrateAndValidate` to the new one.
+
+## Continuous integration
+
+The GitHub workflows (`release.yml`, `release_ios.yml`) build and publish on tags; **they do not run `flutter analyze` or `flutter test`**. Until a pull-request workflow runs both, run them locally before every push.

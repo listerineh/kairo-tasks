@@ -1,6 +1,12 @@
 # Launch checklist: TestFlight, App Store and Google Play
 
-Steps that need your accounts, in order. Texts and answers for the consoles are in [store-listing.md](store-listing.md); the iOS portal steps in detail are in [ios-release.md](ios-release.md).
+| | |
+| --- | --- |
+| **Purpose** | One-time steps to publish on TestFlight, the App Store and Google Play |
+| **Audience** | The owner |
+| **Last reviewed** | 2026-12-29, V 02.08.00 |
+
+Steps that need your accounts, in order. Texts and answers for the consoles are in [store-listing.md](../product/store-listing.md); the iOS portal steps in detail are in [release.md](release.md).
 
 ## 1. Backend
 
@@ -15,7 +21,7 @@ Steps that need your accounts, in order. Texts and answers for the consoles are 
 
 ## 2. Apple (TestFlight, then App Store)
 
-Follow [ios-release.md](ios-release.md) § One-time setup:
+Follow [release.md](release.md) § One-time setup:
 
 - [ ] App ID `com.kairotasks.kairotasks` with Push Notifications and Sign in with Apple.
 - [ ] The app in App Store Connect (name `Kairo: tareas con calma`, primary language Spanish (Mexico) or Spanish (Latin America), SKU `kairo`).
@@ -50,7 +56,7 @@ Follow [ios-release.md](ios-release.md) § One-time setup:
   gh secret set KEY_PASSWORD --repo listerineh/kairo-tasks
   ```
 
-- [ ] **Create the app** in the Play Console (name `Kairo: tareas con calma`, app, free), fill the store listing, data safety, content rating and app content from [store-listing.md](store-listing.md).
+- [ ] **Create the app** in the Play Console (name `Kairo: tareas con calma`, app, free), fill the store listing, data safety, content rating and app content from [store-listing.md](../product/store-listing.md).
 - [ ] **Google sign-in on release builds.** Play re-signs the app with its own key, so its SHA-1 must be allowed: Play Console → Test and release → App integrity → App signing → copy the **App signing key** SHA-1 and the **Upload key** SHA-1, then Google Cloud Console → APIs & Services → Credentials → create an **Android** OAuth client for `com.kairotasks.kairotasks` with each SHA-1. Without it, "Continuar con Google" fails only in the Play build.
 - [ ] **Firebase**: add the same SHA-1 fingerprints to the Android app in Firebase project settings.
 

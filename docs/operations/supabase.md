@@ -1,10 +1,18 @@
-# Supabase setup (new project)
+# Supabase
+
+| | |
+| --- | --- |
+| **Purpose** | Standing up the backend on a new Supabase project |
+| **Audience** | Operators |
+| **Last reviewed** | 2026-12-29, V 02.08.00 |
 
 How to stand up Kairo's backend on a fresh Supabase project. Everything the database needs is in `supabase/migrations/`; this guide covers the parts that live outside the repo (secrets, auth providers, function deploys) and the app config that points at the project.
 
 You need the [Supabase CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) logged in (`supabase login`). Never commit any of the keys below.
 
 ---
+
+Schema changes after setup follow [migrations](migrations.md).
 
 ## 1. Create the project
 
@@ -53,9 +61,16 @@ To change one later: `select vault.update_secret((select id from vault.secrets w
 
 ## 4. Edge Functions
 
+| Function | Called by | JWT verification | Role |
+| --- | --- | --- | --- |
+| `fcm` | Database triggers through `pg_net` | Off; checks `x-fcm-internal-key` | Sends pushes through Firebase Cloud Messaging |
+| `logs` | The app (`LoggerService`) | On, plus `x-logs-key` | Writes client logs to `public.logs` with the service role |
+| `delete-account` | The app, from Yo → Delete account | On; the user comes only from the token | Removes avatars and task photos from Storage, then calls `public.delete_account` |
+
 ```bash
 supabase functions deploy fcm
 supabase functions deploy logs
+supabase functions deploy delete-account
 ```
 
 `fcm` is deployed with JWT verification off (see `supabase/config.toml`): the database calls it without a user token and the function checks the `x-fcm-internal-key` header instead. `logs` keeps JWT verification on; the app calls it with its anon session and the `x-logs-key` header.
@@ -77,7 +92,7 @@ In **Authentication → Providers**:
 
 - **Email**: on (the default).
 - **Google**: on. The app signs in natively with an ID token, so add both OAuth client IDs (web and iOS, from Google Cloud Console) to **Authorized Client IDs**, and set the web client ID and secret.
-- **Apple**: on, with Client IDs `com.kairotasks.kairotasks` (the app signs in natively, so no secret key is needed on iOS). See [ios-release.md](ios-release.md).
+- **Apple**: on, with Client IDs `com.kairotasks.kairotasks` (the app signs in natively, so no secret key is needed on iOS). See [release.md](release.md).
 
 In **Authentication → URL Configuration**, add the app's redirect URL:
 
@@ -94,6 +109,6 @@ com.kairotasks.kairotasks://login-callback
 
 1. `flutter run --dart-define-from-file=.env`, sign up, and confirm a row appears in `profiles`.
 2. Create a task: it appears in the task list without a refresh (realtime).
-3. Upload an avatar from the profile screen.
+3. Upload an avatar from the profile screen, and complete a task with a photo: an object appears under `task-photos/<user id>/`.
 4. From a second account, send a friend request and share a task: the first device gets a push. If not, check **Edge Functions → fcm → Logs** and that both vault secrets exist (`select name from vault.secrets;`).
 5. The `flutter run` console stops printing `LoggerService flush failed`.
