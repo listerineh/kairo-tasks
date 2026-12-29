@@ -8,6 +8,8 @@ class RouteNames {
   // Main tabs
   static const dashboard = 'dashboard';
   static const tasks = 'tasks';
+  static const goals = 'goals';
+  static const goal = 'goal';
   static const calendar = 'calendar';
   static const social = 'social';
   static const profile = 'profile';

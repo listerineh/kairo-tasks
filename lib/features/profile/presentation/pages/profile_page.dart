@@ -194,6 +194,17 @@ class ProfileView extends StatelessWidget {
       ),
       _KairoRow(now: now, userId: userId ?? profile.id),
       _section(
+        children: [
+          GroupedRow(
+            leading: const Icon(CupertinoIcons.flag),
+            title: l10n.goalsTitle,
+            subtitle: l10n.goalsRowSubtitle,
+            showChevron: true,
+            onTap: () => context.push('/dashboard/goals'),
+          ),
+        ],
+      ),
+      _section(
         header: l10n.account,
         children: [
           GroupedRow(

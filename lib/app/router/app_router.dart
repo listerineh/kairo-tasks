@@ -7,6 +7,8 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/calendar/presentation/pages/calendar_page.dart';
 import '../../features/dashboard/presentation/pages/today_page.dart';
 import '../../features/focus/presentation/pages/focus_page.dart';
+import '../../features/goals/presentation/pages/goal_page.dart';
+import '../../features/goals/presentation/pages/goals_page.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/profile/presentation/pages/kairo_page.dart';
@@ -80,6 +82,19 @@ class AppRouter {
                   name: RouteNames.dashboard,
                   builder: (context, state) => const TodayPage(),
                   routes: [
+                    GoRoute(
+                      path: 'goals',
+                      name: RouteNames.goals,
+                      builder: (context, state) => const GoalsPage(),
+                      routes: [
+                        GoRoute(
+                          path: ':id',
+                          name: RouteNames.goal,
+                          builder: (context, state) =>
+                              GoalPage(goalId: state.pathParameters['id']!),
+                        ),
+                      ],
+                    ),
                     GoRoute(
                       path: 'tasks',
                       name: RouteNames.tasks,

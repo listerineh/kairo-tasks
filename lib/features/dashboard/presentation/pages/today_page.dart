@@ -19,6 +19,8 @@ import '../../../../core/widgets/kairo_card.dart';
 import '../../../../core/widgets/kairo_entrance.dart';
 import '../../../../core/widgets/kairo_loader.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
+import '../../../goals/presentation/pages/goals_page.dart';
+import '../../../goals/presentation/widgets/goals_row.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
 import '../../../tasks/presentation/widgets/give_a_day_menu.dart';
@@ -148,6 +150,13 @@ class _TodayPageState extends State<TodayPage> {
         },
       ),
       _Metrics(summary: summary),
+      if (goalsForToday(context) case final goals when goals.isNotEmpty)
+        GoalsRow(
+          goals: goals,
+          tasks: context.read<TasksBloc>().state.tasks,
+          onOpen: (goal) => context.push(GoalsPage.pathFor(goal.id)),
+          onSeeAll: () => context.push('/dashboard/goals'),
+        ),
       if (summary.next != null) _NowCard(summary: summary, now: now),
       ..._pending(context, summary, now),
       if (summary.someday.isNotEmpty)
