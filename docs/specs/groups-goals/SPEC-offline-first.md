@@ -81,6 +81,13 @@ Stream<Cached<Profile>> watchProfile() => _cache.readThrough(
 
 Every tab renders from cache in airplane mode; no screen stays on a loader past 8 s without a cache; online-only actions are disabled with the note; analyze clean, tests green; checked on a physical device in airplane mode; `V 02.03.00` in `CHANGELOG.md`.
 
+## Deviations (implementation)
+
+- **Sign out stays enabled offline.** It falls back to forgetting the local session when the server can't be told, so it works without a connection.
+- **The empty offline state has no icon of its own:** it reuses `EmptyState` with `wifi_slash` (`OfflineState` in `core/widgets`).
+- **Friend color and remove** in the friend sheet pause instead of hiding; the color picker dims.
+- **Device check pending:** the simulator session was signed out, so the airplane-mode check on a signed-in device is still open.
+
 ## Open questions
 
 1. Should profile edits (name, photo) queue offline like tasks instead of pausing? The spec pauses them for now (simpler, no conflict rules).
