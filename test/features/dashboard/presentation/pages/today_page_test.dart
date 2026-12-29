@@ -1,3 +1,4 @@
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -147,5 +148,63 @@ void main() {
     await tester.tap(find.text('Try again'));
     final events = verify(() => bloc.add(captureAny())).captured;
     expect(events.single, isA<TasksLoadRequested>());
+  });
+
+  group('someday', () {
+    TaskEntity undated(String id, String title) => TaskEntity(
+      id: id,
+      ownerId: 'me',
+      title: title,
+      createdAt: DateTime(2026),
+    );
+
+    testWidgets('the card lists up to three undated tasks', (tester) async {
+      await pump(tester, [
+        ...busyDay,
+        undated('s1', 'Learn Greek'),
+        undated('s2', 'Fix the bike'),
+        undated('s3', 'Plant basil'),
+        undated('s4', 'Read Dune'),
+      ]);
+      expect(find.text('Someday · 4'), findsOneWidget);
+      expect(find.text('Learn Greek'), findsOneWidget);
+      expect(find.text('Read Dune'), findsNothing);
+      expect(find.byIcon(CupertinoIcons.calendar_badge_plus), findsNWidgets(3));
+    });
+
+    testWidgets('no card without undated tasks', (tester) async {
+      await pump(tester, busyDay);
+      expect(find.textContaining('Someday ·'), findsNothing);
+    });
+
+    testWidgets('giving a day sets the date through TaskEdited', (
+      tester,
+    ) async {
+      await pump(tester, [undated('s1', 'Learn Greek')]);
+      await tester.tap(find.byIcon(CupertinoIcons.calendar_badge_plus));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Tomorrow'));
+      await tester.pumpAndSettle();
+
+      final edit = verify(() => bloc.add(captureAny())).captured
+          .whereType<TaskEdited>()
+          .single;
+      expect(edit.taskId, 's1');
+      final due = edit.draft.dueDate!;
+      final tomorrow = DateTime.now().add(const Duration(days: 1));
+      expect(
+        (due.year, due.month, due.day),
+        (tomorrow.year, tomorrow.month, tomorrow.day),
+      );
+      expect(find.text('Done, it has a day now.'), findsOneWidget);
+    });
+
+    testWidgets('a free day suggests giving one a day', (tester) async {
+      await pump(tester, [undated('s1', 'Learn Greek')]);
+      expect(
+        find.text('Today is free. Give “Learn Greek” a day?'),
+        findsOneWidget,
+      );
+    });
   });
 }
