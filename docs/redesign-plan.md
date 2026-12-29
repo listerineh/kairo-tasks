@@ -135,5 +135,5 @@ flutter run -d "iPhone 17 Pro" --dart-define-from-file=.env
 
 ## 5. Open decisions
 
-- **Completed history and the full task list:** Hoy shows today and overdue, Planear shows dated and undated tasks. Does a "Todas" view still need to exist (for example under Yo), or is search enough?
+- ~~**Completed history and the full task list**~~ Resolved in V 02.07.00: Todas lives in Planear → Lista, and Hoy has a search icon (`docs/specs/groups-goals/SPEC-today-focus.md`).
 - **Dark mode `ink`:** the dark surface becomes `#262A30` in dark mode. Confirm on device that the tab bar and the "Ahora" card still read as the accent surface.

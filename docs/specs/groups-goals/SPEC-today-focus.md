@@ -1,6 +1,6 @@
 # Spec: Hoy is only today (`today-focus`)
 
-> Status: draft, 2026-12-29. Chosen on the canvas board "Hoy sin «Ver todas»": option B (Todas moves into Planear as "Lista") with option A's search icon on Hoy.
+> Status: approved and built, 2026-12-29. Chosen on the canvas board "Hoy sin «Ver todas»": option B (Todas moves into Planear as "Lista") with option A's search icon on Hoy.
 > Target: `V 02.07.00`.
 
 ## Objective
@@ -106,3 +106,9 @@ Same as the rest: shared components (`KairoSegmentedControl`, `KairoChip`, `Grou
 1. **Should Buscar also find goals** (and open the goal page)? Default: no, tasks only for now.
 2. **Remember Planear's view across launches?** Default: no, only while the app is open, like today.
 3. **Keep the search field inside Lista too?** Default: yes. Lista keeps its own search, and Buscar is the shortcut from Hoy.
+
+## Deviations (as built)
+
+- The search icon is a plain icon button, the same as the notification bell next to it, instead of an outline capsule.
+- Lista's priority filter moved from the navigation bar to the end of the search row, because Lista has no navigation bar of its own.
+- A link to Lista carries a nonce in the route's `extra`, so tapping "Algún día" again switches back to Sin fecha even when Lista is already open.

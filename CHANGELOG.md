@@ -10,6 +10,16 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.07.00 - Hoy is only today (unreleased)
+
+### Changed in V 02.07.00
+
+- **Hoy:** the "Ver todas las tareas" button is gone. A search icon next to the bell opens **Buscar**, which searches every task (title or note, ignoring accents). It works offline.
+- **Planear → Lista:** Todas moved into Planear as a fourth view (Día · Semana · Mes · Lista), with its segments, search, priority filter and swipe actions.
+- "Algún día" on Hoy and Planear's someday button open Lista on Sin fecha.
+- Old links to `/dashboard/tasks` and notifications land on Lista.
+- With nothing pending, Hoy hides the "Pendientes" title.
+
 ## V 02.06.00 - Goals (unreleased)
 
 ### Added in V 02.06.00
