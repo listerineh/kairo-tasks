@@ -45,6 +45,8 @@ create policy "Owners can delete their task photos"
   using ((select auth.uid()) = owner_id);
 
 -- A photo may only belong to a task of the same owner; it raises KP001.
+-- A task that is not there yet (still in the phone's outbox) is left to the
+-- foreign key, whose 23503 the app retries later.
 create or replace function private.task_photos_check_owner()
 returns trigger
 language plpgsql
@@ -52,9 +54,9 @@ security definer
 set search_path = public, pg_temp
 as $$
 begin
-  if not exists (
+  if exists (
     select 1 from public.tasks t
-    where t.id = new.task_id and t.owner_id = new.owner_id
+    where t.id = new.task_id and t.owner_id <> new.owner_id
   ) then
     raise exception 'task % does not belong to the photo owner', new.task_id
       using errcode = 'KP001';
