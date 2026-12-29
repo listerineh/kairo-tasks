@@ -1,6 +1,6 @@
 # Spec: goals (Metas personales)
 
-> Module `goals` of the [capability map](MAP.md). No dependencies; `group-goals` builds on it later. Status: draft, waiting for the owner's approval.
+> Module `goals` of the [capability map](MAP.md). No dependencies; `group-goals` builds on it later. Status: approved 2026-12-29 (UI designed on the canvas first; open questions 2 and 3 keep the spec's defaults until the canvas review).
 
 ## Objective
 
