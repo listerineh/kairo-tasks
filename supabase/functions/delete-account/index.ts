@@ -59,6 +59,25 @@ Deno.serve(async (req) => {
     }
   }
 
+  // Task photos live at task-photos/<user id>/<task id>/...; the table has
+  // every path, so read it before the cascade below removes the rows.
+  const { data: photos, error: photosError } = await admin
+    .from("task_photos")
+    .select("path, thumb_path")
+    .eq("owner_id", userId);
+  if (photosError) {
+    return json(500, { error: "Could not list task photos" });
+  }
+  const photoPaths = (photos ?? []).flatMap((p) => [p.path, p.thumb_path]);
+  for (let i = 0; i < photoPaths.length; i += 1000) {
+    const { error } = await admin.storage
+      .from("task-photos")
+      .remove(photoPaths.slice(i, i + 1000));
+    if (error) {
+      return json(500, { error: "Could not remove task photos" });
+    }
+  }
+
   const { error: deleteError } = await admin.rpc("delete_account", {
     target: userId,
   });

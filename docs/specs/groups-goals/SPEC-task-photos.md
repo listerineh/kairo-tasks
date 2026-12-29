@@ -1,6 +1,6 @@
 # Spec: Complete a task with a photo (`task-photos`)
 
-> Status: draft, 2026-12-29. Feasibility reviewed with the owner the same day: viable on the free plan with on-device compression.
+> Status: approved 2026-12-29 (friends on a shared task see its photo). Feasibility reviewed with the owner the same day: viable on the free plan with on-device compression.
 > Target: `V 02.08.00`.
 
 ## Objective
@@ -26,13 +26,13 @@ Success: completing with a photo takes no more than three taps and the camera, a
      - `path text`, `thumb_path text`, `width int`, `height int`.
      - `taken_at timestamptz`, `created_at`, `updated_at` (trigger).
    - Index on `(owner_id, taken_at)`, ready for the future wrapped.
-   - **RLS:** only the owner can select, insert, update or delete. A friend who sees a shared task does not see its photo.
+   - **RLS:** whoever can see the task sees its photo: the owner and the friends the task is shared with (`private.can_see_task`). Only the owner can insert, update or delete it.
    - A trigger makes sure `task_id` belongs to `owner_id`, raising `KP001` otherwise (the same pattern as `KG001`).
 2. **Private bucket `task-photos`:**
    - Not public: unlike avatars, photos are read through signed URLs that expire after 1 hour.
    - Paths: `{owner_id}/{task_id}/{photo_id}.jpg` and `…_thumb.jpg`.
    - Per-file limit 1 MB, only `image/jpeg`.
-   - Storage policies on the owner folder, the same as avatars, but `select` is owner-only too.
+   - Storage policies: writes only in the owner's folder, the same as avatars. Reads are allowed to whoever can see the task in the path's second folder.
 3. **`delete-account`** also deletes the user's `task-photos/{uid}/` folder.
 4. **The migration (`2026122900000x_task_photos.sql`) is written and tested locally.** It is applied to production only with the owner's explicit OK, in its own step.
 
@@ -74,7 +74,7 @@ Success: completing with a photo takes no more than three taps and the camera, a
 ### Privacy and stores
 
 17. The App Store privacy label adds **Photos** (linked to the user, used for app functionality, not tracking). Google Play's data safety form adds the same. The owner does this in each store console.
-18. Photos never appear in logs, push payloads or friends' views.
+18. Photos never appear in logs or push payloads. A friend sees a photo only on a task shared with them; unsharing hides it again.
 
 ## Tech stack
 
@@ -127,19 +127,19 @@ The same as goals: repository against an interface, `Either<Failure, T>`, outbox
 ## Boundaries
 
 - **Always:** strip metadata, store locally first, keep the bucket private.
-- **Ask first:** applying the migration to production, any change to who can see a photo.
+- **Ask first:** applying the migration to production, any other change to who can see a photo.
 - **Never:** make the bucket public, put photos or their URLs in logs or push payloads, upload the original uncompressed file.
 
 ## Success criteria
 
 - A task can be completed with a photo online and offline, and the photo shows on this device right away and on another device after sync.
 - An uploaded photo has no EXIF/GPS metadata and is under 1 MB.
-- A friend with access to a shared task cannot read its photo (RLS checked on production after the owner's OK).
+- A friend can read the photo of a task shared with them, and cannot read any other photo (RLS checked on production after the owner's OK).
 - Analyze clean, tests green, goldens reviewed; `V 02.08.00` in the changelog.
 
 ## Open questions
 
 1. **Gallery as well as camera?** Default: camera only, which keeps the photo honest ("I did it now").
 2. **Can a task require a photo?** Default: no, the photo is always optional. A "photo required" option fits better in `group-tasks`.
-3. **Should friends on a shared task see the photo?** Default: no, owner only. It can become a per-task choice later.
+3. ~~Should friends on a shared task see the photo?~~ Decided 2026-12-29: yes, friends who can see a shared task see its photo.
 4. **Retention:** with about 180 KB per photo, the free plan's 1 GB of Storage holds about 5,500 photos across all users. Default: no automatic deletion now. The owner reviews usage monthly and moves to Pro (or adds a retention rule) when it nears the limit.
