@@ -47,7 +47,7 @@ All of these are on `main` or in review, and pass CI. None has been released yet
 
 ## Next modules
 
-Each needs its spec approved first; `notifications` already has [one](../specs/groups-goals/SPEC-notifications.md). The Kairo social modules (`activity-log` to `social-profile`) go between `notifications` and `groups`: the [capability map](../specs/groups-goals/MAP.md) has the full build order.
+Each needs its spec approved first; `notifications` already has [one](../specs/groups-goals/SPEC-notifications.md). The one for `kairo-redesign` is a [draft](../specs/groups-goals/SPEC-kairo-redesign.md). The Kairo social modules (`activity-log` to `social-profile`) go between `notifications` and `groups`: the [capability map](../specs/groups-goals/MAP.md) has the full build order.
 
 ```mermaid
 flowchart LR
