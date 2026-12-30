@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Standing up the backend on a new Supabase project |
 | **Audience** | Operators |
-| **Last reviewed** | 2026-12-30, V 02.10.02 |
+| **Last reviewed** | 2026-12-30, V 02.10.03 |
 
 How to stand up Kairo's backend on a fresh Supabase project. Everything the database needs is in `supabase/migrations/`; this guide covers the parts that live outside the repo (secrets, auth providers, function deploys) and the app config that points at the project.
 
@@ -47,6 +47,7 @@ supabase db push
 After applying, **Advisors → Security** should only list:
 
 - `logs`: RLS with no policies, on purpose; only the Edge Functions and the jobs write it.
+- `private.push_tokens`: RLS with no policies, on purpose; only the `push` function reads it, through `push_token`.
 - `get_public_friend_tasks`: definer and callable by signed-in users, because the calendar needs it. It sends task titles only for public calendars or tasks shared with the caller.
 - `pg_net` in `public`: accepted. Moving it means dropping and recreating the extension, which breaks the push triggers.
 - Leaked-password protection, if the plan does not offer it.

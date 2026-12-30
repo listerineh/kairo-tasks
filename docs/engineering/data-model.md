@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Every table, bucket and access rule on the server, and the tables on the device |
 | **Audience** | Engineers changing data, security reviewers |
-| **Last reviewed** | 2026-12-30, V 02.10.02 |
+| **Last reviewed** | 2026-12-30, V 02.10.03 |
 
 The source of truth is `supabase/migrations/` (server) and `lib/core/database/app_database.dart` (device). This page describes them; when the two disagree, the code wins and this page is wrong.
 
@@ -36,13 +36,19 @@ One row per account, created by the `handle_new_user` trigger on sign-up.
 | `id` | uuid | PK, references `auth.users` |
 | `username` | text | Unique, not null (unique-username trigger) |
 | `display_name` | text | Not null |
-| `email` | text | Copied from auth metadata |
+| `email` | text | Always null; the email lives in `auth.users` |
 | `avatar_url` | text | Public URL in the `avatars` bucket |
 | `color` | text | Default `#4A6741` |
 | `calendar_visibility` | text | `public` or `private` (default) |
 | `language` | text | Default `es` |
-| `fcm_token` | text | Push token of the latest device |
+| `fcm_token` | text | Write-only: a trigger moves it to `private.push_tokens` and stores null |
 | `created_at`, `updated_at` | timestamptz | |
+
+Every signed-in person can read this table, so it must never hold anything private. The `profiles_hide_private_data` trigger enforces it for the two columns above, which stay because installed apps write and stream them.
+
+### `push_tokens`
+
+In the `private` schema, which the API does not expose (`V 02.10.03`). One row per account: `user_id` (PK, references `auth.users`, `on delete cascade`), `token` (the latest device) and `updated_at`. Only the `push` function reads it, through `push_token`.
 
 ### `tasks`
 
@@ -177,6 +183,7 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `task_photos` | All | **Read** | — | — |
 | `task-photos` files | All | **Read** | — | — |
 | `streak_days` | Read, insert | — | — | — |
+| `private.push_tokens` | Write, through `profiles` | — | — | — |
 | `logs` | — | — | — | — |
 
 **Friends' calendars:** `get_public_friend_tasks()` is `SECURITY DEFINER`. It returns accepted friends' tasks with each owner's `calendar_visibility`. Title and description come back only when the calendar is public or the task is shared with the caller; otherwise they are null, and the app draws "Ocupado" (busy) blocks.
@@ -195,6 +202,8 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `public.nudges_rate_limit` | Trigger | `KN001` |
 | `fcm_*` | Triggers | Push for friend requests, shares, unshares, completions and nudges; `fcm_send` enqueues into `push` |
 | `public.push_read`, `push_delete`, `push_archive` | Definer, service role only | The `push` function's access to the queue |
+| `private.profiles_hide_private_data` | Trigger on `profiles` | Moves the push token out and blanks the email before the row is written |
+| `public.push_token`, `push_clear_token` | Definer, service role only | The `push` function's access to the tokens |
 | `public.orphan_task_photo_files(limit)` | Definer, service role only | `task-photos` files with no row, older than a day |
 | `private.are_friends(a, b)`, `private.focus_topic_owner(topic)` | SQL | The `focus:` channel policies |
 | `private.run_logs_retention`, `private.drain_push`, `private.invoke_internal` | Definer | Cron job bodies; `invoke_internal` calls an Edge Function with the Vault key |

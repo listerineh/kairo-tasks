@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How a schema change is written, tested, approved, applied and rolled back |
 | **Audience** | Engineers changing the database, the owner applying changes |
-| **Last reviewed** | 2026-12-30, V 02.10.02 |
+| **Last reviewed** | 2026-12-30, V 02.10.03 |
 
 The production project is the live database for every user. Changes to it go through this process, with no exceptions.
 
@@ -66,3 +66,4 @@ The last ones applied to production:
 | `20261229000005_push_queue.sql` | 2026-12-30, with `push` and `storage-cleanup` v1 deployed first |
 | `20261229000006_focus_presence.sql` | 2026-12-30 |
 | `20261230000001_streak_days.sql` | 2026-12-30 |
+| `20261230000002_profile_private_data.sql` | 2026-12-30, with the new `push` deployed first |

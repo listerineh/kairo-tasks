@@ -39,12 +39,9 @@ Deno.serve(async (req) => {
       return (data ?? []) as PushMessage[];
     },
     tokenFor: async (userId) => {
-      const { data } = await admin
-        .from("profiles")
-        .select("fcm_token")
-        .eq("id", userId)
-        .maybeSingle();
-      return data?.fcm_token ?? null;
+      const { data, error } = await admin.rpc("push_token", { p_user: userId });
+      if (error) throw error;
+      return (data as string | null) ?? null;
     },
     send: async (token, m) => {
       const res = await fetch(
@@ -75,8 +72,8 @@ Deno.serve(async (req) => {
       );
       return classify(res.status, await res.text());
     },
-    clearToken: async (userId) => {
-      await admin.from("profiles").update({ fcm_token: null }).eq("id", userId);
+    clearToken: async (userId, token) => {
+      await admin.rpc("push_clear_token", { p_user: userId, p_token: token });
     },
     remove: async (ids) => {
       await admin.rpc("push_delete", { p_ids: ids });

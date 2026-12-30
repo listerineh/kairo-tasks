@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How the app is built: layers, features, state, navigation, realtime |
 | **Audience** | Engineers working on the app |
-| **Last reviewed** | 2026-12-30, V 02.10.02 |
+| **Last reviewed** | 2026-12-30, V 02.10.03 |
 
 Kairo is a Flutter app (iOS and Android) on Supabase. Within each feature it follows Clean Architecture, the code is organized by feature, and state lives in BLoC/Cubit. The reasons for these choices are recorded in [ADR 0001](../adr/0001-clean-architecture-and-bloc.md) and [ADR 0002](../adr/0002-supabase-backend.md). Related pages:
 
@@ -179,7 +179,7 @@ Constructor parameters that are not services (clocks, id generators, retry delay
 ## Notifications
 
 - `NotificationService` is a singleton in `lib/core/services/notification_service.dart`
-- FCM token (one per account, the last device that signed in) stored in `profiles.fcm_token`, refresh updates Supabase
+- FCM token (one per account, the last device that signed in) written to `profiles.fcm_token`, which a trigger moves to `private.push_tokens`; refresh does the same
 - Foreground messages are shown as local notifications
 - `onMessageOpenedApp` and `getInitialMessage` navigate with the app's router
 - Payload `type` values (`friend_request`, `shared_task`, `task_due`, etc.) map to routes (`/social`, `/calendar?view=list`, `/calendar`); a nudge opens `/social`
