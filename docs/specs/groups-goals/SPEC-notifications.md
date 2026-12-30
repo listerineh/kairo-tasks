@@ -10,7 +10,7 @@ Make in-app and push notifications a professional system: one catalog of every n
 
 | Area | Today | Problem |
 | --- | --- | --- |
-| Devices | One `profiles.fcm_token` | Only the last device that signed in gets pushes; signing in on a tablet silences the phone |
+| Devices | One token per account, in `private.push_tokens` since `V 02.10.03`; the app still writes it through `profiles.fcm_token` | Only the last device that signed in gets pushes; signing in on a tablet silences the phone |
 | Copy | Title and body written in Spanish inside SQL triggers (`fcm_friendship_inserted`, `fcm_shared_task_inserted`); only nudges follow `profiles.language` | English users get most pushes in Spanish; changing a word needs a migration |
 | Preferences | "Actividad de amigos" and "Tareas compartidas" switches saved in `SharedPreferences` | Nothing reads them: the server sends every push and the app shows it. The switches do nothing |
 | Inbox | `NotificationStore` keeps the list in `SharedPreferences`, only for pushes seen while the app ran or was opened from one | Lost on reinstall or a new phone; pushes dismissed from the lock screen never reach it; no sync between devices |
@@ -49,13 +49,13 @@ A `notifications` table (one row per person and notification: type, actor, task 
 1. writes the inbox row;
 2. reads the person's preferences and quiet hours;
 3. enqueues the push only when that category is on, delayed to the end of quiet hours when it falls inside them;
-4. applies the type's rate limit (for example, at most one nudge per friend per hour).
+4. applies the type's rate limit (nudges keep today's rule: one per sender and task every 30 minutes, enforced when the nudge is inserted).
 
 Every trigger calls it with a type and data, never with text.
 
 ### 4. Every device, in its language
 
-A `push_devices` table (person, token, platform, locale, app version, last seen) replaces `profiles.fcm_token`. The `push` drain sends to each device, writes the title and body from the type's template in that device's language (es, en), and removes tokens FCM rejects.
+A `private.push_devices` table (person, token, platform, locale, app version, last seen) replaces `private.push_tokens`. The app registers through a function, never by reading or writing the table; installed versions that still write `profiles.fcm_token` keep working through the existing trigger, which fills `push_devices`. The `push` drain sends to each device, writes the title and body from the type's template in that device's language (es, en), and removes tokens FCM rejects.
 
 ### 5. Preferences that work
 
@@ -99,7 +99,7 @@ deno test supabase/functions/push # templates, fan-out, stale tokens
 ## Project structure
 
 - `lib/features/notifications/{domain,data,presentation}`: catalog, repositories, inbox, banner, settings.
-- `supabase/migrations/`: `notifications`, `push_devices`, `notification_preferences`, `private.notify`, triggers moved to it, the retention job, drop `profiles.fcm_token` after a release that writes `push_devices`.
+- `supabase/migrations/`: `notifications`, `push_devices`, `notification_preferences`, `private.notify`, triggers moved to it, the retention job, move the rows of `private.push_tokens` to `private.push_devices`; drop `profiles.fcm_token` after a release that registers devices.
 - `supabase/functions/push/`: templates (`templates.ts`) and fan-out per device.
 - `supabase/tests/`: pgTAP for every rule above.
 
