@@ -150,6 +150,12 @@ class _KairoPageState extends State<KairoPage> {
       (MascotBehavior.yawn, l10n.kairoYawn),
       (MascotBehavior.look, l10n.kairoLook),
       (MascotBehavior.flick, l10n.kairoFlick),
+      (MascotBehavior.knead, l10n.kairoKnead),
+      (MascotBehavior.scratch, l10n.kairoScratch),
+      (MascotBehavior.chaseTail, l10n.kairoChaseTail),
+      (MascotBehavior.loaf, l10n.kairoLoaf),
+      (MascotBehavior.belly, l10n.kairoBelly),
+      (MascotBehavior.slowBlink, l10n.kairoSlowBlink),
     ];
     return KairoCard(
       padding: const EdgeInsets.all(AppSpacing.spacing16),
@@ -206,8 +212,10 @@ class _KairoPageState extends State<KairoPage> {
       (l10n.kairoWhenCalm, l10n.kairoWhatCalm),
       (l10n.kairoWhenDone, l10n.kairoWhatDone),
       (l10n.kairoWhenTap, l10n.kairoWhatTap),
+      (l10n.kairoWhenPet, l10n.kairoWhatPet),
       (l10n.kairoWhenFocus, l10n.kairoWhatFocus),
       (l10n.kairoWhenRisk, l10n.kairoWhatRisk),
+      (l10n.kairoWhenLost, l10n.kairoWhatLost),
       (l10n.kairoWhenNight, l10n.kairoWhatNight),
       (l10n.kairoWhenReduced, l10n.kairoWhatReduced),
     ];

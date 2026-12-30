@@ -17,7 +17,7 @@ import '../../../../core/widgets/kairo_button.dart';
 import '../../../../core/widgets/kairo_chip.dart';
 import '../../../../core/widgets/kairo_sheet.dart';
 import '../../../dashboard/domain/mascot/mascot_mood.dart';
-import '../../../dashboard/presentation/widgets/mascot/kairo_mascot.dart';
+import '../../../dashboard/presentation/widgets/mascot/kairo_peek.dart';
 import '../../../goals/domain/entities/goal.dart';
 import '../../../goals/domain/goal_dates.dart';
 import '../../../goals/presentation/bloc/goals_bloc.dart';
@@ -433,15 +433,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
               ),
             ),
             // Kairo peeks over the line: only his head shows.
-            ExcludeSemantics(
-              child: ClipRect(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  heightFactor: 0.58,
-                  child: KairoMascot(mood: _catMood, size: 76),
-                ),
-              ),
-            ),
+            KairoPeek(mood: _catMood),
           ],
         ),
         AnimatedContainer(

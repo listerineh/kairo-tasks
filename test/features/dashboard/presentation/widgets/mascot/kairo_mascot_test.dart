@@ -85,4 +85,51 @@ void main() {
     await tester.pump(const Duration(milliseconds: 500));
     expect(tester.binding.hasScheduledFrame, isFalse);
   });
+
+  testWidgets('every mood says how he feels', (tester) async {
+    final labels = <String>{};
+    for (final mood in MascotMood.values) {
+      await pumpMascot(tester, mood);
+      labels.add(tester.getSemantics(find.byType(KairoMascot)).label);
+    }
+    expect(labels, hasLength(MascotMood.values.length));
+    expect(labels, contains('Kairo the cat, sad'));
+  });
+
+  testWidgets('petting leaves a page free to scroll and the tap alone', (
+    tester,
+  ) async {
+    var taps = 0;
+    final scroll = ScrollController();
+    addTearDown(scroll.dispose);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.golden(Brightness.light),
+        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: Scaffold(
+          body: ListView(
+            controller: scroll,
+            children: [
+              KairoMascot(mood: MascotMood.idle, onTap: () => taps++),
+              const SizedBox(height: 2000),
+            ],
+          ),
+        ),
+      ),
+    );
+    final cat = find.byType(KairoMascot);
+
+    await tester.drag(cat, const Offset(60, 0));
+    expect(taps, 0);
+    expect(scroll.offset, 0);
+
+    await tester.drag(cat, const Offset(0, -50));
+    expect(scroll.offset, greaterThan(0));
+    expect(taps, 0);
+
+    await tester.tap(cat);
+    expect(taps, 1);
+    await tester.pumpWidget(const SizedBox());
+  });
 }

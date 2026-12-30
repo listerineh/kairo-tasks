@@ -9,7 +9,7 @@ import '../../../../core/widgets/kairo_button.dart';
 import '../../../../core/widgets/kairo_chip.dart';
 import '../../../../core/widgets/kairo_sheet.dart';
 import '../../../dashboard/domain/mascot/mascot_mood.dart';
-import '../../../dashboard/presentation/widgets/mascot/kairo_mascot.dart';
+import '../../../dashboard/presentation/widgets/mascot/kairo_peek.dart';
 import '../../../tasks/domain/entities/task_draft.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
 import '../../domain/entities/goal.dart';
@@ -299,18 +299,7 @@ class _GoalFormSheetState extends State<GoalFormSheet> {
                 decoration: plain(context.l10n.goalTitleHint, titleStyle),
               ),
             ),
-            ExcludeSemantics(
-              child: ClipRect(
-                child: Align(
-                  alignment: Alignment.topCenter,
-                  heightFactor: 0.58,
-                  child: KairoMascot(
-                    mood: _valid ? MascotMood.happy : MascotMood.idle,
-                    size: 76,
-                  ),
-                ),
-              ),
-            ),
+            KairoPeek(mood: _valid ? MascotMood.happy : MascotMood.idle),
           ],
         ),
         AnimatedContainer(

@@ -6,6 +6,7 @@ import 'package:kairotasks/app/theme/app_theme.dart';
 import 'package:kairotasks/core/widgets/kairo_button.dart';
 import 'package:kairotasks/core/widgets/kairo_loader.dart';
 import 'package:kairotasks/core/widgets/kairo_loader_painter.dart';
+import 'package:kairotasks/features/dashboard/presentation/widgets/mascot/mascot_pose.dart';
 import 'package:kairotasks/generated/app_localizations.dart';
 
 Widget _app(Widget child, {bool reduced = false}) => MaterialApp(
@@ -26,7 +27,8 @@ void main() {
       final f = ovilloFrameAt(0);
       expect(f.bat, 0);
       expect(f.ballDx, 0);
-      expect(f.pose.headTilt, 0);
+      expect(f.pose[MascotPart.tilt], 0);
+      expect(f.pose[MascotPart.pawLeftY], 0);
     });
 
     test('the paw is out at 0.32', () {
@@ -36,8 +38,8 @@ void main() {
     test('the ball is farthest and the head follows it at 0.62', () {
       final f = ovilloFrameAt(0.62);
       expect(f.ballDx, closeTo(18, 0.01));
-      expect(f.pose.headTilt, lessThan(0));
-      expect(f.pose.pupilX, lessThan(0));
+      expect(f.pose[MascotPart.tilt], lessThan(0));
+      expect(f.pose[MascotPart.lookX], lessThan(0));
       expect(f.bat, closeTo(0, 1e-9));
     });
 

@@ -76,6 +76,7 @@ class _GoalCompleteState extends State<GoalComplete> {
               mood: MascotMood.happy,
               progress: 1,
               hopTrigger: _hops,
+              bigHops: true,
               size: 150,
             ),
           ),

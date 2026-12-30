@@ -10,6 +10,23 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.11.00 - A new Kairo (unreleased)
+
+### Added in V 02.11.00
+
+- **Kairo, redrawn ("Bolita")**: rounder and heavier, with real tufts of fur and a different silhouette for every mood. Everywhere he appears, the loader included.
+- **He is worried before he is sad**: from 20:00 with the streak at risk he crouches and looks at you; lying down sad is left for a lost streak or a failed sign-in.
+- **More cat things**: kneads, scratches an ear, chases his tail, tucks his paws in, blinks slowly and, rarely, shows his belly. None of the last four repeats.
+- **Petting**: slide a finger over him and he leans in and purrs with a soft haptic. Three quick taps do it too.
+- **A somersault** for the last task of the day, a streak milestone and a finished goal.
+- **A greeting** with a slow blink after three hours away.
+
+### Changed in V 02.11.00
+
+- He moves with weight: he crouches before a hop, fur and belly trail behind, and he gathers himself to lie down or get up instead of melting between two drawings.
+- On Hoy, tapping Kairo always gets an answer from the cat. On a free day, the suggestion is taken with "Darle un día" under its text, not by tapping him.
+- Kairo's page has buttons for twelve cat things; asleep, he gets up to do them.
+
 ## V 02.10.03 - Private profile data (unreleased)
 
 ### Security in V 02.10.03

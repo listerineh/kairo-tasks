@@ -10,172 +10,204 @@ void main() {
   MascotController controller({
     MascotMood mood = MascotMood.idle,
     bool reduced = false,
+    int seed = 1,
   }) {
     final c = MascotController(
       vsync: const TestVSync(),
       mood: mood,
       reduceMotion: reduced,
-      random: math.Random(1),
+      random: math.Random(seed),
     );
     addTearDown(c.dispose);
     return c;
   }
 
-  /// Steps [seconds] of physics in 60 Hz frames.
-  void run(MascotController c, double seconds) {
+  /// Steps [seconds] in 60 Hz frames, calling [each] after every one.
+  void run(MascotController c, double seconds, [void Function()? each]) {
     for (var t = 0.0; t < seconds; t += 1 / 60) {
       c.advance(1 / 60);
+      each?.call();
     }
   }
 
-  test('starts at rest in the mood pose', () {
-    final c = controller(mood: MascotMood.sad);
-    expect(c.pose.earDroop, MascotPose.forMood(MascotMood.sad).earDroop);
-    expect(c.isSettled, isTrue);
-  });
-
-  test('morphs toward the new mood instead of jumping', () {
-    final c = controller()
-      ..setMood(MascotMood.happy)
-      ..advance(1 / 60);
-    final early = c.pose.mouthCurve;
-    expect(early, greaterThan(0.3));
-    expect(early, lessThan(1));
-
+  test('changes mood little by little and gets there', () {
+    final c = controller()..setMood(MascotMood.happy);
+    run(c, 0.1);
+    expect(c.pose[MascotPart.mouth], inExclusiveRange(0.35, 1));
     run(c, 2);
-    expect(c.pose.mouthCurve, closeTo(1, 0.01));
-    expect(c.pose.blush, closeTo(1, 0.01));
+    expect(c.pose[MascotPart.tail4Y], lessThan(-80));
+    expect(c.pose[MascotPart.blush], greaterThan(0.9));
   });
 
-  test('hop lifts the cat, lands, and shows ^^ eyes for a moment', () {
-    final c = controller()..hop();
-
-    run(c, 0.12);
-    expect(c.pose.lift, greaterThan(0.02));
-    expect(c.pose.eyeCurve, greaterThan(0.3));
-
+  test('gathers himself low before lying down', () {
+    final c = controller()..setMood(MascotMood.sad);
+    var lowest = 0.0;
+    run(c, 0.2, () => lowest = c.pose[MascotPart.headX]);
+    // The head has not gone to the side yet.
+    expect(lowest, greaterThan(-6));
     run(c, 2);
-    expect(c.pose.lift.abs(), lessThan(0.005));
-    expect(c.pose.eyeCurve.abs(), lessThan(0.01));
+    expect(c.pose[MascotPart.headX], lessThan(-15));
   });
 
-  test('twitch moves the ears and settles back', () {
-    final c = controller()..twitch();
-    run(c, 0.08);
-    expect(c.pose.earAngle, greaterThan(0.05));
-    run(c, 2);
-    expect(c.pose.earAngle.abs(), lessThan(0.005));
-  });
-
-  test('blinks every few seconds while awake', () {
-    final c = controller();
-    var minOpen = 1.0;
-    for (var i = 0; i < 60 * 8; i++) {
-      c.advance(1 / 60);
-      minOpen = math.min(minOpen, c.pose.eyeOpen);
+  test('no mood change jumps between two frames', () {
+    for (final from in MascotMood.values) {
+      for (final to in MascotMood.values) {
+        final c = controller(mood: from)..setMood(to);
+        var before = c.pose;
+        run(c, 2, () {
+          final now = c.pose;
+          for (final part in [
+            MascotPart.headX,
+            MascotPart.headY,
+            for (var i = 0; i < MascotPart.bodyPoints * 2; i++)
+              MascotPart.values[MascotPart.body0X.index + i],
+          ]) {
+            expect(
+              (now[part] - before[part]).abs(),
+              lessThan(10),
+              reason: '${from.name} to ${to.name}: ${part.name}',
+            );
+          }
+          before = now;
+        });
+      }
     }
-    expect(minOpen, lessThan(0.2));
   });
 
-  test('looking shifts the pupils', () {
-    final c = controller()..look(1, 0);
-    run(c, 2);
-    expect(c.pose.pupilX, greaterThan(0.4));
-  });
+  group('hop', () {
+    test('crouches, flies and lands with a squash', () {
+      final c = controller()..hop();
+      run(c, 0.12);
+      expect(c.pose[MascotPart.squash], greaterThan(0.05));
+      expect(c.pose[MascotPart.lift], 0);
 
-  group('cat things', () {
-    test('perform eases into the behavior and back out', () {
-      final c = controller()..perform(MascotBehavior.stand);
-      expect(c.behavior, MascotBehavior.stand);
-
+      var top = 0.0;
+      var squash = 0.0;
+      run(c, 1, () {
+        top = math.max(top, c.pose[MascotPart.lift]);
+        squash = math.max(squash, c.pose[MascotPart.squash]);
+      });
+      expect(top, greaterThan(10));
+      expect(squash, greaterThan(0.08));
       run(c, 1);
-      expect(c.pose.stand, greaterThan(0.8));
-
-      run(c, 4);
-      expect(c.behavior, isNot(MascotBehavior.stand));
-      expect(c.pose.stand, lessThan(0.05));
+      expect(c.pose[MascotPart.lift], 0);
+      expect(c.isJumping, isFalse);
     });
 
-    test('an idle cat does something on its own within 15 s', () {
-      final c = controller();
-      var sawBehavior = false;
-      for (var i = 0; i < 60 * 15; i++) {
-        c.advance(1 / 60);
-        if (c.behavior != null) sawBehavior = true;
-      }
-      expect(sawBehavior, isTrue);
+    test('a big one turns all the way round and lands straight', () {
+      final c = controller()..hop(big: true);
+      var turned = 0.0;
+      run(c, 3, () => turned = math.max(turned, c.pose[MascotPart.spin]));
+      expect(turned, greaterThan(5.5));
+      expect(c.pose[MascotPart.spin], 0);
+      expect(c.pose[MascotPart.lift], 0);
     });
 
-    test('a focused cat never starts one', () {
-      final c = controller(mood: MascotMood.focused);
-      for (var i = 0; i < 60 * 30; i++) {
-        c.advance(1 / 60);
-        expect(c.behavior, isNull);
-      }
-    });
-
-    test('a hop interrupts the current behavior', () {
+    test('interrupts the current behavior', () {
       final c = controller()..perform(MascotBehavior.groom);
       run(c, 0.5);
       c.hop();
       expect(c.behavior, isNull);
     });
+  });
 
-    test('poke twitches and starts a small behavior', () {
-      final c = controller()..poke();
-      expect(c.behavior, isNotNull);
-      run(c, 0.08);
-      expect(c.pose.earAngle, greaterThan(0.05));
-    });
+  test('fur and belly trail a move, then settle', () {
+    final c = controller()..hop();
+    var most = 0.0;
+    run(c, 1, () => most = math.max(most, c.lag.distance));
+    expect(most, greaterThan(2));
+    c.setMood(MascotMood.focused);
+    run(c, 3);
+    expect(c.lag.distance, lessThan(1));
+  });
 
-    test('the tail sways while awake', () {
-      final c = controller();
-      final angles = <double>[];
-      // One full sway takes about 5.5 s.
-      for (var i = 0; i < 60 * 6; i++) {
-        c.advance(1 / 60);
-        angles.add(c.pose.tailAngle);
-      }
-      expect(
-        angles.reduce(math.max) - angles.reduce(math.min),
-        greaterThan(0.12),
-      );
-    });
+  test('blinks every few seconds while awake', () {
+    final c = controller(mood: MascotMood.worried);
+    var least = 1.0;
+    run(c, 8, () => least = math.min(least, c.pose[MascotPart.eyeOpen]));
+    expect(least, lessThan(0.2));
+  });
+
+  test('looks at the finger', () {
+    final c = controller(mood: MascotMood.worried)..look(1, 0);
+    run(c, 1);
+    expect(c.pose[MascotPart.lookX], greaterThan(0.6));
+    expect(c.pose[MascotPart.turn], greaterThan(0.4));
+  });
+
+  test('petting closes his eyes and stops cat things until it ends', () {
+    final c = controller()
+      ..perform(MascotBehavior.stand)
+      ..pet(touching: true);
+    run(c, 10, () => expect(c.behavior, isNull));
+    expect(c.isPurring, isTrue);
+    expect(c.pose[MascotPart.eyeOpen], lessThan(0.05));
+
+    c.pet(touching: false);
+    run(c, 1);
+    expect(c.isPurring, isFalse);
+    expect(c.pose[MascotPart.eyeOpen], greaterThan(0.7));
+  });
+
+  test('a run of taps purrs only for a moment', () {
+    final c = controller()..purr();
+    run(c, 0.5);
+    expect(c.isPurring, isTrue);
+    run(c, 2);
+    expect(c.isPurring, isFalse);
+  });
+
+  test('does something on his own within 10 s', () {
+    final c = controller();
+    final seen = <MascotBehavior>{};
+    run(c, 10, () => seen.addAll([?c.behavior]));
+    expect(seen, isNotEmpty);
+  });
+
+  test('a poke answers, but does not wake him', () {
+    final awake = controller()..poke();
+    expect(awake.behavior, isNotNull);
+    final asleep = controller(mood: MascotMood.sleeping)..poke();
+    expect(asleep.behavior, isNull);
+  });
+
+  test('asleep, he gets up to do what he is asked and lies down again', () {
+    final c = controller(mood: MascotMood.sleeping)
+      ..perform(MascotBehavior.knead);
+    run(c, 2);
+    expect(c.pose[MascotPart.headX], greaterThan(-6));
+    run(c, 5);
+    expect(c.behavior, isNull);
+    expect(c.pose[MascotPart.headX], lessThan(-15));
+    expect(c.pose[MascotPart.eyeOpen], lessThan(0.1));
   });
 
   group('reduced motion', () {
-    test('mood changes snap without animation', () {
-      final c = controller(reduced: true)..setMood(MascotMood.sleeping);
-      expect(c.pose, MascotPose.forMood(MascotMood.sleeping));
-      expect(c.isSettled, isTrue);
+    test('every mood is one still pose', () {
+      final c = controller(reduced: true);
+      for (final mood in MascotMood.values) {
+        c.setMood(mood);
+        expect(c.pose, MascotPose.forMood(mood));
+        expect(c.lag, Offset.zero);
+      }
     });
 
-    test('no breathing, blinking, hop, twitch or cat things', () {
+    test('nothing moves him', () {
       final c = controller(reduced: true)
-        ..hop()
-        ..twitch()
+        ..hop(big: true)
         ..poke()
+        ..purr()
+        ..pet(touching: true)
         ..perform(MascotBehavior.stretch);
       run(c, 8);
       expect(c.pose, MascotPose.forMood(MascotMood.idle));
     });
 
-    test('switching it on mid-animation snaps to the target', () {
-      final c = controller()
-        ..setMood(MascotMood.happy)
-        ..advance(1 / 60)
-        ..reduced = true;
+    test('switching it on mid-move snaps to the mood', () {
+      final c = controller()..setMood(MascotMood.happy);
+      run(c, 0.1);
+      c.reduced = true;
       expect(c.pose, MascotPose.forMood(MascotMood.happy));
     });
-  });
-
-  test('poses lerp field by field', () {
-    final mid = MascotPose.lerp(
-      MascotPose.forMood(MascotMood.idle),
-      MascotPose.forMood(MascotMood.happy),
-      0.5,
-    );
-    expect(mid.mouthCurve, closeTo(0.65, 1e-9));
-    expect(mid.blush, closeTo(0.5, 1e-9));
   });
 }

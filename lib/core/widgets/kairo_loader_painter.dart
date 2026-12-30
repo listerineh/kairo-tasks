@@ -2,11 +2,12 @@ import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
 
+import '../../features/dashboard/domain/mascot/mascot_mood.dart';
 import '../../features/dashboard/presentation/widgets/mascot/mascot_painter.dart';
 import '../../features/dashboard/presentation/widgets/mascot/mascot_pose.dart';
 
-/// One frame of the Ovillo scene: Kairo's pose, how far his batting paw is
-/// out, and where the ball of yarn is.
+/// One frame of the Ovillo scene: Kairo's pose, with his batting paw, and
+/// where the ball of yarn is.
 @immutable
 class OvilloFrame {
   const OvilloFrame({
@@ -36,12 +37,22 @@ OvilloFrame ovilloFrameAt(double t) {
   final bat = _bump(_window(p, 0.18, 0.46));
   final roll = _roll(p);
   return OvilloFrame(
-    pose: MascotPose(
-      headTilt: -0.16 * roll,
-      pupilX: -0.8 * roll,
-      tailAngle: 0.2 + 0.25 * bat,
-      mouthCurve: 0.3 + 0.3 * roll,
-    ),
+    pose: MascotPose.forMood(MascotMood.idle).edit((d) {
+      d
+        ..toward(MascotPart.pawLeftX, -74, bat)
+        ..toward(MascotPart.pawLeftY, -7, bat);
+      d[MascotPart.turn] = -0.35 - 0.5 * roll;
+      d[MascotPart.tilt] = -0.1 * roll;
+      d[MascotPart.lookX] = -0.6 - 0.5 * roll;
+      d[MascotPart.lookY] = 0.7;
+      d[MascotPart.pitch] = 0.35;
+      d[MascotPart.pupil] = 0.7 + 0.3 * bat;
+      d[MascotPart.lean] = 0.18 * bat;
+      d[MascotPart.mouth] = 0.35 + 0.4 * roll;
+      for (var i = 1; i < MascotPart.tailPoints; i++) {
+        d.values[MascotPart.tail(i)] -= 2.2 * i * bat;
+      }
+    }),
     bat: bat,
     ballDx: 18 * roll,
     ballTurn: 2.6 * roll,
@@ -106,17 +117,16 @@ void paintYarn(
     ..restore();
 }
 
-/// Paints the whole Ovillo scene: Kairo from [MascotPainter], his batting
-/// paw and the ball. Drawn in a [width] x 160 box scaled to the canvas,
+/// Paints the whole Ovillo scene: Kairo from [MascotPainter] and the ball. Drawn in a [width] x 160 box scaled to the canvas,
 /// with Kairo shifted right to leave room for the ball on his left.
 class OvilloScenePainter extends CustomPainter {
   OvilloScenePainter({required this.frame});
 
   final OvilloFrame frame;
 
-  static const width = 196.0;
-  static const _shift = 30.0;
-  static const _ballRest = Offset(22, 141);
+  static const width = 212.0;
+  static const _shift = 54.0;
+  static const _ballRest = Offset(-5, 130);
   static const _ballRadius = 11.0;
 
   @override
@@ -131,18 +141,20 @@ class OvilloScenePainter extends CustomPainter {
       ..scale(unit)
       ..save()
       ..translate(_shift, 0);
-    MascotPainter(pose: frame.pose).paint(canvas, const Size(160, 160));
-    _arm(canvas);
+    MascotPainter(
+      pose: frame.pose,
+      simple: size.height <= 80,
+    ).paint(canvas, const Size(160, 160));
     canvas.restore();
 
     final ball = _ballRest.translate(_shift - frame.ballDx, 0);
     canvas.drawOval(
       Rect.fromCenter(
-        center: Offset(ball.dx, 152),
+        center: Offset(ball.dx, 141.5),
         width: _ballRadius * 1.8,
         height: 4,
       ),
-      Paint()..color = MascotPainter.feature.withValues(alpha: 0.1),
+      Paint()..color = Colors.black.withValues(alpha: 0.1),
     );
     paintYarn(
       canvas,
@@ -152,41 +164,6 @@ class OvilloScenePainter extends CustomPainter {
       color: yarnColor,
     );
     canvas.restore();
-  }
-
-  /// The paw that swipes at the ball, out from the shoulder to the left.
-  void _arm(Canvas canvas) {
-    final bat = frame.bat;
-    if (bat < 0.05) return;
-    const shoulder = Offset(62, 108);
-    final paw = Offset.lerp(const Offset(58, 140), const Offset(31, 134), bat)!;
-    final arm = Path()
-      ..moveTo(shoulder.dx, shoulder.dy)
-      ..quadraticBezierTo(
-        shoulder.dx - 14 * bat,
-        shoulder.dy + 18,
-        paw.dx,
-        paw.dy,
-      );
-    Paint stroke(Color color, double width) => Paint()
-      ..color = color
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = width
-      ..strokeCap = StrokeCap.round;
-    final pad = Rect.fromCenter(center: paw, width: 14, height: 12);
-    canvas
-      ..drawPath(arm, stroke(MascotPainter.outline, 13))
-      ..drawPath(arm, stroke(MascotPainter.fur, 11))
-      ..drawOval(pad, Paint()..color = MascotPainter.fur)
-      ..drawOval(pad, stroke(MascotPainter.outline, 1.2))
-      ..drawOval(
-        Rect.fromCenter(
-          center: paw - const Offset(1, 0),
-          width: 4.8,
-          height: 3.6,
-        ),
-        Paint()..color = MascotPainter.innerEar,
-      );
   }
 
   @override

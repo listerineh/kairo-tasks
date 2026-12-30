@@ -222,6 +222,7 @@ class _StreakCelebrationState extends State<StreakCelebration>
                                   mood: MascotMood.happy,
                                   progress: 1,
                                   hopTrigger: _hops,
+                                  bigHops: _milestone,
                                   size: mascotSize,
                                 ),
                               ],

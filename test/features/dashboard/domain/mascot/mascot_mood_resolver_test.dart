@@ -50,15 +50,15 @@ void main() {
   });
 
   group('streak at risk (from 20:00, nothing done)', () {
-    test('sad when tasks are waiting', () {
-      expect(mood(hour: 20, pending: 1), MascotMood.sad);
+    test('worried when tasks are waiting', () {
+      expect(mood(hour: 20, pending: 1), MascotMood.worried);
     });
 
-    test('sad when yesterday kept a streak alive, even with no tasks', () {
-      expect(mood(hour: 21, last: yesterday), MascotMood.sad);
+    test('worried when yesterday kept a streak alive, even with no tasks', () {
+      expect(mood(hour: 21, last: yesterday), MascotMood.worried);
     });
 
-    test('not sad before 20:00', () {
+    test('not worried before 20:00', () {
       expect(mood(hour: 19, pending: 1), MascotMood.idle);
       expect(mood(hour: 19, last: yesterday), MascotMood.sleeping);
     });
@@ -83,7 +83,7 @@ void main() {
         lastCompletionDay: DateTime(2026, 10, 31, 9),
       ),
     );
-    expect(m, MascotMood.sad);
+    expect(m, MascotMood.worried);
   });
 
   test('situations compare by value', () {

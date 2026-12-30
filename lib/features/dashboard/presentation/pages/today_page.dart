@@ -141,17 +141,15 @@ class _TodayPageState extends State<TodayPage> {
       _Hero(
         summary: summary,
         tip: _tipText(context, summary),
-        onTapCat: () {
-          // A free day's one suggestion is an offer: tapping takes it.
-          if (summary.tips.first == KairoTipKind.giveADay && !_cheer) {
-            unawaited(showGiveADay(context, summary.someday.first));
-            return;
-          }
-          setState(() {
-            _tip++;
-            _cheer = false;
-          });
-        },
+        onTapCat: () => setState(() {
+          _tip++;
+          _cheer = false;
+        }),
+        // A free day's one suggestion is an offer. Its text takes it, so
+        // Kairo always answers as a cat.
+        onAcceptTip: summary.tips.first == KairoTipKind.giveADay && !_cheer
+            ? () => unawaited(showGiveADay(context, summary.someday.first))
+            : null,
       ),
       _Metrics(summary: summary),
       if (goalsForToday(context) case final goals when goals.isNotEmpty)
@@ -388,16 +386,19 @@ class _Hero extends StatelessWidget {
     required this.summary,
     required this.tip,
     required this.onTapCat,
+    this.onAcceptTip,
   });
 
   final TodaySummary summary;
   final String tip;
   final VoidCallback onTapCat;
 
+  /// Takes the suggestion, when it is something to take.
+  final VoidCallback? onAcceptTip;
+
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final motion = context.motion;
     final l10n = context.l10n;
 
     return KairoCard(
@@ -443,18 +444,7 @@ class _Hero extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: AppSpacing.spacing8),
-                AnimatedSwitcher(
-                  duration: motion.duration(KairoSpring.smooth),
-                  layoutBuilder: (current, previous) => Stack(
-                    alignment: Alignment.topLeft,
-                    children: [...previous, if (current != null) current],
-                  ),
-                  child: Text(
-                    tip,
-                    key: ValueKey(tip),
-                    style: context.typography.bodyMultiline,
-                  ),
-                ),
+                _Tip(text: tip, onAccept: onAcceptTip),
                 if (summary.total > 0) ...[
                   const SizedBox(height: AppSpacing.spacing12),
                   _ProgressSegments(
@@ -473,6 +463,63 @@ class _Hero extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// What Kairo suggests. With [onAccept], a button that takes it.
+class _Tip extends StatelessWidget {
+  const _Tip({required this.text, required this.onAccept});
+
+  final String text;
+  final VoidCallback? onAccept;
+
+  @override
+  Widget build(BuildContext context) {
+    final motion = context.motion;
+    final tint = context.appColors.tint;
+    final tip = AnimatedSwitcher(
+      duration: motion.duration(KairoSpring.smooth),
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.topLeft,
+        children: [...previous, if (current != null) current],
+      ),
+      child: Text(
+        text,
+        key: ValueKey(text),
+        style: context.typography.bodyMultiline,
+      ),
+    );
+    if (onAccept == null) return tip;
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Pressable(
+          onPressed: onAccept,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              tip,
+              const SizedBox(height: AppSpacing.spacing4),
+              Row(
+                children: [
+                  Flexible(
+                    child: Text(
+                      context.l10n.giveADay,
+                      style: context.typography.subheadline.copyWith(
+                        color: tint,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: AppSpacing.spacing4),
+                  Icon(CupertinoIcons.chevron_right, size: 13, color: tint),
+                ],
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

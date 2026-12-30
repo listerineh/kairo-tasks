@@ -190,6 +190,20 @@ void main() {
       expect(find.textContaining('Someday ·'), findsNothing);
     });
 
+    testWidgets('on a free day Kairo is a cat and the text takes the offer', (
+      tester,
+    ) async {
+      await pump(tester, [undated('s1', 'Learn Greek')]);
+
+      await tester.tap(find.byType(KairoMascot));
+      await tester.pumpAndSettle(const Duration(seconds: 2));
+      expect(find.text('Tomorrow'), findsNothing);
+
+      await tester.tap(find.text('Give it a day'));
+      await tester.pumpAndSettle();
+      expect(find.text('Tomorrow'), findsOneWidget);
+    });
+
     testWidgets('giving a day sets the date through TaskEdited', (
       tester,
     ) async {
