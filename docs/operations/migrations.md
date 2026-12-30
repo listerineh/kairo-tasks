@@ -51,16 +51,7 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-Waiting for the owner's approval, in this order, then the `push` and `storage-cleanup` functions:
-
-| Migration | What |
-| --- | --- |
-| `20261229000003_harden_platform.sql` | Policies call `auth.uid()` once; private calendars stop sending titles; index fixes |
-| `20261229000004_scheduled_jobs.sql` | `pg_cron`, logs retention, orphaned photo cleanup |
-| `20261229000005_push_queue.sql` | `pgmq` queue `push`; `fcm_send` enqueues; `kairo-push-drain` |
-| `20261229000006_focus_presence.sql` | Realtime Authorization for `focus:<user id>` |
-
-Deploy `push` and `storage-cleanup` right after `20261229000005`: until `push` exists, pushes wait in the queue. The old `fcm` function is removed a week later, with the owner's OK.
+Nothing. Next, with the owner's OK: remove the old `fcm` function once the push queue has run in production for a week (after 2027-01-06).
 
 The last ones applied to production:
 
@@ -68,3 +59,7 @@ The last ones applied to production:
 | --- | --- |
 | `20261229000001_goals.sql` | 2026-12-29 |
 | `20261229000002_task_photos.sql` | 2026-12-29, with `delete-account` v3 deployed |
+| `20261229000003_harden_platform.sql` | 2026-12-30 |
+| `20261229000004_scheduled_jobs.sql` | 2026-12-30 |
+| `20261229000005_push_queue.sql` | 2026-12-30, with `push` and `storage-cleanup` v1 deployed first |
+| `20261229000006_focus_presence.sql` | 2026-12-30 |

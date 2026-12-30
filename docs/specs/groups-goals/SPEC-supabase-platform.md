@@ -1,6 +1,6 @@
 # Spec: Supabase platform (`supabase-platform`)
 
-> Status: approved 2026-12-29, with the recommended answers to the open questions. Built 2026-12-29 (`V 02.09.00`); not yet applied to production.
+> Status: approved 2026-12-29, with the recommended answers to the open questions. Built 2026-12-29 (`V 02.09.00`); applied to production 2026-12-30.
 > Target: `V 02.09.00`.
 
 ## Objective
@@ -188,4 +188,4 @@ Migrations follow [migrations](../../operations/migrations.md):
 - **Queue:** the queue is reached through `public.push_read`, `push_delete` and `push_archive`, callable by the service role only. A push for someone with no token is dropped, not retried.
 - **Presence:** the app wiring lives in `lib/app/focus_presence_sync.dart`, so the focus feature does not know about social or Realtime. A friend's mark expires on its own when their `until` passes. The switch is stored on the device (`pref_show_focus`).
 - **Tests:** 43 pgTAP tests in three files, 8 Deno tests for the two new functions, and Dart tests for the sync, the cubit and the payloads.
-- **Left for production:** applying the four migrations, deploying `push` and `storage-cleanup`, the two-device check of success criterion 5, the advisors check, and removing `fcm` a week later. Each needs the owner's OK.
+- **Production (2026-12-30):** the four migrations applied, `push` and `storage-cleanup` deployed and answering 200, the three cron jobs active. Advisors after: every performance WARN cleared; security keeps only the accepted ones (pg_net in `public`, `get_public_friend_tasks` for signed-in users, `logs` with no policies, leaked-password protection). Left: the two-device check of success criterion 5 and removing `fcm` after 2027-01-06, with the owner's OK.
