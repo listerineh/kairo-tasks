@@ -189,8 +189,8 @@
   "notificationMorningTodayAndOverdueCount": "Tienes {count} tareas hoy y {overdue} vencidas",
   "notificationInactivityTitle": "Kairo",
   "notificationInactivityBody": "No has creado ninguna tarea hoy",
-  "notificationStreakCloseTitle": "Tu racha te espera",
-  "notificationStreakCloseBody": "Llevas {count} días seguidos. Una tarea pequeña hoy y Kairo te guarda el día.",
+  "notificationStreakCloseTitle": "Tu racha está por apagarse",
+  "notificationStreakCloseBody": "Llevas {count} días seguidos. Completa una tarea antes de medianoche y la conservas.",
   "notificationStreakLostTitle": "Racha perdida",
   "notificationStreakLostBody": "{count, plural, =1{Perdiste tu racha de 1 día. ¡Empecemos una nueva!} other{Perdiste tu racha de {count} días consecutivos. ¡Empecemos una nueva!}}",
   "@notificationStreakLostBody": {
@@ -593,5 +593,11 @@
   "streakNextMilestone": "Siguiente hito: {count} días",
   "@streakNextMilestone": {"placeholders": {"count": {"type": "int"}}},
   "streakSeeMine": "Ver mi racha",
-  "streakOpen": "Abrir la racha"
+  "streakOpen": "Abrir la racha",
+  "streakLostTitle": "Ups, se apagó la racha",
+  "streakLostBody": "{count, plural, =1{1 día que sigue en tu calendario. Hoy puedes encender otra.} other{{count} días seguidos que siguen en tu calendario. Hoy puedes encender otra.}}",
+  "@streakLostBody": {"placeholders": {"count": {"type": "int"}}},
+  "statusInProgress": "En curso",
+  "taskActionPhoto": "Con foto",
+  "streakLostStart": "Empezar una nueva"
 }

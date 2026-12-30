@@ -8,13 +8,18 @@ import 'package:go_router/go_router.dart';
 import 'package:kairotasks/generated/app_localizations.dart';
 
 import '../core/services/preferences_service.dart';
+import '../core/session/current_user.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/goals/domain/goal_progress.dart';
 import '../features/goals/presentation/bloc/goals_bloc.dart';
 import '../features/goals/presentation/widgets/goal_complete.dart';
 import '../features/photos/presentation/cubit/photos_cubit.dart';
+import '../features/streak/data/datasources/lost_streak_seen.dart';
 import '../features/streak/presentation/widgets/streak_celebration.dart';
+import '../features/streak/presentation/widgets/streak_lost.dart';
+import '../features/tasks/domain/streak.dart';
 import '../features/tasks/presentation/bloc/tasks_bloc.dart';
+import '../features/tasks/presentation/widgets/task_form_sheet.dart';
 import 'di/injection.dart';
 import 'locale/locale_service.dart';
 import 'theme/app_theme.dart';
@@ -26,6 +31,24 @@ class KairoApp extends StatelessWidget {
   /// Created once in `main` and shared through DI, so locale or theme
   /// changes never rebuild the navigation stack.
   final GoRouter router;
+
+  static final _lostSeen = LostStreakSeen();
+
+  /// Once per lost run: "Ups, se apagó la racha".
+  Future<void> _maybeShowLost(Set<DateTime> days) async {
+    final lost = Streak.lostRun(days, DateTime.now());
+    final userId = getIt<CurrentUser>().id;
+    if (lost == null || userId == null) return;
+    if (!await _lostSeen.claim(userId, lost.lastDay)) return;
+    final navContext = router.routerDelegate.navigatorKey.currentContext;
+    if (navContext == null || !navContext.mounted) return;
+    await showStreakLost(
+      navContext,
+      lost.length,
+      onStart: () => unawaited(showTaskForm(navContext)),
+      onOpenStreak: () => unawaited(router.push('/dashboard/streak')),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -127,6 +150,12 @@ class KairoApp extends StatelessWidget {
                 const TasksClearStreakCelebration(),
               );
             },
+          ),
+          BlocListener<TasksBloc, TasksState>(
+            listenWhen: (previous, current) =>
+                previous.streakDays != current.streakDays,
+            listener: (context, state) =>
+                unawaited(_maybeShowLost(state.streakDays)),
           ),
         ],
         child: ValueListenableBuilder<ThemeMode>(

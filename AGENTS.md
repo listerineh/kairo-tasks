@@ -55,6 +55,11 @@ See [docs/engineering/design-system.md](docs/engineering/design-system.md) for t
 - Kairo the calico cat is the app's character; see `docs/engineering/design-system.md`
 - Build screens from the shared components in `lib/core/widgets/` (`KairoCard`, `KairoButton`, `KairoChip`, `KairoSheet`, `GroupedSection`); tab roots use a `largeTitle` header
 
+### Design canvas
+
+- The canvas shows the app as it is. A board added only to choose between designs is temporary.
+- Once the owner chooses, build the chosen screen and put it in its screen's board in place of the old one, then delete the decision board.
+
 ## Code Conventions
 
 ### File Naming
@@ -143,11 +148,14 @@ These live in the handbook; this file does not repeat them.
 | Type | Channel | When |
 | ------ | --------- | ------ |
 | Task shared with you | Push (FCM) | Always |
-| Friend request | Push (FCM) | Always |
-| Task due soon | Push (FCM) | Based on user preference |
-| Shared task completed | Push (FCM) | Only if shared task |
-| Shared task edited | In-app banner | While user is active |
-| Sync complete | In-app banner | While user is active |
+| Friend request, or request accepted | Push (FCM) | Always |
+| Shared task completed or unshared | Push (FCM) | Only if shared task |
+| Nudge | Push (FCM) | At most one per sender and task every 30 minutes |
+| Task due soon | Local notification | Based on user preference |
+| About to lose the streak | Local notification | 23:00, only if today is not earned and the streak is 1 or more |
+| Streak lost | Local notification | Right after midnight |
+
+The in-app banner does not exist yet; it comes with the `notifications` module.
 
 ## Finishing a module
 

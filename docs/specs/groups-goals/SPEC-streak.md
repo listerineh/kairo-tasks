@@ -49,7 +49,7 @@ Each direction is shown in light and dark and at 200% text. **The owner picks on
 
    It closes on tap, swipe down, or after about 3.6 s (5.2 s for a milestone). "Ver mi racha" opens the view. It is shown once per day, even if the day's only task is unchecked and checked again.
 4. **Milestones** at 7, 30, 100 and 365 days: the same moment, bigger (more confetti, a lime ring filling around Kairo, a milestone line such as "¡Una semana entera!" and the next milestone, a second haptic beat; `HapticsService` has no heavy impact on purpose). Milestone days are marked in the month calendar.
-5. **Evening reminder**: the existing local notification moves from 23:00 to **20:00** (the hour the mascot already turns sad) with gentler copy, and it only fires if today is not done and the streak is ≥ 1. It is a one-shot notification for today: after 20:00 it is not scheduled for tomorrow (this also fixes both notifications landing a day late when rescheduled after the hour). The 00:00 "streak lost" notification stays. Both are already rescheduled on every task change and work offline.
+5. **Evening reminder**: the existing local notification fires at **23:00** (built at 20:00, moved back to 23:00 by the owner on 2026-12-30, `V 02.10.02`) and says the streak is about to go out. It only fires if today is not done and the streak is ≥ 1. It is a one-shot notification for today: after 23:00 it is not scheduled for tomorrow (this also fixes both notifications landing a day late when rescheduled after the hour). The 00:00 "streak lost" notification stays. Both are already rescheduled on every task change and work offline.
 6. **Reduced motion** (`context.motion`): no confetti or roll. The final number shows at once and Kairo appears in his happy pose. Haptics stay.
 7. **Accessibility**:
    - the celebration announces "Racha de {n} días" once;
@@ -138,7 +138,7 @@ Days are built with `DateTime(y, m, d)`, never by adding 24 h, so daylight-savin
   - the celebration shows once per day, closes on tap and after its timeout;
   - the milestone variant at 7;
   - reduced motion shows the final number with no animation;
-  - the notification hour is 20:00 (a fake clock on the reminder scheduler).
+  - the notification hour is 23:00 (a fake clock on the reminder scheduler).
 - **Golden:** the view (empty, mid-streak, with a milestone) and the celebration at a fixed frame, light, dark and 200% text.
 
 ## Boundaries
@@ -157,10 +157,11 @@ Days are built with `DateTime(y, m, d)`, never by adding 24 h, so daylight-savin
 ## Decisions (owner, 2026-12-30)
 
 1. **History is stored.** `streak_days` keeps every earned day. Deleting or changing a task never takes a day back.
-2. **No server push.** The 20:00 reminder stays a local notification.
-3. **Reminder at 20:00.**
+2. **No server push.** The 23:00 warning stays a local notification.
+3. **Warning at 23:00** (first decided at 20:00, changed by the owner on 2026-12-30).
 4. **Milestones** at 7, 30, 100 and 365.
 5. **No freeze or repair.**
+6. **Lost streak screen** (added 2026-12-30, `V 02.10.02`, direction A on the canvas): when neither today nor yesterday is earned, opening the app shows "Ups, se apagó la racha" once for the last run, if it lasted two days or more and ended at most a week ago. Full screen on ink, grey flame with smoke, the number rolls down to 0, Kairo sad; "Empezar una nueva" opens a new task and "Ver mi racha" the streak view. Which run was shown is kept per user on the device (`LostStreakSeen`); the 00:00 "streak lost" notification stays.
 
 ## Assumptions (correct now or they stand)
 

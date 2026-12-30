@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What personal data Kairo keeps, where, who can read it, and how it is deleted |
 | **Audience** | Security and privacy reviewers, store submissions, engineers adding data |
-| **Last reviewed** | 2026-12-29, V 02.08.03 |
+| **Last reviewed** | 2026-12-30, V 02.10.02 |
 
 The public policy is at listerineh.dev/kairo/privacy. This page is the engineering view behind it. When a feature adds data, update this page, `ios/Runner/PrivacyInfo.xcprivacy` and the store answers in [store listing](../product/store-listing.md) in the same change.
 
@@ -16,9 +16,11 @@ The public policy is at listerineh.dev/kairo/privacy. This page is the engineeri
 | Avatar | `avatars` bucket (public URL) | Anyone with the URL | Profile |
 | Tasks, goals | `tasks`, `goals` | The owner; a task also its shared friends | The product |
 | Task photos | `task-photos` bucket (private), `task_photos` | The owner and the task's shared friends, through 1-hour signed URLs | Completing a task with a photo |
+| Streak days | `streak_days` | The owner | The streak |
+| "En foco" presence | Realtime only, never stored | Accepted friends, while a focus round runs and the setting is on | Showing who is focusing |
 | Friendships, nudges | `friendships`, `nudges` | The two people involved | Social features |
 | Push token | `profiles.fcm_token` | Server only | Push notifications |
-| Client logs | `logs` | Server only (service role) | Diagnostics (operation, error, device and app version) |
+| Client logs | `logs` | Server only (service role) | Diagnostics (operation, error, device and app version); deleted after 90 days |
 | Cached copies | `kairo.sqlite` and `photos/` on the phone | The app on that phone | Offline use |
 
 **Not collected:** location, contacts, browsing history, health, financial data, advertising identifiers, or analytics events. Kairo does no tracking (`NSPrivacyTracking` is false).
@@ -39,13 +41,15 @@ The public policy is at listerineh.dev/kairo/privacy. This page is the engineeri
 | Remove a photo | The row and both files are deleted | The local copies are deleted |
 | Delete the account (Yo) | `delete-account` removes avatar and photo files, then `delete_account` removes the auth user, which cascades to every row they own, and deletes their logs | Every cached table of that account, its outboxes and its photo files are removed |
 
-**Known gap:** bucket files left by a failed delete are not yet cleaned up. A scheduled job in `supabase-platform` will remove them.
+Task photo files left by a failed delete are removed by the weekly `kairo-orphan-photos` job ([scheduled jobs](../operations/supabase.md#scheduled-jobs)).
+
+**Known gaps**, both for the `notifications` module: the text of received notifications, which can include a task title, reaches the client logs; and the notification list on the phone is not cleared when the account is deleted. The lost-streak marker (`streak_lost_seen`: user id and a date) also stays on the phone.
 
 ## Store declarations
 
 | Store | Declared |
 | --- | --- |
-| App Store (privacy manifest) | Email, name, user ID, photos, other user content, crash data. All linked to the user, used for app functionality, none for tracking |
+| App Store (privacy manifest) | Email, name, user ID, photos, other user content, crash data, other diagnostic data. All linked to the user, used for app functionality, none for tracking |
 | Google Play (data safety) | The same categories; data encrypted in transit; users can request deletion in the app |
 
 The texts to paste are in [store listing](../product/store-listing.md).

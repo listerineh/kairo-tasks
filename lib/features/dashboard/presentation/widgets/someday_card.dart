@@ -11,6 +11,8 @@ import '../../../../core/widgets/priority_badge.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
 import '../../../tasks/presentation/widgets/give_a_day_menu.dart';
 import '../../../tasks/presentation/widgets/task_feedback.dart';
+import '../../../tasks/presentation/widgets/task_form_sheet.dart';
+import '../../../tasks/presentation/widgets/task_list_item.dart';
 
 /// "Algún día · N" on Hoy: the undated tasks worth seeing ([tasks], at most
 /// three) with a one-tap "Darle un día". The header opens Todas on Sin
@@ -77,7 +79,17 @@ class SomedayCard extends StatelessWidget {
               for (var i = 0; i < tasks.length; i++) ...[
                 if (i > 0)
                   Divider(height: 1, thickness: 1, color: colors.separator),
-                _SomedayRow(key: ValueKey(tasks[i].id), task: tasks[i]),
+                // Same gestures as the task list: swipe right to complete,
+                // left for "Darle un día", edit or delete; long press for
+                // the menu.
+                TaskListItem(
+                  key: ValueKey(tasks[i].id),
+                  task: tasks[i],
+                  now: DateTime.now(),
+                  onOpen: () => showTaskDetail(context, tasks[i]),
+                  onEdit: () => unawaited(showTaskForm(context, task: tasks[i])),
+                  child: _SomedayRow(task: tasks[i]),
+                ),
               ],
             ],
           ),
@@ -88,7 +100,7 @@ class SomedayCard extends StatelessWidget {
 }
 
 class _SomedayRow extends StatelessWidget {
-  const _SomedayRow({required this.task, super.key});
+  const _SomedayRow({required this.task});
 
   final TaskEntity task;
 
@@ -96,7 +108,10 @@ class _SomedayRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final l10n = context.l10n;
-    return InkWell(
+    // Opaque: the swipe actions are painted behind the row.
+    return Material(
+      color: colors.surface,
+      child: InkWell(
       onTap: () => showTaskDetail(context, task),
       child: Padding(
         padding: const EdgeInsets.fromLTRB(
@@ -149,6 +164,7 @@ class _SomedayRow extends StatelessWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

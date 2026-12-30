@@ -126,4 +126,28 @@ void main() {
       expect(counts, {DateTime(2026, 10, 19): 2});
     });
   });
+
+  group('lostRun', () {
+    test('is the run that ended before yesterday', () {
+      final lost = Streak.lostRun([day(14), day(15), day(16), day(17)], today);
+      expect(lost?.length, 4);
+      expect(lost?.lastDay, DateTime(2026, 10, 17));
+    });
+
+    test('is null while the streak is alive (yesterday or today)', () {
+      expect(Streak.lostRun([day(18), day(19)], today), isNull);
+      expect(Streak.lostRun([day(19), day(20)], today), isNull);
+    });
+
+    test('is null for a single day, an empty history or future days', () {
+      expect(Streak.lostRun([day(10)], today), isNull);
+      expect(Streak.lostRun(const [], today), isNull);
+      expect(Streak.lostRun([day(25), day(26)], today), isNull);
+    });
+
+    test('is null when the run ended more than a week ago', () {
+      expect(Streak.lostRun([day(11), day(12)], today), isNull);
+      expect(Streak.lostRun([day(12), day(13)], today)?.length, 2);
+    });
+  });
 }

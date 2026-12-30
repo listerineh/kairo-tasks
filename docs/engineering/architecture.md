@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How the app is built: layers, features, state, navigation, realtime |
 | **Audience** | Engineers working on the app |
-| **Last reviewed** | 2026-12-29, V 02.09.00 |
+| **Last reviewed** | 2026-12-30, V 02.10.02 |
 
 Kairo is a Flutter app (iOS and Android) on Supabase. Within each feature it follows Clean Architecture, the code is organized by feature, and state lives in BLoC/Cubit. The reasons for these choices are recorded in [ADR 0001](../adr/0001-clean-architecture-and-bloc.md) and [ADR 0002](../adr/0002-supabase-backend.md). Related pages:
 
@@ -72,6 +72,7 @@ lib/
 │   ├── photos/               complete a task with a photo
 │   ├── calendar/             Planear: day, week, month, list
 │   ├── social/               Juntos: friends, shared tasks, nudges
+│   ├── streak/               stored streak days, streak view, celebration, lost streak
 │   ├── focus/                focus rounds and rests
 │   ├── notifications/        in-app notification list
 │   └── profile/              Yo: profile, settings, Kairo's page
@@ -163,6 +164,7 @@ Constructor parameters that are not services (clocks, id generators, retry delay
 | `/dashboard` | Hoy |
 | `/dashboard/search` | Buscar (every task) |
 | `/dashboard/goals`, `/dashboard/goals/:id` | Goals, goal page |
+| `/dashboard/streak` | Racha |
 | `/calendar` | Planear (`?view=` day, week, month or list; `&show=` a list segment) |
 | `/social` | Juntos |
 | `/profile`, `/profile/kairo` | Yo, Kairo's page |
@@ -177,12 +179,13 @@ Constructor parameters that are not services (clocks, id generators, retry delay
 ## Notifications
 
 - `NotificationService` is a singleton in `lib/core/services/notification_service.dart`
-- Android FCM: token stored in `profiles.fcm_token`, refresh updates Supabase
+- FCM token (one per account, the last device that signed in) stored in `profiles.fcm_token`, refresh updates Supabase
 - Foreground messages are shown as local notifications
 - `onMessageOpenedApp` and `getInitialMessage` navigate with the app's router
 - Payload `type` values (`friend_request`, `shared_task`, `task_due`, etc.) map to routes (`/social`, `/calendar?view=list`, `/calendar`); a nudge opens `/social`
 - iOS: delivered through APNs; setup in [release](../operations/release.md)
-- Streak reminders: 23:00 close-to-losing and 00:00:01 lost-streak notifications
+- Streak notifications (local, only while today is not earned and the streak is 1 or more): 23:00 "about to lose it" and 00:00:01 "lost". `streakReminderTimes` holds the times; every task change reschedules them
+- `KairoApp` shows the full-screen celebration when today is earned, and the lost-streak screen once per lost run (`LostStreakSeen`)
 - The `NotificationBell` on Hoy shows the unread badge and opens `/notifications`
 - Focus round-end notifications are scheduled locally with `zonedSchedule` (through the `FocusAlarm` port)
 - Soft persistent reminders (`scheduleSoftReminder`) are scheduled from `TaskDetailSheet` and cancelled when a new one replaces it

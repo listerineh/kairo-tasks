@@ -26,6 +26,31 @@ class Streak {
     return count;
   }
 
+  /// The run that went out: when neither [today] nor yesterday is earned,
+  /// the last run of at least two days, with its last day. Null while the
+  /// streak is alive, or when that run ended more than a week ago (old
+  /// news after a long break).
+  static ({DateTime lastDay, int length})? lostRun(
+    Iterable<DateTime> days,
+    DateTime today,
+  ) {
+    final day = _day(today);
+    final yesterday = DateTime(day.year, day.month, day.day - 1);
+    final past = days.map(_day).where((d) => !d.isAfter(day)).toSet();
+    if (past.isEmpty || past.contains(day) || past.contains(yesterday)) {
+      return null;
+    }
+    final last = past.reduce((a, b) => a.isAfter(b) ? a : b);
+    if (last.isBefore(DateTime(day.year, day.month, day.day - 7))) return null;
+    var length = 0;
+    var cursor = last;
+    while (past.contains(cursor)) {
+      length++;
+      cursor = DateTime(cursor.year, cursor.month, cursor.day - 1);
+    }
+    return length < 2 ? null : (lastDay: last, length: length);
+  }
+
   /// Completion days of [userId]'s own tasks, ignoring future dates.
   static Set<DateTime> completionDays(
     Iterable<TaskEntity> tasks,

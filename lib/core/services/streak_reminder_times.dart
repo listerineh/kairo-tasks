@@ -1,7 +1,7 @@
 /// When the two streak notifications fire for a streak not earned today
 /// (docs/specs/groups-goals/SPEC-streak.md, criterion 5).
 ///
-/// - `close`: today at [reminderHour], the hour Kairo turns sad; null once
+/// - `close`: today at [reminderHour], an hour before the streak is lost; null once
 ///   it has passed, since a reminder for tomorrow would talk about a streak
 ///   already lost at midnight.
 /// - `lost`: one second past tonight's midnight, when the streak is gone.
@@ -13,5 +13,5 @@
   );
 }
 
-/// The evening reminder's hour (local time).
-const reminderHour = 20;
+/// The hour of the "about to lose your streak" warning (local time).
+const reminderHour = 23;

@@ -40,16 +40,18 @@ class SwipeAction {
 class SwipeActions extends StatefulWidget {
   const SwipeActions({
     required this.child,
-    this.leading,
+    this.leading = const [],
     this.trailing = const [],
     this.fullSwipeFraction = 0.55,
     super.key,
   });
 
   final Widget child;
-  final SwipeAction? leading;
 
-  /// Outermost (full-swipe) action first.
+  /// Swipe right. Outermost (full-swipe) action first, at the left edge.
+  final List<SwipeAction> leading;
+
+  /// Swipe left. Outermost (full-swipe) action first, at the right edge.
   final List<SwipeAction> trailing;
   final double fullSwipeFraction;
 
@@ -67,7 +69,7 @@ class _SwipeActionsState extends State<SwipeActions>
   double _width = 0;
   bool _armed = false;
 
-  double get _leadingWidth => widget.leading == null ? 0 : _buttonWidth;
+  double get _leadingWidth => widget.leading.length * _buttonWidth;
   double get _trailingWidth => widget.trailing.length * _buttonWidth;
   double get _fullSwipe => _width * widget.fullSwipeFraction;
   bool get _isOpen => _offset.value.abs() > 0.5;
@@ -83,7 +85,7 @@ class _SwipeActionsState extends State<SwipeActions>
   void _onDragUpdate(DragUpdateDetails details) {
     final next = (_offset.value + details.delta.dx).clamp(
       widget.trailing.isEmpty ? 0.0 : -_width,
-      widget.leading == null ? 0.0 : _width,
+      widget.leading.isEmpty ? 0.0 : _width,
     );
     _offset.value = next;
     final armed = next.abs() >= _fullSwipe;
@@ -99,7 +101,7 @@ class _SwipeActionsState extends State<SwipeActions>
     final velocity = details.primaryVelocity ?? 0;
     if (_armed) {
       _armed = false;
-      _trigger(x > 0 ? widget.leading! : widget.trailing.first);
+      _trigger(x > 0 ? widget.leading.first : widget.trailing.first);
       return;
     }
     final double target;
@@ -149,7 +151,7 @@ class _SwipeActionsState extends State<SwipeActions>
   @override
   Widget build(BuildContext context) {
     final semanticsActions = {
-      if (widget.leading case final a?)
+      for (final a in widget.leading)
         CustomSemanticsAction(label: a.label): a.onTriggered,
       for (final a in widget.trailing)
         CustomSemanticsAction(label: a.label): a.onTriggered,
@@ -171,7 +173,7 @@ class _SwipeActionsState extends State<SwipeActions>
                 final x = _offset.value;
                 return Stack(
                   children: [
-                    if (x > 0.5 && widget.leading != null)
+                    if (x > 0.5 && widget.leading.isNotEmpty)
                       Positioned.fill(child: _leadingBackground(x)),
                     if (x < -0.5 && widget.trailing.isNotEmpty)
                       Positioned.fill(child: _trailingBackground(-x)),
@@ -197,14 +199,26 @@ class _SwipeActionsState extends State<SwipeActions>
   }
 
   Widget _leadingBackground(double width) {
-    final action = widget.leading!;
+    final actions = widget.leading;
+    // Past the open width, the outermost action grows to fill the swipe.
+    final extra = math.max(0, width - _leadingWidth);
+    final share = math.min(width, _leadingWidth) / actions.length;
     return Align(
       alignment: Alignment.centerLeft,
-      child: _ActionButton(
-        action: action,
-        width: width,
-        alignment: Alignment.centerLeft,
-        onTap: () => _trigger(action),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        // The outermost (full-swipe) action sits at the screen edge.
+        children: [
+          for (var i = 0; i < actions.length; i++)
+            _ActionButton(
+              action: actions[i],
+              width: i == 0 ? share + extra : share,
+              alignment: i == 0 && _armed
+                  ? Alignment.centerRight
+                  : Alignment.center,
+              onTap: () => _trigger(actions[i]),
+            ),
+        ],
       ),
     );
   }
@@ -218,8 +232,9 @@ class _SwipeActionsState extends State<SwipeActions>
       alignment: Alignment.centerRight,
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        // The outermost (full-swipe) action sits at the screen edge.
         children: [
-          for (var i = 0; i < actions.length; i++)
+          for (var i = actions.length - 1; i >= 0; i--)
             _ActionButton(
               action: actions[i],
               width: i == 0 ? share + extra : share,

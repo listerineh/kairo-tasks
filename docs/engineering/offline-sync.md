@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How Kairo works without a connection, and how changes reach the server |
 | **Audience** | Engineers touching repositories, data sources or the local database |
-| **Last reviewed** | 2026-12-29, V 02.08.03 |
+| **Last reviewed** | 2026-12-30, V 02.10.02 |
 
 Principle: **the device is the first copy.** Screens render from what is stored on the phone; the network refreshes it. A write is shown at once and sent later. The only actions that need a connection are those that make no sense without one (signing out, searching for people), and they say so inline ("Necesita conexión") instead of failing.
 
@@ -14,6 +14,7 @@ Principle: **the device is the first copy.** Screens render from what is stored 
 | --- | --- | --- |
 | Tasks: create, edit, complete, delete, share | Yes | Task outbox |
 | Goals | Yes | Goal outbox |
+| Streak | Yes | Earned days are written on the device, sent later |
 | Task photos | Yes | Files on the device, then the photo outbox |
 | Search, Lista, Algún día | Yes | Reads the cached tasks |
 | Profile, friends, requests, friends' calendars | Read only | `JsonCache` (last good copy) |
@@ -88,6 +89,8 @@ An update is sent only if it is still the newest. When the server row's `updated
 | Photos | `photo_outbox_ops` | Its task must exist first | Upload = both files, then the row, then the replaced files are removed. Delete = the row, then the files |
 
 Photo uploads read the bytes from the device copy, so a photo taken offline needs no network until it is sent. Both files are kept afterwards as the local cache.
+
+Streak days need no outbox: rows are only added, so `streak_days` marks the unsent ones (`synced`), and the server's days are merged in on refresh. There is nothing to conflict.
 
 ## Sign-out and account deletion
 

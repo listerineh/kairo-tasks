@@ -4,14 +4,14 @@
 | --- | --- |
 | **Purpose** | What is tested, how, and what must pass before a change lands |
 | **Audience** | Engineers |
-| **Last reviewed** | 2026-12-30, V 02.10.01 |
+| **Last reviewed** | 2026-12-30, V 02.10.02 |
 
 ## The bar
 
 A change is ready when:
 
 - `flutter analyze` reports no issues;
-- `flutter test` passes (669 tests at V 02.10.01: 531 in the `flutter` job, 138 goldens);
+- `flutter test` passes (694 tests at V 02.10.02: 550 in the `flutter` job, 144 skipped on a Mac, which are the goldens);
 - new or changed screens have reviewed goldens in light, dark and 200% text.
 
 Behavior changes come with tests in the same commit.
@@ -27,8 +27,10 @@ Behavior changes come with tests in the same commit.
 | Golden | Pixel snapshots of components and screens | `goldenTest` helper | `test/goldens/` |
 | Database migration | Every drift schema upgrade | drift `SchemaVerifier` | `test/core/database/` |
 | Docs | Every relative link and anchor in the repository's Markdown resolves | `flutter_test` | `test/docs/` |
+| Database (server) | RLS per role, error-code triggers, jobs, the push queue, streak days | pgTAP | `supabase/tests/database/` |
+| Edge Functions | Queue draining and storage cleanup rules | Deno tests | `supabase/functions/*/` |
 
-Not automated: Postgres RLS and triggers. They are checked by hand against a local stack or a branch, as in [migrations](../operations/migrations.md#testing). No end-to-end tests run against a live backend.
+No end-to-end tests run against a live backend.
 
 ## Helpers
 

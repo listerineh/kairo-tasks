@@ -53,9 +53,8 @@ void main() {
 
   setUp(() {
     cubit = MockPhotosCubit();
-    when(
-      () => cubit.source(any(), thumb: any(named: 'thumb')),
-    ).thenAnswer((_) async => null);
+    when(() => cubit.source(any(), thumb: any(named: 'thumb')))
+        .thenAnswer((_) async => null);
   });
 
   void withPhotos(Map<String, TaskPhoto> photos) =>
@@ -114,12 +113,15 @@ void main() {
   });
 
   group('detail sheet', () {
-    testWidgets('an unfinished task of mine offers "Complete with photo"', (
+    testWidgets('an unfinished task of mine offers "With photo"', (
       tester,
     ) async {
       withPhotos(const {});
-      await pump(tester, TaskDetailSheet(task: task(status: TaskStatus.pending)));
-      expect(find.text('Complete with photo'), findsOneWidget);
+      await pump(
+        tester,
+        TaskDetailSheet(task: task(status: TaskStatus.pending)),
+      );
+      expect(find.text('With photo'), findsOneWidget);
     });
 
     testWidgets("a friend's task offers no camera", (tester) async {
@@ -130,7 +132,7 @@ void main() {
           task: task(owner: 'friend', status: TaskStatus.pending),
         ),
       );
-      expect(find.text('Complete with photo'), findsNothing);
+      expect(find.text('With photo'), findsNothing);
     });
 
     testWidgets('my photo shows with change and remove', (tester) async {
@@ -156,6 +158,7 @@ void main() {
       when(() => cubit.remove(any())).thenAnswer((_) async {});
       await pump(tester, TaskDetailSheet(task: task()));
 
+      await tester.ensureVisible(find.text('Remove photo'));
       await tester.tap(find.text('Remove photo'));
       await tester.pumpAndSettle();
       expect(find.text('Remove the photo?'), findsOneWidget);
