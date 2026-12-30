@@ -24,6 +24,7 @@ Format: **V xx.yy.zz**
 ### Changed in V 02.11.00
 
 - He moves with weight: he crouches before a hop, fur and belly trail behind, and he gathers himself to lie down or get up instead of melting between two drawings.
+- On Hoy, tapping Kairo always gets an answer from the cat. On a free day, the suggestion is taken with "Darle un día" under its text, not by tapping him.
 - Kairo's page has buttons for twelve cat things; asleep, he gets up to do them.
 
 ## V 02.10.03 - Private profile data (unreleased)
