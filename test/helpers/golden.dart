@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kairotasks/app/theme/app_theme.dart';
@@ -13,6 +15,13 @@ enum GoldenVariant {
   largeText,
 }
 
+/// Goldens are recorded and compared on Linux, where CI runs them
+/// (docs/specs/groups-goals/SPEC-ci-speed.md): text rasterizes differently
+/// on macOS. Elsewhere they are skipped; set `GOLDENS=1` to render them
+/// locally for a look, but never commit PNGs made off Linux.
+final bool goldensRunHere =
+    Platform.isLinux || Platform.environment['GOLDENS'] == '1';
+
 /// Registers one golden test per [GoldenVariant] for the widget built by
 /// [builder], saved as `<name>.<variant>.png` next to the calling test.
 ///
@@ -24,7 +33,9 @@ void goldenTest(
   Size size = const Size(390, 240),
 }) {
   for (final variant in GoldenVariant.values) {
-    testWidgets('$name (${variant.name})', (tester) async {
+    testWidgets('$name (${variant.name})', skip: !goldensRunHere, (
+      tester,
+    ) async {
       final large = variant == GoldenVariant.largeText;
       tester.view
         ..devicePixelRatio = 1

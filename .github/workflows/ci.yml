@@ -1,6 +1,6 @@
 name: CI
 
-# docs/specs/groups-goals/SPEC-ci-speed.md: most work runs on Linux, each job
+# docs/specs/groups-goals/SPEC-ci-speed.md: every job runs on Linux, each
 # only when its files change, and one `ci-ok` check gates the merge.
 
 on:
@@ -116,11 +116,12 @@ jobs:
         run: flutter test test/app test/core test/docs test/features test/helpers
 
   goldens:
-    # Goldens are recorded on macOS; text rasterizes slightly differently on
-    # Linux. On pull requests they run only when the UI can change.
+    # Goldens are recorded on Linux (the update-goldens workflow) and run
+    # beside the flutter job. On pull requests they run only when the UI can
+    # change.
     needs: changes
     if: github.event_name != 'pull_request' || needs.changes.outputs.goldens == 'true'
-    runs-on: macos-latest
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Checkout repository

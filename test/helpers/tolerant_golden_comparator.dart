@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 /// Golden comparator that accepts up to [tolerance] of differing pixels.
 ///
 /// Text and blurred shadows rasterize with tiny antialiasing differences
-/// between machines (a CI runner against the Mac that recorded the goldens):
+/// between machines (two Linux runners, or a runner and a Linux container):
 /// up to 0.02% of pixels. A real UI change moves far more than [tolerance].
 class TolerantGoldenComparator extends LocalFileComparator {
   TolerantGoldenComparator(super.testFile, {this.tolerance = 0.001});
