@@ -84,6 +84,16 @@ Groups go after the feed so group pages are born with a group feed instead of ge
 5. **Tabs:** Juntos becomes Muro, and Yo becomes the person's profile with settings behind it.
 6. **Per-task "no publicar"** switch in the create sheet.
 
+## Revision: notifications (approved 2026-12-30)
+
+The owner asked for a professional notification system, in-app and push. Spec: [SPEC-notifications](SPEC-notifications.md), approved with the recommended answers.
+
+| Module id | Responsibility | Depends on |
+| --- | --- | --- |
+| `notifications` | One catalog of every notification; a server inbox (`notifications`, Realtime, drift cache) instead of `SharedPreferences`; `private.notify` as the only way to send, honouring per-category preferences, quiet hours and rate limits; pushes to every device (`push_devices`) in its language; grouped pushes and one Android channel per category; an in-app banner in the foreground; taps that open the exact screen; `NotificationService` split into the `notifications` feature | `supabase-platform` ✓ |
+
+Build order: `ci-speed` ✓ → `kairo-redesign` → `notifications` → `activity-log` → … (the rest unchanged; this replaces the order in the Kairo social revision). `reactions` and `groups` send through it.
+
 ## Assumptions (correct now or they stand)
 
 1. Existing one-to-one sharing (`shared_tasks`) stays as is; groups do not replace it.
