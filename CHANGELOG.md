@@ -14,7 +14,7 @@ Format: **V xx.yy.zz**
 
 ### Changed in V 02.10.01
 
-- **CI runs most work on Linux** and each job only when its files change: analyze and tests on Ubuntu, goldens on macOS only when screens can change, the database job only for `supabase/`, docs-only changes check just their links. One `ci-ok` check gates the merge. The `build_runner` outputs are cached.
+- **CI runs on Linux only** and each job only when its files change: analyze and tests on Ubuntu, goldens (now recorded on Linux by the new `update-goldens` workflow, skipped on a Mac) only when screens can change, the database job only for `supabase/`, docs-only changes check just their links. One `ci-ok` check gates the merge. The `build_runner` outputs are cached. A typical run went from 8 to 15 min to about 3.5 min.
 - **Release builds cache** the Flutter SDK and pub cache, Gradle (Android) and CocoaPods (iOS).
 - Every GitHub Action in the workflows is pinned to a commit.
 

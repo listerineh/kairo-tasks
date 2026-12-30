@@ -38,13 +38,17 @@ Not automated: Postgres RLS and triggers. They are checked by hand against a loc
 | `test/helpers/mocks.dart` | Shared fakes, including `FakeCurrentUser` |
 | `test/helpers/test_database.dart` | `testDatabase()`: an in-memory `AppDatabase` |
 | `test/flutter_test_config.dart` | Loads the app fonts once for the whole suite and installs the tolerant golden comparator |
-| `test/helpers/tolerant_golden_comparator.dart` | Accepts up to 0.1% differing pixels: antialiasing noise between machines (up to 0.02% between the CI runner and a Mac), far below any real UI change |
+| `test/helpers/tolerant_golden_comparator.dart` | Accepts up to 0.1% differing pixels: antialiasing noise between machines, far below any real UI change |
 
 ## Goldens
 
+Goldens are recorded and compared **on Linux**, where CI runs them; text rasterizes differently on macOS. On a Mac, `flutter test` skips them (`goldensRunHere` in `test/helpers/golden.dart`). To record them, push the branch and either add the label `update-goldens` to its pull request or, once the workflow is on `main`, run:
+
 ```bash
-flutter test --update-goldens test/goldens
+tool/update_goldens.sh
 ```
+
+The `update-goldens` workflow records them on Ubuntu and uploads them; the script waits for it and copies the PNGs into `test/goldens/` (with the label, bring them home with `gh run download <run> --name goldens-linux`). `GOLDENS=1 flutter test test/goldens` renders them on a Mac for a quick look; never commit PNGs made off Linux.
 
 Review every changed PNG before committing it. Wrap golden widgets in a `Scaffold`, so text gets a `Material` ancestor and no debug underline. Wrap anything with Kairo in `disableAnimations: true`, so it settles. Network images are replaced by their placeholder, which keeps goldens deterministic.
 
@@ -75,12 +79,12 @@ The Edge Functions' logic sits in pure modules with Deno tests (`supabase/functi
 | Job | Runner | Runs on a pull request when | Does |
 | --- | --- | --- | --- |
 | `flutter` | Ubuntu | `lib/`, `test/`, `assets/`, `pubspec.*`, analyzer or l10n config change | `build_runner`, `gen-l10n`, `flutter analyze`, every test outside `test/goldens/` |
-| `goldens` | macOS | Screens, widgets, theme, strings, assets, goldens or test helpers change | `flutter test test/goldens` |
+| `goldens` | Ubuntu | Screens, widgets, theme, strings, assets, goldens or test helpers change | `flutter test test/goldens` |
 | `docs` | Ubuntu | Only Markdown changes | `flutter test test/docs` (links and anchors) |
 | `database` | Ubuntu | `supabase/` changes | Starts Supabase (every migration from zero), pgTAP and Deno tests |
 | `ci-ok` | Ubuntu | Always | Red if any job failed or was cancelled; skipped jobs pass |
 
-Goldens run on macOS because that is where they are recorded; text rasterizes slightly differently on Linux. When a golden fails, the diff images in `test/goldens/failures/` are uploaded as the `golden-failures` artifact. The Flutter SDK, the pub cache and the `build_runner` outputs are cached. Every job uses Flutter 3.47.1, as in the release workflows, and needs no secrets.
+Every job runs on Ubuntu, so no pull request waits for a macOS runner. When a golden fails, the diff images in `test/goldens/failures/` are uploaded as the `golden-failures` artifact. The Flutter SDK, the pub cache and the `build_runner` outputs are cached. Every job uses Flutter 3.47.1, as in the release workflows, and needs no secrets.
 
 Protect `main` with **`ci-ok`** as the only required status check: jobs can be added or renamed without touching the protection.
 
