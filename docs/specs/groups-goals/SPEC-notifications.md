@@ -11,7 +11,7 @@ Make in-app and push notifications a professional system: one catalog of every n
 | Area | Today | Problem |
 | --- | --- | --- |
 | Devices | One `profiles.fcm_token` | Only the last device that signed in gets pushes; signing in on a tablet silences the phone |
-| Copy | Title and body written in Spanish inside SQL triggers (`fcm_friendship_inserted`, `fcm_shared_task_inserted`, nudges) | English users get Spanish pushes; changing a word needs a migration |
+| Copy | Title and body written in Spanish inside SQL triggers (`fcm_friendship_inserted`, `fcm_shared_task_inserted`); only nudges follow `profiles.language` | English users get most pushes in Spanish; changing a word needs a migration |
 | Preferences | "Actividad de amigos" and "Tareas compartidas" switches saved in `SharedPreferences` | Nothing reads them: the server sends every push and the app shows it. The switches do nothing |
 | Inbox | `NotificationStore` keeps the list in `SharedPreferences`, only for pushes seen while the app ran or was opened from one | Lost on reinstall or a new phone; pushes dismissed from the lock screen never reach it; no sync between devices |
 | Foreground | A push in the foreground becomes a system notification | Interrupts the person while they are in the app; no in-app banner |
@@ -22,7 +22,7 @@ Make in-app and push notifications a professional system: one catalog of every n
 | Privacy | Foreground handling logs the notification title (can be a task title) | Task titles end up in `logs` |
 | Leftovers | The old `fcm` Edge Function next to `push` | To be removed after 2027-01-06 with the owner's OK |
 
-What works and stays: the `pgmq` `push` queue with retries and stale-token cleanup (`supabase-platform`), the `push` drain function and its tests, local reminders (task start and due, morning summary, inactivity nudge, streak 20:00 and lost) and the Focus alarm port.
+What works and stays: the `pgmq` `push` queue with retries and stale-token cleanup (`supabase-platform`), the `push` drain function and its tests, local reminders (task start and due, morning summary, inactivity nudge, streak 23:00 and lost) and the Focus alarm port.
 
 ## Proposal
 
@@ -34,7 +34,7 @@ A single list of notification types, mirrored in Dart and SQL, each with: catego
 | --- | --- | --- |
 | `tasks` | task reminder, due soon, morning summary, shared with me, shared task completed or edited, unshared | — |
 | `social` | friend request, friend accepted, nudge | reaction, group invite, group task assigned |
-| `streak` | evening reminder, streak lost, milestone | — |
+| `streak` | 23:00 warning, streak lost, milestone | — |
 | `focus` | round finished | — |
 | `system` | account and app messages | — |
 
@@ -124,7 +124,7 @@ deno test supabase/functions/push # templates, fan-out, stale tokens
 
 1. A push reaches every signed-in device, in that device's language.
 2. Turning off a category stops its pushes from the server; this is proven by pgTAP.
-3. Nothing is pushed during quiet hours. What arrives then is delivered when they end.
+3. Nothing is pushed during quiet hours, except the 23:00 streak warning. What arrives then is delivered when they end.
 4. The inbox is the same on two devices and after a reinstall, and works offline from cache.
 5. Three nudges about one task show as one notification.
 6. Every notification tap opens its target screen.
@@ -133,7 +133,7 @@ deno test supabase/functions/push # templates, fan-out, stale tokens
 
 ## Decisions (owner, 2026-12-30)
 
-1. **Quiet hours** are on by default, 22:00 to 08:00 in the person's time zone; they can change or turn them off.
+1. **Quiet hours** are on by default, 22:00 to 08:00 in the person's time zone; they can change or turn them off. The 23:00 streak warning is the one exception: it still fires, when today is not earned and the Racha category is on, because it is useless the next morning.
 2. **Hide content on the lock screen** is off by default.
 3. **Notification actions** ("Completar", "Aceptar") are a later module, not this one.
 4. **The inbox keeps 90 days.**
