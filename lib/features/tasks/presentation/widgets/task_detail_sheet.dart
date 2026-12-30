@@ -247,7 +247,11 @@ class _StatusChip extends StatelessWidget {
     final isCompleted = task.status == TaskStatus.completed;
     return _Chip(
       icon: isCompleted ? Icons.check_circle : Icons.radio_button_unchecked,
-      label: _capitalize(task.status.name),
+      label: switch (task.status) {
+        TaskStatus.pending => context.l10n.pending,
+        TaskStatus.inProgress => context.l10n.statusInProgress,
+        TaskStatus.completed => context.l10n.completed,
+      },
       color: isCompleted ? colors.accent : colors.textMuted,
       colors: colors,
     );
@@ -264,7 +268,12 @@ class _PriorityChip extends StatelessWidget {
   Widget build(BuildContext context) {
     return _Chip(
       icon: Icons.flag,
-      label: _capitalize(task.priority.name),
+      label: switch (task.priority) {
+        TaskPriority.urgent => context.l10n.urgent,
+        TaskPriority.high => context.l10n.high,
+        TaskPriority.medium => context.l10n.medium,
+        TaskPriority.low => context.l10n.low,
+      },
       color: _priorityColor(colors, task.priority),
       colors: colors,
     );
@@ -475,11 +484,6 @@ class _SharedRow extends StatelessWidget {
       ),
     );
   }
-}
-
-String _capitalize(String value) {
-  if (value.isEmpty) return value;
-  return value[0].toUpperCase() + value.substring(1);
 }
 
 String _formatDateTime(DateTime date) {

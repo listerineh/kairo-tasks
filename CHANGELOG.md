@@ -22,6 +22,7 @@ Format: **V xx.yy.zz**
 
 ### Fixed in V 02.10.02
 
+- **Task detail chips** showed the status and priority in English ("Pending", "Medium") whatever the app language. They now use the app's strings.
 - **Algún día on Hoy** had no way to complete a task except "Completar con foto" in its detail. Its rows now have the same gestures as the task list: swipe right to complete (with undo), swipe left for edit and delete, long press for the menu.
 
 ## V 02.10.01 - Faster CI (unreleased)

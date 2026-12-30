@@ -597,6 +597,7 @@
   "streakLostTitle": "Ups, se apagó la racha",
   "streakLostBody": "{count, plural, =1{1 día que sigue en tu calendario. Hoy puedes encender otra.} other{{count} días seguidos que siguen en tu calendario. Hoy puedes encender otra.}}",
   "@streakLostBody": {"placeholders": {"count": {"type": "int"}}},
+  "statusInProgress": "En curso",
   "taskActionPhoto": "Con foto",
   "streakLostStart": "Empezar una nueva"
 }

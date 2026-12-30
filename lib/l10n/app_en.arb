@@ -516,6 +516,7 @@
   "streakLostTitle": "Oops, your streak went out",
   "streakLostBody": "{count, plural, =1{1 day, still in your calendar. Today you can light a new one.} other{{count} days in a row, still in your calendar. Today you can light a new one.}}",
   "@streakLostBody": {"placeholders": {"count": {"type": "int"}}},
+  "statusInProgress": "In progress",
   "taskActionPhoto": "With photo",
   "streakLostStart": "Start a new one"
 }
