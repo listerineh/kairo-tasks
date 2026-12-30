@@ -55,6 +55,11 @@ See [docs/engineering/design-system.md](docs/engineering/design-system.md) for t
 - Kairo the calico cat is the app's character; see `docs/engineering/design-system.md`
 - Build screens from the shared components in `lib/core/widgets/` (`KairoCard`, `KairoButton`, `KairoChip`, `KairoSheet`, `GroupedSection`); tab roots use a `largeTitle` header
 
+### Design canvas
+
+- The canvas shows the app as it is. A board added only to choose between designs is temporary.
+- Once the owner chooses, build the chosen screen and put it in its screen's board in place of the old one, then delete the decision board.
+
 ## Code Conventions
 
 ### File Naming
