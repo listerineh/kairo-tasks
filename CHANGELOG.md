@@ -20,6 +20,11 @@ Format: **V xx.yy.zz**
 - **Con foto in the swipe**: a short swipe right on a task shows Completar and Con foto; a full swipe still completes without the camera.
 - **Swipe left** shows only Editar and, at the edge, Eliminar. "Darle un día" moved to the detail's buttons and the long-press menu.
 
+### Changed in V 02.10.02
+
+- **The streak warning is at 23:00**, only when today is not earned yet, and says plainly that the streak is about to go out. It was at 20:00.
+- **Docs reviewed end to end** for 2.9 and 2.10: architecture, design system, offline sync, privacy, testing, overview, roadmap, operations and AGENTS.md match the code again.
+
 ### Fixed in V 02.10.02
 
 - **Task detail chips** showed the status and priority in English ("Pending", "Medium") whatever the app language. They now use the app's strings.

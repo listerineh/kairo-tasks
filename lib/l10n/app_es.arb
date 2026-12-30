@@ -189,8 +189,8 @@
   "notificationMorningTodayAndOverdueCount": "Tienes {count} tareas hoy y {overdue} vencidas",
   "notificationInactivityTitle": "Kairo",
   "notificationInactivityBody": "No has creado ninguna tarea hoy",
-  "notificationStreakCloseTitle": "Tu racha te espera",
-  "notificationStreakCloseBody": "Llevas {count} días seguidos. Una tarea pequeña hoy y Kairo te guarda el día.",
+  "notificationStreakCloseTitle": "Tu racha está por apagarse",
+  "notificationStreakCloseBody": "Llevas {count} días seguidos. Completa una tarea antes de medianoche y la conservas.",
   "notificationStreakLostTitle": "Racha perdida",
   "notificationStreakLostBody": "{count, plural, =1{Perdiste tu racha de 1 día. ¡Empecemos una nueva!} other{Perdiste tu racha de {count} días consecutivos. ¡Empecemos una nueva!}}",
   "@notificationStreakLostBody": {
