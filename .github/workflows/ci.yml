@@ -1,5 +1,8 @@
 name: CI
 
+# docs/specs/groups-goals/SPEC-ci-speed.md: most work runs on Linux, each job
+# only when its files change, and one `ci-ok` check gates the merge.
+
 on:
   pull_request:
   push:
@@ -13,26 +16,90 @@ concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+env:
+  # Same version as the release workflows.
+  FLUTTER_VERSION: '3.47.1'
+
 jobs:
-  analyze-and-test:
-    # Goldens are recorded on macOS; text rasterizes slightly differently on
-    # Linux, so the suite runs where the goldens were made.
-    runs-on: macos-latest
-    timeout-minutes: 30
+  changes:
+    # Decides which jobs run. Filters live at job level so a skipped job
+    # reports "skipped" (which passes) instead of leaving a check pending.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      flutter: ${{ steps.filter.outputs.flutter }}
+      goldens: ${{ steps.filter.outputs.goldens }}
+      database: ${{ steps.filter.outputs.database }}
+      docs: ${{ steps.filter.outputs.docs }}
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Filter changed paths
+        id: filter
+        uses: dorny/paths-filter@0e4a8c6effa4802afeda77dc8d303f8176d7dfad # v3
+        with:
+          filters: |
+            flutter:
+              - 'lib/**'
+              - 'test/**'
+              - 'assets/**'
+              - 'drift_schemas/**'
+              - 'pubspec.*'
+              - 'analysis_options.yaml'
+              - 'l10n.yaml'
+              - 'build.yaml'
+              - '.github/workflows/ci.yml'
+            goldens:
+              - 'lib/**/presentation/**'
+              - 'lib/core/widgets/**'
+              - 'lib/app/theme/**'
+              - 'lib/l10n/**'
+              - 'assets/**'
+              - 'test/goldens/**'
+              - 'test/helpers/**'
+              - 'test/flutter_test_config.dart'
+              - 'pubspec.*'
+              - '.github/workflows/ci.yml'
+            database:
+              - 'supabase/**'
+              - '.github/workflows/ci.yml'
+            docs:
+              - '**/*.md'
+
+  flutter:
+    # Analyze and every test except the goldens, on Linux.
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.flutter == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: 'stable'
-          # Same version as the release workflows.
-          flutter-version: '3.47.1'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          # Caches the SDK and the pub cache (keyed on pubspec.lock).
           cache: true
 
       - name: Install dependencies
         run: flutter pub get
+
+      # build_runner is incremental: restoring its last outputs lets an
+      # unchanged tree skip most of the generation.
+      - name: Restore build_runner outputs
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .dart_tool/build
+          key: build-runner-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'build.yaml') }}-${{ hashFiles('lib/**/*.dart') }}
+          restore-keys: |
+            build-runner-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'build.yaml') }}-
 
       # *.g.dart and lib/generated/ are not committed.
       - name: Generate code
@@ -44,28 +111,95 @@ jobs:
       - name: Analyze
         run: flutter analyze
 
+      # Goldens live only in test/goldens/ and run in the goldens job.
       - name: Test
-        run: flutter test
+        run: flutter test test/app test/core test/docs test/features test/helpers
+
+  goldens:
+    # Goldens are recorded on macOS; text rasterizes slightly differently on
+    # Linux. On pull requests they run only when the UI can change.
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.goldens == 'true'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: 'stable'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Restore build_runner outputs
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: .dart_tool/build
+          key: build-runner-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'build.yaml') }}-${{ hashFiles('lib/**/*.dart') }}
+          restore-keys: |
+            build-runner-${{ runner.os }}-${{ hashFiles('pubspec.lock', 'build.yaml') }}-
+
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Golden tests
+        run: flutter test test/goldens
 
       - name: Upload golden failures
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: golden-failures
           path: test/goldens/failures/
           if-no-files-found: ignore
 
+  docs:
+    # A docs-only change checks its links without the whole Flutter job.
+    needs: changes
+    if: >-
+      github.event_name == 'pull_request' &&
+      needs.changes.outputs.docs == 'true' &&
+      needs.changes.outputs.flutter != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: 'stable'
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Docs link test
+        run: flutter test test/docs
+
   database:
     # Applies every migration from zero on a local Supabase and runs the
     # pgTAP tests in supabase/tests/database, plus the Edge Function tests.
+    needs: changes
+    if: github.event_name != 'pull_request' || needs.changes.outputs.database == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Supabase CLI
-        uses: supabase/setup-cli@v1
+        uses: supabase/setup-cli@1dedf2c611547ede7232d26866dd3c56ab903bbb # v1
         with:
           # Same version used locally (docs/operations/migrations.md).
           version: 2.72.7
@@ -78,9 +212,28 @@ jobs:
         run: supabase test db
 
       - name: Setup Deno
-        uses: denoland/setup-deno@v2
+        uses: denoland/setup-deno@22d081ff2d3a40755e97629de92e3bcbfa7cf2ed # v2
         with:
           deno-version: v2.1.x
 
       - name: Edge Function tests
         run: deno test supabase/functions/push/drain_test.ts supabase/functions/storage-cleanup/cleanup_test.ts
+
+  ci-ok:
+    # The one required check: red if any job failed or was cancelled;
+    # skipped jobs pass.
+    needs: [changes, flutter, goldens, docs, database]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Check job results
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "Results: $RESULTS"
+          for result in $RESULTS; do
+            if [ "$result" = "failure" ] || [ "$result" = "cancelled" ]; then
+              exit 1
+            fi
+          done

@@ -1,6 +1,6 @@
 # Spec: `ci-speed`
 
-> Module of [MAP.md](MAP.md) (Kairo social revision). Status: draft 2026-12-30, waiting for the owner's approval.
+> Module of [MAP.md](MAP.md) (Kairo social revision). Status: approved 2026-12-30, built in V 02.10.01. Timings after the change are measured on the first pull requests.
 
 ## Objective
 
@@ -25,7 +25,7 @@ The gap between the job time and the run time comes from waiting for a macOS run
 - A push to `main` still runs everything.
 - A broken golden, a failing test, an analyzer issue or a failing pgTAP test still fails the check, as today.
 
-## Decisions (proposed)
+## Decisions
 
 1. **Linux for analyze and unit/widget tests.** A new `flutter` job on `ubuntu-latest` runs code generation, `flutter analyze` and `flutter test` over every folder except `test/goldens/`. All 15 golden test files already live in `test/goldens/`, so the split is by folder, with no test tags.
 2. **macOS only for goldens, only when the UI can change.** The `goldens` job keeps `macos-latest` (the PNGs are recorded there) and runs `flutter test test/goldens`. On pull requests it runs only if the change touches `lib/**/presentation/**`, `lib/core/widgets/**`, `lib/app/theme/**`, `assets/**`, `lib/l10n/**`, `test/goldens/**`, `test/helpers/**` or `pubspec.*`. On `main` it always runs.
@@ -36,8 +36,8 @@ The gap between the job time and the run time comes from waiting for a macOS run
 4. **Caches.**
    - Flutter SDK and pub cache through `subosito/flutter-action` (`cache: true`, plus `pub-cache-key` on `pubspec.lock`).
    - `build_runner` outputs: `.dart_tool/build` cached on the hash of `pubspec.lock`, `build.yaml` and the annotated sources, so an unchanged tree skips most generation.
-   - The Supabase Docker images for the `database` job, which spends 94 s pulling and starting.
-5. **Sharding only if it pays.** If `flutter test` on Linux takes more than 2 min, split it into 2 shards (`--total-shards 2 --shard-index`); otherwise one job, because each shard pays the setup again.
+   - ~~The Supabase Docker images~~: dropped while building. Saving and loading about 3 GB of images with `docker save` is usually slower than pulling them on a GitHub runner, and the `database` job now runs only when `supabase/` changes, so its 94 s no longer touch most pull requests.
+5. **Sharding only if it pays.** Built as one job. If the first runs show `flutter test` on Linux above 2 min, split it into 2 shards (`--total-shards 2 --shard-index`); each shard pays the setup again.
 6. **One required check.** A final `ci-ok` job needs every job above and fails if any failed (skipped counts as passed). Branch protection then needs only `ci-ok`, so adding or renaming jobs never breaks the protection again.
 7. **Release pipelines, second.** Android: cache Gradle (`actions/setup-java` with `cache: gradle`). iOS: cache CocoaPods (`ios/Pods` on `Podfile.lock`). Both reuse the pub cache. They run only on tags, so they come after the CI work and get the same before/after measurement.
 8. **Concurrency stays:** a new push to a pull request cancels the older run.

@@ -4,14 +4,14 @@
 | --- | --- |
 | **Purpose** | What is tested, how, and what must pass before a change lands |
 | **Audience** | Engineers |
-| **Last reviewed** | 2026-12-29, V 02.09.00 |
+| **Last reviewed** | 2026-12-30, V 02.10.01 |
 
 ## The bar
 
 A change is ready when:
 
 - `flutter analyze` reports no issues;
-- `flutter test` passes (620 tests at V 02.08.03);
+- `flutter test` passes (669 tests at V 02.10.01: 531 in the `flutter` job, 138 goldens);
 - new or changed screens have reviewed goldens in light, dark and 200% text.
 
 Behavior changes come with tests in the same commit.
@@ -70,16 +70,18 @@ The Edge Functions' logic sits in pure modules with Deno tests (`supabase/functi
 
 ## Continuous integration
 
-`.github/workflows/ci.yml` runs on every pull request and every push to `main`:
+`.github/workflows/ci.yml` runs on every pull request and every push to `main` ([SPEC-ci-speed](../specs/groups-goals/SPEC-ci-speed.md)). A first `changes` job looks at the changed files, and each job runs only when its files change. On `main` every job runs.
 
-1. `flutter pub get`
-2. `dart run build_runner build --delete-conflicting-outputs` (generated code is not committed)
-3. `flutter gen-l10n`
-4. `flutter analyze`
-5. `flutter test`
+| Job | Runner | Runs on a pull request when | Does |
+| --- | --- | --- | --- |
+| `flutter` | Ubuntu | `lib/`, `test/`, `assets/`, `pubspec.*`, analyzer or l10n config change | `build_runner`, `gen-l10n`, `flutter analyze`, every test outside `test/goldens/` |
+| `goldens` | macOS | Screens, widgets, theme, strings, assets, goldens or test helpers change | `flutter test test/goldens` |
+| `docs` | Ubuntu | Only Markdown changes | `flutter test test/docs` (links and anchors) |
+| `database` | Ubuntu | `supabase/` changes | Starts Supabase (every migration from zero), pgTAP and Deno tests |
+| `ci-ok` | Ubuntu | Always | Red if any job failed or was cancelled; skipped jobs pass |
 
-A second job, `database`, runs on Ubuntu: it starts Supabase with the CLI, which applies every migration from zero, then runs the pgTAP and Deno tests. A migration that does not apply cleanly fails it.
+Goldens run on macOS because that is where they are recorded; text rasterizes slightly differently on Linux. When a golden fails, the diff images in `test/goldens/failures/` are uploaded as the `golden-failures` artifact. The Flutter SDK, the pub cache and the `build_runner` outputs are cached. Every job uses Flutter 3.47.1, as in the release workflows, and needs no secrets.
 
-The first job runs on macOS, where the goldens are recorded, with Flutter 3.47.1 as in the release workflows, and needs no secrets. When a golden fails, the diff images in `test/goldens/failures/` are uploaded as the `golden-failures` artifact. A red check blocks the merge; protect `main` with it as a required status check in the repository settings.
+Protect `main` with **`ci-ok`** as the only required status check: jobs can be added or renamed without touching the protection.
 
-The release workflows (`release.yml`, `release_ios.yml`) build and publish on tags and do not run the tests again.
+The release workflows (`release.yml`, `release_ios.yml`) build and publish on tags and do not run the tests again. They cache the Flutter SDK and pub cache, Gradle (Android) and CocoaPods (iOS).
