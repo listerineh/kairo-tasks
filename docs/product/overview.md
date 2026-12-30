@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What Kairo is, who it serves, and what it does today |
 | **Audience** | Anyone new to the product: engineers, reviewers, partners |
-| **Last reviewed** | 2026-12-29, V 02.08.00 |
+| **Last reviewed** | 2026-12-30, V 02.10.02 |
 
 ## What Kairo is
 
@@ -39,8 +39,11 @@ Four tabs and a create button in a floating bar: **Hoy · Planear · ＋ · Junt
 | | "Ahora" card with the next timed task and one-tap focus | 2.0 |
 | | Pending and done today; goals for today; Algún día strip | 2.0 – 2.6 |
 | | Search across every task | 2.7 |
+| **Racha** | Its own view with the week and a month calendar; full-screen celebration and milestones (7, 30, 100, 365) | 2.10 |
+| | "Se apagó la racha": shown once when a run of two days or more is lost, without blame | 2.10.2 |
 | **Tasks** | Title first; date, time, priority, goal and sharing as optional chips | 2.0 – 2.6 |
-| | Swipe to complete or delete, with undo; long-press menu | 2.0 |
+| | Swipe right to complete (with undo) or complete with a photo; swipe left to edit or delete; long-press menu | 2.0 – 2.10.2 |
+| | Quick actions in the detail: Completar, Con foto, Darle un día | 2.10.2 |
 | | Complete with a photo | 2.8 |
 | **Planear** | Day and week hour grid (pinch, tap to create, drag to reschedule), month with agenda | 2.0 |
 | | Lista: every task by segment, with search and priority filter | 2.7 |
@@ -48,8 +51,9 @@ Four tabs and a create button in a floating bar: **Hoy · Planear · ＋ · Junt
 | **Goals** | Goals that group tasks, with bead progress, due dates and tones | 2.6 |
 | **Foco** | Four 25-minute rounds with rests, +5 minutes, survives backgrounding | 2.0 |
 | **Juntos** | Friends and requests, shared tasks with progress, nudges, a tone per friend | 2.0 |
+| | "En foco": which friends are focusing right now | 2.9 |
 | **Yo** | Profile, appearance, language, accessibility, notifications, Kairo's page | 2.0 |
-| **Notifications** | Pushes for shares, requests, nudges and completions; streak reminders; soft reminders | 2.0 |
+| **Notifications** | Pushes for shares, requests, nudges and completions; a streak warning at 23:00 while the day is not earned; soft reminders | 2.0 |
 | **Offline** | Tasks, goals and photos fully; everything else read-only from cache | 2.3 – 2.8 |
 | **Sign in** | Email, Google and Apple | 2.1 |
 | **Languages** | Spanish (default) and English, switchable without a restart | 1.4 |

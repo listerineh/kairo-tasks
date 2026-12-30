@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Setting up a machine, configuring the app, and the day-to-day commands |
 | **Audience** | Engineers joining the project |
-| **Last reviewed** | 2026-12-29, V 02.08.00 |
+| **Last reviewed** | 2026-12-30, V 02.10.02 |
 
 ## Requirements
 
@@ -61,14 +61,14 @@ flutter run -d "iPhone 17 Pro" --dart-define-from-file=.env
 
 ## Generated code
 
-These files are generated and committed. Do not edit them by hand; run the generator.
+Do not edit these files by hand; run the generator. The ones that are not committed must be generated after a fresh clone.
 
-| File | Generator |
-| --- | --- |
-| `lib/app/di/injection.config.dart` | `injectable_generator` |
-| `lib/core/database/app_database.g.dart` | `drift_dev` |
-| `lib/generated/app_localizations*.dart` | `flutter gen-l10n` |
-| `test/core/database/generated/` | `drift_dev schema generate` |
+| File | Generator | Committed |
+| --- | --- | --- |
+| `lib/app/di/injection.config.dart` | `injectable_generator` | Yes |
+| `lib/core/database/app_database.g.dart` | `drift_dev` | No |
+| `lib/generated/app_localizations*.dart` | `flutter gen-l10n` | No |
+| `test/core/database/generated/` | `drift_dev schema generate` | Yes |
 
 `drift_dev` is pinned below 2.32 because newer versions need analyzer 10, which `injectable_generator` does not support yet.
 

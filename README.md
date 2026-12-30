@@ -32,7 +32,7 @@ It is designed for people who find long lists overwhelming, including people wit
 
 | Area | |
 | --- | --- |
-| **Planning** | Hoy for today, Planear with day, week, month and list views, Algún día for undated tasks, goals with progress, search across every task |
+| **Planning** | Hoy for today, Planear with day, week, month and list views, Algún día for undated tasks, goals with progress, search across every task, a streak with its own view |
 | **Focus** | Pomodoro-style rounds and rests that survive backgrounding; soft reminders |
 | **Collaboration** | Friends, shared tasks, nudges, friends' calendars with private "busy" blocks, realtime updates and push |
 | **Offline** | Tasks, goals and photos work with no connection and sync when it returns |
@@ -72,7 +72,7 @@ The [handbook](docs/README.md) indexes every document by reader: product, engine
 
 ## Project status
 
-Kairo 2.0 was released on 2026-11-12 as an Android APK. Versions 2.1 to 2.8 are built and waiting for the first App Store and Google Play release; what blocks it and what comes next are in the [roadmap](docs/product/roadmap.md). Versions and release notes are in the [changelog](CHANGELOG.md).
+Kairo 2.0 was released on 2026-11-12 as an Android APK. Versions 2.1 to 2.10 are built and waiting for the first App Store and Google Play release; what blocks it and what comes next are in the [roadmap](docs/product/roadmap.md). Versions and release notes are in the [changelog](CHANGELOG.md).
 
 ## Security
 

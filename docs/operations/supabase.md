@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Standing up the backend on a new Supabase project |
 | **Audience** | Operators |
-| **Last reviewed** | 2026-12-29, V 02.09.00 |
+| **Last reviewed** | 2026-12-30, V 02.10.02 |
 
 How to stand up Kairo's backend on a fresh Supabase project. Everything the database needs is in `supabase/migrations/`; this guide covers the parts that live outside the repo (secrets, auth providers, function deploys) and the app config that points at the project.
 
@@ -34,7 +34,7 @@ supabase db push
 
 | Area | What |
 | --- | --- |
-| Tables | `profiles`, `tasks`, `shared_tasks`, `friendships`, `nudges`, `goals`, `task_photos`, `logs` (with RLS) |
+| Tables | `profiles`, `tasks`, `shared_tasks`, `friendships`, `nudges`, `goals`, `task_photos`, `streak_days`, `logs` (with RLS) |
 | Functions | `handle_new_user` (profile on sign-up), `update_updated_at`, `tasks_set_completed_at`, `get_public_friend_tasks` (friend calendars), `fcm_*` push triggers (they enqueue into `push`) |
 | Storage | Public `avatars` bucket (2 MB, JPEG/PNG/WebP) and its policies |
 | Realtime | `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos` in `supabase_realtime`; policies on `realtime.messages` for the private `focus:<user id>` channels |

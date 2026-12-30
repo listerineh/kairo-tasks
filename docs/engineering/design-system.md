@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Tokens, typography, motion, components and the character Kairo |
 | **Audience** | Anyone building UI |
-| **Last reviewed** | 2026-12-29, V 02.08.00 |
+| **Last reviewed** | 2026-12-30, V 02.10.02 |
 
 > Kairo 2.0 direction: **"Calma viva, con carácter"**. Mature and elegant, but alive.
 > This page describes the code as it is. The record of how the 2.0 direction was chosen is [the 2.0 redesign plan](../history/redesign-plan-2.0.md).
@@ -94,7 +94,7 @@ Owner colors still come from `profiles.color` and the per-side `friendships.*_co
 - **Week strip** (Day and Week): rounded day pills with up to three tone dots. The selected day is inverted; today is in `tint`.
 - **Hour grid:** tone blocks with a 14 px radius and an owner dot; there is no side border, and done tasks fade to 55%.
 - **Month:** the grid sits in a card with tone dots, and the agenda below it is a grouped list with a dot per row.
-- **Algún día:** a sheet listing your unfinished tasks without a date. Tap a task to open it; edit it to give it a day.
+- **Algún día:** the pill opens Lista on the undated segment. "Darle un día" is in the task detail and the long-press menu.
 - **Bottom padding:** both views pad their bottom by `KairoTabBar.contentPadding`.
 
 ### Visibility & Privacy
@@ -163,7 +163,7 @@ Minimum 44 × 44 for everything tappable, including icon buttons and check circl
 
 ## Navigation
 
-`ShellScaffold` uses `KairoTabBar`: Hoy (`/dashboard`), Planear (`/calendar`), Juntos (`/social`) and Yo (`/profile`), with ＋ opening the task form. The full task list lives at `/dashboard/tasks` ("Ver todas las tareas" on Hoy; old `/tasks` links redirect there). A floating `ink` capsule (64 px high, 18 px from the sides, 26 px from the bottom). Five slots:
+`ShellScaffold` uses `KairoTabBar`: Hoy (`/dashboard`), Planear (`/calendar`), Juntos (`/social`) and Yo (`/profile`), with ＋ opening the task form. The full task list is Planear → Lista (old `/tasks` and `/dashboard/tasks` links redirect there). A floating `ink` capsule (64 px high, 18 px from the sides, 26 px from the bottom). Five slots:
 
 1. **Hoy** · 2. **Planear** · 3. **＋** (lime circle, opens the create sheet) · 4. **Juntos** · 5. **Yo** (avatar)
 
@@ -208,6 +208,16 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
 
 ### Task form
 - `TaskFormSheet`: Cancel and title on top; a large title field with Kairo's head peeking over its line (watching while you type, happy once there is a title); optional sections as chips (Cuándo, Prioridad, Con alguien); a full-width `ink` button at the bottom that names what it creates ("Crear tarea · Mañana 9:00"), or says what is missing. Kairo peeks over the top edge and reacts to typing.
+
+### Task rows and detail
+- **Swipe right:** Completar at the edge, then Con foto; a full swipe completes. **Swipe left:** Eliminar at the edge, then Editar. `SwipeActions` takes both sides as lists, the full-swipe action first. Every action is also a semantics action.
+- **Hoy's Algún día card** uses the same rows, so it has the same gestures.
+- **Detail:** three round buttons under the title (`TaskQuickActions`): Completar or Reabrir, Con foto, and Darle un día when it has no date. The sheet scrolls.
+
+### Racha
+- **View (`/dashboard/streak`):** current and best streak on `ink` with Kairo, the week strip, and a month calendar.
+- **Celebration:** full screen when the day is earned: Kairo hops, the number rolls up, apricot confetti; a lime ring at 7, 30, 100 and 365.
+- **Lost streak:** full screen on `ink`, once per lost run: a grey flame with smoke, the number rolls down to 0, Kairo sad. "Empezar una nueva" opens a new task. The copy never blames.
 
 ### Focus screen
 - Dark whatever the theme (`AppTheme.dark`). A lime ring (up to 310 px) drains clockwise with a dot at its head and a halo that breathes while running; Kairo inside the ring (focused while running, happy when done) above the `timer`; four round pills; reset, play/pause (lime, 84 px), +5.

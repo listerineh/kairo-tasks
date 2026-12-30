@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Versioning, the Android and iOS pipelines, and installing builds on a device |
 | **Audience** | The owner, anyone cutting a release |
-| **Last reviewed** | 2026-12-29, V 02.08.00 |
+| **Last reviewed** | 2026-12-30, V 02.10.02 |
 
 ## Versioning
 
@@ -113,7 +113,7 @@ The old secrets `IOS_P12_CERTIFICATE`, `IOS_P12_PASSWORD`, `IOS_PROVISIONING_PRO
 1. developer.apple.com → Keys → **+** → name `Kairo APNs`, check **Apple Push Notifications service (APNs)** → download `AuthKey_<KEY_ID>.p8` (once).
 2. Firebase console → project `kairotasks` → Project settings → **Cloud Messaging** → Apple app configuration → **APNs Authentication Key** → upload the `.p8` with its Key ID and your Team ID.
 
-Firebase then delivers the pushes that the `fcm` Edge Function sends to iOS devices.
+Firebase then delivers the pushes that the `push` Edge Function sends to iOS devices.
 
 ### 7. Sign in with Apple in Supabase (portal)
 
