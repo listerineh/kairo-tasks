@@ -21,6 +21,7 @@ import '../../generated/app_localizations.dart';
 import '../../features/tasks/domain/entities/task_entity.dart';
 import 'logger_service.dart';
 import 'notification_store.dart';
+import 'streak_reminder_times.dart';
 
 // ignore_for_file: avoid_positional_boolean_parameters, directives_ordering
 
@@ -68,8 +69,7 @@ class NotificationService {
   static const int _kStreakLostId = 8887;
   static const int _kFocusSessionId = 7777;
 
-  int _reminderId(String taskId, int offset) =>
-      taskId.hashCode.abs() + offset;
+  int _reminderId(String taskId, int offset) => taskId.hashCode.abs() + offset;
 
   AppLocalizations _l10n() =>
       lookupAppLocalizations(LocaleService.instance.locale.value);
@@ -88,11 +88,7 @@ class NotificationService {
     required String title,
     required String body,
   }) {
-    return jsonEncode({
-      'type': type,
-      'title': title,
-      'body': body,
-    });
+    return jsonEncode({'type': type, 'title': title, 'body': body});
   }
 
   Future<void> _zonedSchedule({
@@ -140,13 +136,13 @@ class NotificationService {
     return scheduled;
   }
 
-  late final _flutterLocalNotificationsPlugin = FlutterLocalNotificationsPlugin();
+  late final _flutterLocalNotificationsPlugin =
+      FlutterLocalNotificationsPlugin();
   late final FirebaseMessaging? _messaging;
   late SharedPreferences? _prefs;
 
   bool get _fcmAvailable =>
-      (Platform.isAndroid || Platform.isIOS) &&
-      Firebase.apps.isNotEmpty;
+      (Platform.isAndroid || Platform.isIOS) && Firebase.apps.isNotEmpty;
 
   Future<void> initialize() async {
     LoggerService.instance.info(
@@ -193,7 +189,8 @@ class NotificationService {
       );
       await _flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>()
+            AndroidFlutterLocalNotificationsPlugin
+          >()
           ?.createNotificationChannel(androidChannel);
 
       LoggerService.instance.info(
@@ -271,19 +268,23 @@ class NotificationService {
     final platform = Platform.isAndroid
         ? 'android'
         : Platform.isIOS
-            ? 'ios'
-            : 'unknown';
+        ? 'ios'
+        : 'unknown';
     LoggerService.instance.info(
       'Requesting notification permission',
-      data: {'operation': 'notification.requestPermission', 'platform': platform},
+      data: {
+        'operation': 'notification.requestPermission',
+        'platform': platform,
+      },
     );
 
     if (Platform.isAndroid) {
       final androidImplementation = _flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
-              AndroidFlutterLocalNotificationsPlugin>();
-      final granted =
-          await androidImplementation?.requestNotificationsPermission();
+            AndroidFlutterLocalNotificationsPlugin
+          >();
+      final granted = await androidImplementation
+          ?.requestNotificationsPermission();
       final result = granted ?? true;
       LoggerService.instance.info(
         'Notification permission result',
@@ -318,7 +319,8 @@ class NotificationService {
 
       final iOSImplementation = _flutterLocalNotificationsPlugin
           .resolvePlatformSpecificImplementation<
-              IOSFlutterLocalNotificationsPlugin>();
+            IOSFlutterLocalNotificationsPlugin
+          >();
       final granted = await iOSImplementation?.requestPermissions(
         alert: true,
         badge: true,
@@ -338,7 +340,10 @@ class NotificationService {
 
     LoggerService.instance.info(
       'Notification permission not supported on this platform',
-      data: {'operation': 'notification.requestPermission', 'platform': platform},
+      data: {
+        'operation': 'notification.requestPermission',
+        'platform': platform,
+      },
     );
     return false;
   }
@@ -400,7 +405,10 @@ class NotificationService {
     } catch (e) {
       LoggerService.instance.error(
         'FCM token registration failed',
-        data: {'operation': 'notification.registerFcmToken', 'error': e.toString()},
+        data: {
+          'operation': 'notification.registerFcmToken',
+          'error': e.toString(),
+        },
       );
     }
   }
@@ -430,8 +438,7 @@ class NotificationService {
       android: AndroidNotificationDetails(
         'high_importance_channel',
         'High Importance Notifications',
-        channelDescription:
-            'This channel is used for important notifications.',
+        channelDescription: 'This channel is used for important notifications.',
         importance: Importance.high,
         priority: Priority.high,
       ),
@@ -529,14 +536,18 @@ class NotificationService {
   }
 
   Future<void> cancelTaskReminder(String taskId) async {
-    await _flutterLocalNotificationsPlugin
-        .cancel(_reminderId(taskId, _kStartReminderOffset));
-    await _flutterLocalNotificationsPlugin
-        .cancel(_reminderId(taskId, _kDueSoonOffset));
-    await _flutterLocalNotificationsPlugin
-        .cancel(_reminderId(taskId, _kOverdueOffset));
-    await _flutterLocalNotificationsPlugin
-        .cancel(_reminderId(taskId, _kUrgentOffset));
+    await _flutterLocalNotificationsPlugin.cancel(
+      _reminderId(taskId, _kStartReminderOffset),
+    );
+    await _flutterLocalNotificationsPlugin.cancel(
+      _reminderId(taskId, _kDueSoonOffset),
+    );
+    await _flutterLocalNotificationsPlugin.cancel(
+      _reminderId(taskId, _kOverdueOffset),
+    );
+    await _flutterLocalNotificationsPlugin.cancel(
+      _reminderId(taskId, _kUrgentOffset),
+    );
   }
 
   Future<void> cancelAllTaskReminders() async {
@@ -593,8 +604,7 @@ class NotificationService {
       android: AndroidNotificationDetails(
         'high_importance_channel',
         'High Importance Notifications',
-        channelDescription:
-            'This channel is used for important notifications.',
+        channelDescription: 'This channel is used for important notifications.',
         importance: Importance.high,
         priority: Priority.high,
       ),
@@ -633,8 +643,7 @@ class NotificationService {
       android: AndroidNotificationDetails(
         'high_importance_channel',
         'High Importance Notifications',
-        channelDescription:
-            'This channel is used for important notifications.',
+        channelDescription: 'This channel is used for important notifications.',
         importance: Importance.high,
         priority: Priority.high,
       ),
@@ -684,28 +693,17 @@ class NotificationService {
     }
 
     final now = tz.TZDateTime.now(tz.local);
-    var closeDate =
-        tz.TZDateTime(tz.local, now.year, now.month, now.day, 23);
-    if (!closeDate.isAfter(now)) {
-      closeDate = closeDate.add(const Duration(days: 1));
-    }
-
-    final lostDate = tz.TZDateTime(
-      tz.local,
-      closeDate.year,
-      closeDate.month,
-      closeDate.day + 1,
-      0,
-      0,
-      1,
-    );
+    final times = streakReminderTimes(now);
+    final closeDate = times.close == null
+        ? null
+        : tz.TZDateTime.from(times.close!, tz.local);
+    final lostDate = tz.TZDateTime.from(times.lost, tz.local);
 
     const details = NotificationDetails(
       android: AndroidNotificationDetails(
         'high_importance_channel',
         'High Importance Notifications',
-        channelDescription:
-            'This channel is used for important notifications.',
+        channelDescription: 'This channel is used for important notifications.',
         importance: Importance.high,
         priority: Priority.high,
       ),
@@ -713,16 +711,17 @@ class NotificationService {
     );
 
     final l10n = _l10n();
-    await _zonedSchedule(
-      id: _kStreakReminderId,
-      title: l10n.notificationStreakCloseTitle,
-      body: l10n.notificationStreakCloseBody(streak),
-      scheduledDate: closeDate,
-      details: details,
-      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-      matchDateTimeComponents: DateTimeComponents.time,
-      type: 'streak',
-    );
+    if (closeDate != null) {
+      await _zonedSchedule(
+        id: _kStreakReminderId,
+        title: l10n.notificationStreakCloseTitle,
+        body: l10n.notificationStreakCloseBody(streak),
+        scheduledDate: closeDate,
+        details: details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        type: 'streak',
+      );
+    }
 
     await _zonedSchedule(
       id: _kStreakLostId,
@@ -738,7 +737,7 @@ class NotificationService {
       'Streak reminders rescheduled',
       data: {
         'operation': 'notification.rescheduleStreakReminders',
-        'closeDate': closeDate.toIso8601String(),
+        'closeDate': closeDate?.toIso8601String(),
         'lostDate': lostDate.toIso8601String(),
         'streak': streak,
       },
@@ -774,8 +773,7 @@ class NotificationService {
       android: AndroidNotificationDetails(
         'high_importance_channel',
         'High Importance Notifications',
-        channelDescription:
-            'This channel is used for important notifications.',
+        channelDescription: 'This channel is used for important notifications.',
         importance: Importance.high,
         priority: Priority.high,
       ),
@@ -825,8 +823,7 @@ class NotificationService {
       android: AndroidNotificationDetails(
         'high_importance_channel',
         'High Importance Notifications',
-        channelDescription:
-            'This channel is used for important notifications.',
+        channelDescription: 'This channel is used for important notifications.',
         importance: Importance.high,
         priority: Priority.high,
       ),
@@ -969,7 +966,8 @@ class NotificationService {
     try {
       final l10n = _l10n();
       await showLocalNotification(
-        title: notification.title ??
+        title:
+            notification.title ??
             (message.data['title'] as String?) ??
             l10n.kairoTasks,
         body: notification.body ?? (message.data['body'] as String?) ?? '',
@@ -996,12 +994,10 @@ class NotificationService {
       data: {'operation': 'notification.onMessageOpened', 'type': type},
     );
 
-    final title = message.notification?.title ??
-        (message.data['title'] as String?) ??
-        '';
-    final body = message.notification?.body ??
-        (message.data['body'] as String?) ??
-        '';
+    final title =
+        message.notification?.title ?? (message.data['title'] as String?) ?? '';
+    final body =
+        message.notification?.body ?? (message.data['body'] as String?) ?? '';
     if (title.isNotEmpty) {
       unawaited(
         NotificationStore.instance.add(
@@ -1036,7 +1032,10 @@ class NotificationService {
     } catch (e) {
       LoggerService.instance.error(
         'FCM token refresh update failed',
-        data: {'operation': 'notification.onTokenRefresh', 'error': e.toString()},
+        data: {
+          'operation': 'notification.onTokenRefresh',
+          'error': e.toString(),
+        },
       );
     }
   }

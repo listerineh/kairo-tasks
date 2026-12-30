@@ -1,6 +1,6 @@
 # Capability Map: Loader, Offline, Grupos, Metas, Sin fecha y Calendario (Kairo 2.2)
 
-> Status: approved 2026-12-28. Module specs (`SPEC-<id>.md` in this folder) are written only after this map is approved.
+> Status: approved 2026-12-28; revised 2026-12-30 for Kairo social (see the Revision section). Module specs (`SPEC-<id>.md` in this folder) are written only after this map is approved.
 
 ## Decisions taken with the owner (2026-12-28)
 
@@ -17,7 +17,8 @@
 | `kairo-loader` | One custom animated loader (simple, alive) for the whole app; designed first on the Kairo 2.0 canvas, the owner picks one, then every spinner, progress and loading state uses it (respects reduced motion) | — |
 | `offline-first` | The app stays usable with no connection: every feature renders from the last cached data (tasks already have a local store and outbox; extend caching to profile, friends, groups, calendar, nudges); only actions that need the network pause, with a quiet inline state instead of endless loaders or "sin conexión" screens | — |
 | `local-db` | Move the on-device cache from `SharedPreferences` to SQLite (drift): tasks, outbox and the `JsonCache` reads become tables with a schema and migrations; one-time import of the existing prefs data on upgrade, then the old keys are removed. Repositories keep their interfaces, only the local stores change | `offline-first` |
-| `streak` | Make the streak a moment, not a number: a dedicated streak view (current and best streak, week strip with done days, a calendar of the month), a full-screen celebration when the day's streak is earned (Kairo reacts, the counter rolls up, confetti in apricot, haptics), milestone moments (7, 30, 100 days) and a gentle "keep it alive" reminder in the evening. Designed first on the canvas, the owner picks one. Original look: inspired by how Duolingo makes the streak lively, without copying its flame, characters or screens. Respects reduced motion | — |
+| `streak` | Make the streak a moment, not a number (built 2026-12-30, `V 02.10.00`, direction A "Llama"; streak days are stored, not computed): a dedicated streak view (current and best streak, week strip with done days, a calendar of the month), a full-screen celebration when the day's streak is earned (Kairo reacts, the counter rolls up, confetti in apricot, haptics), milestone moments (7, 30, 100 days) and a gentle "keep it alive" reminder in the evening. Designed first on the canvas, the owner picks one. Original look: inspired by how Duolingo makes the streak lively, without copying its flame, characters or screens. Respects reduced motion | — |
+| `kairo-redesign` | Redesign Kairo the cat (added 2026-12-30): keep the chubby, very fluffy calico the owner loves, but give it more personality so it no longer reads as a toy: richer expressions and poses, fur and silhouette with more life, and better animations (idle breathing and blinking, reactions to the user, celebrations, transitions between moods). Designed first on the canvas, the owner picks one; every place the mascot appears uses it. Respects reduced motion | `streak` |
 | `someday-visibility` | Undated tasks always reachable: an "Algún día" strip on Hoy (count + top 3 by priority) and a "Todas" view with filters | — |
 | `goals` | Personal goals: `goals` table, `tasks.goal_id`, progress bar, goal page, pick a goal in the create sheet | — |
 | `today-focus` | Hoy shows only today: "Ver todas" leaves Hoy, Todas becomes Planear → Lista, and a search icon on Hoy searches every task | `someday-visibility` |
@@ -31,13 +32,57 @@
 
 Status of every module (built, released, next) lives in the [roadmap](../../product/roadmap.md).
 
-Build order: `kairo-loader` → `offline-first` → `local-db` → `someday-visibility` → `goals` → `groups` → `group-tasks` → `group-goals`. `calendar-sync` and `streak` have no dependency and can go in any slot. `supabase-platform` goes before `streak` and `groups`, which use its cron jobs, Presence and invite tokens. `task-photos` can go in any slot after `local-db`. `docs` goes after the module in progress lands, so it describes the code as it is.
+Build order: `kairo-loader` → `offline-first` → `local-db` → `someday-visibility` → `goals` → `streak` → `kairo-redesign` → `groups` → `group-tasks` → `group-goals`. `calendar-sync` and `streak` have no dependency and can go in any slot. `supabase-platform` goes before `streak` and `groups`, which use its cron jobs, Presence and invite tokens. `task-photos` can go in any slot after `local-db`. `docs` goes after the module in progress lands, so it describes the code as it is.
 
 `offline-first` goes before the new features so goals and groups are built cache-first from the start, and its "paused" states use the new loader.
 
 `local-db` (added 2026-12-29) goes right after it: goals and groups add more local data, and querying it (filters for "Todas", goal progress) is cheaper to build on tables than on JSON blobs in `SharedPreferences`.
 
 Versioning: each module that ships is a minor bump (`V 02.02.00`, `V 02.03.00`, ...).
+
+## Revision: Kairo social (approved 2026-12-30)
+
+The owner asked to make Kairo a social network for productivity, like Strava: an activity log per person, a **Muro** with friends' and groups' activity, reactions, and profiles with stats; plus a module to make CI faster. Architecture decisions: [ADR 0009](../../adr/0009-social-activity-feed.md). This revision replaces the build order above; where the two disagree, this section wins.
+
+### New modules
+
+| Module id | Responsibility | Depends on |
+| --- | --- | --- |
+| `ci-speed` | Faster pipelines. Measured 2026-12-30: CI takes 5 to 15 min, the macOS job 6.7 min (Flutter setup 89 s, cache save 52 s, code generation 43 s, tests 170 s) and the rest is waiting for a macOS runner. Plan: analyze and non-golden tests on Linux; goldens on macOS only when UI files change (or made platform-independent and moved to Linux); path filters so docs-only changes skip Flutter and app-only changes skip the database job; cache pub, build_runner outputs and the Supabase images; shard the tests. Target: under 4 min for a typical PR | — |
+| `activity-log` | Server side of the feed: `activities` and `activity_days` filled by triggers on tasks, goals, streak days and photos; `profiles.activity_visibility` (`details` / `counts` / `none`) and a per-task "no publicar" switch; `get_feed` and `get_profile_activity` as the only read path, with redaction on the server; retraction on uncheck; pgTAP tests for every viewer and visibility | `streak` ✓, `task-photos` ✓ |
+| `social-safety` | Block and report: `blocks` hides two people from each other everywhere, `reports` for activities, photos and profiles, reviewed by the owner. Required by both stores before others can see user content | `activity-log` |
+| `feed` | The Muro: Juntos becomes Muro with the feed first (activity cards with photo, title or counts, Kairo's touch), "new activity" pill from a Broadcast ping, pagination, drift cache, friends and "En foco" inside it | `activity-log`, `social-safety` |
+| `reactions` | Kairo-style reactions on activities and daily rollups, offline through an outbox, collapsed and rate-limited push through the `pgmq` queue | `feed` |
+| `social-profile` | Strava-style profile: header with streak, week totals, a year heatmap, goals in progress and photos, then the activity log; the same screen for me and for a friend, with what they may see; Yo becomes this profile with settings behind it | `activity-log` |
+
+### Modules that change
+
+| Module | Change |
+| --- | --- |
+| `kairo-redesign` | Also draws Kairo for the feed and profile (reactions, empty Muro, milestone cards), so it goes before `feed` |
+| `groups` | Group pages get a group feed (members' activities on group tasks and goals); invite links unchanged |
+| `group-tasks` | Group visibility rules feed the same redaction as `activity_visibility`: the strictest wins |
+| `group-goals` | A finished group goal is a group activity that every member can react to |
+| `streak` ✓ | Milestones (7, 30, 100, 365) become activities; nothing else changes |
+| `task-photos` ✓ | The photo shows on the activity card through the existing signed URLs, only when the viewer may see details |
+| `supabase-platform` ✓ | Broadcast, moved earlier to a later `focus-together`, is needed now for the feed's ping; the `pgmq` queue carries reaction pushes |
+| `calendar-sync` | No change |
+| Later `wrapped` | Built on `activity_days` instead of scanning tasks |
+
+### Build order
+
+`ci-speed` → `kairo-redesign` → `activity-log` → `social-safety` → `feed` → `reactions` → `social-profile` → `groups` → `group-tasks` → `group-goals`. `calendar-sync` in any slot. The store release stays last, and needs `social-safety`.
+
+Groups go after the feed so group pages are born with a group feed instead of getting it later.
+
+### Decisions taken with the owner (2026-12-30)
+
+1. **Audience:** friends and group members only; no public profiles and no global feed.
+2. **Privacy:** a new `profiles.activity_visibility` with `details`, `counts` and `none`; existing users start at `counts`.
+3. **Unchecking a task** hides its activity; the streak day stays.
+4. **Comments** are a later module; reactions only for now.
+5. **Tabs:** Juntos becomes Muro, and Yo becomes the person's profile with settings behind it.
+6. **Per-task "no publicar"** switch in the create sheet.
 
 ## Assumptions (correct now or they stand)
 

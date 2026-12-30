@@ -1,6 +1,11 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
+import 'package:dartz/dartz.dart';
+import 'package:kairotasks/core/errors/failures.dart';
 import 'package:kairotasks/core/session/current_user.dart';
 import 'package:kairotasks/features/social/domain/services/focus_presence.dart';
+import 'package:kairotasks/features/streak/domain/repositories/streak_repository.dart';
 import 'package:kairotasks/features/tasks/data/datasources/task_remote_datasource.dart';
 import 'package:kairotasks/features/tasks/domain/services/task_reminders.dart';
 import 'package:kairotasks/features/tasks/domain/usecases/create_task.dart';
@@ -53,4 +58,34 @@ class NoFocusPresence implements FocusPresence {
   @override
   Stream<Map<String, DateTime>> watch(List<String> friendIds) =>
       const Stream.empty();
+}
+
+/// Earned days kept in memory, with the real repository's rules: a day is
+/// added once and never removed.
+class FakeStreakRepository implements StreakRepository {
+  FakeStreakRepository([Set<DateTime>? days]) : days = {...?days};
+
+  final Set<DateTime> days;
+  final _changes = StreamController<Set<DateTime>>.broadcast();
+  int backfills = 0;
+
+  @override
+  Stream<Set<DateTime>> watchDays() async* {
+    yield {...days};
+    yield* _changes.stream;
+  }
+
+  @override
+  Future<Either<Failure, bool>> recordDay(DateTime at) async {
+    final added = days.add(DateTime(at.year, at.month, at.day));
+    if (added) _changes.add({...days});
+    return Right(added);
+  }
+
+  @override
+  Future<void> backfill(Iterable<DateTime> more) async {
+    backfills++;
+    days.addAll(more);
+    _changes.add({...days});
+  }
 }

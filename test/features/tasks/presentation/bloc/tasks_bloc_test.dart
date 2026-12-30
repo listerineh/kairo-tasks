@@ -22,6 +22,7 @@ void main() {
   late MockDeleteTask delete;
   late MockTaskReminders reminders;
   late StreamController<List<TaskEntity>> remote;
+  late FakeStreakRepository streak;
 
   TaskEntity task(
     String id, {
@@ -54,6 +55,7 @@ void main() {
     delete,
     reminders,
     FakeCurrentUser(),
+    streak,
     undoWindow: undoWindow,
     clock: () => now,
   );
@@ -71,6 +73,7 @@ void main() {
     delete = MockDeleteTask();
     reminders = MockTaskReminders();
     remote = StreamController<List<TaskEntity>>();
+    streak = FakeStreakRepository();
 
     when(() => watch()).thenAnswer((_) => remote.stream);
     when(
@@ -254,7 +257,13 @@ void main() {
       expect: () {
         final done = a.copyWith(status: TaskStatus.completed, completedAt: now);
         final completed = loaded.copyWith(tasks: [b, done]);
-        return [completed, completed.copyWith(streakToCelebrate: 1)];
+        return [
+          completed,
+          completed.copyWith(
+            streakToCelebrate: 1,
+            streakDays: {DateTime(2026, 10, 20)},
+          ),
+        ];
       },
       verify: (_) {
         verify(() => setCompleted('t1', completed: true)).called(1);
@@ -292,6 +301,65 @@ void main() {
         expect(bloc.state.streakToCelebrate, isNull);
         expect(bloc.state.tasks.single.status, TaskStatus.pending);
         verify(() => setCompleted('t3', completed: false)).called(1);
+      },
+    );
+  });
+
+  group('stored streak days', () {
+    final today = DateTime(2026, 10, 20);
+    final yesterday = DateTime(2026, 10, 19);
+
+    blocTest<TasksBloc, TasksState>(
+      'a day already earned is not celebrated again, even after unchecking',
+      build: build,
+      setUp: () {
+        streak = FakeStreakRepository({today});
+        when(() => setCompleted(any(), completed: any(named: 'completed')))
+            .thenAnswer((_) async => const Right(unit));
+      },
+      seed: () => loaded,
+      act: (bloc) => bloc.add(const TaskStatusToggled('t1')),
+      verify: (bloc) {
+        expect(bloc.state.streakToCelebrate, isNull);
+        verifyNever(() => reminders.streakExtended(any()));
+      },
+    );
+
+    blocTest<TasksBloc, TasksState>(
+      'the streak counts stored days whose tasks are gone',
+      build: build,
+      setUp: () {
+        streak = FakeStreakRepository({DateTime(2026, 10, 18), yesterday});
+        when(() => setCompleted(any(), completed: any(named: 'completed')))
+            .thenAnswer((_) async => const Right(unit));
+      },
+      seed: () =>
+          loaded.copyWith(streakDays: {DateTime(2026, 10, 18), yesterday}),
+      act: (bloc) => bloc.add(const TaskStatusToggled('t1')),
+      verify: (bloc) {
+        expect(bloc.state.streakToCelebrate, 3);
+        verify(() => reminders.streakExtended(3)).called(1);
+      },
+    );
+
+    blocTest<TasksBloc, TasksState>(
+      'loading shows the stored days and backfills from completed tasks',
+      build: build,
+      setUp: () => streak = FakeStreakRepository({yesterday}),
+      act: (bloc) async {
+        bloc.add(const TasksLoadRequested());
+        await pumpEventQueue();
+        remote.add([
+          a.copyWith(status: TaskStatus.completed, completedAt: now),
+        ]);
+        await pumpEventQueue();
+      },
+      verify: (bloc) {
+        expect(streak.backfills, 1);
+        expect(bloc.state.streakDays, {yesterday, today});
+        verify(
+          () => reminders.tasksLoaded(any(), streak: 2, completedToday: true),
+        ).called(1);
       },
     );
   });

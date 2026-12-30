@@ -7,6 +7,7 @@ import 'package:injectable/injectable.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/services/logger_service.dart';
 import '../../../../core/session/current_user.dart';
+import '../../../streak/domain/repositories/streak_repository.dart';
 import '../../domain/entities/task_draft.dart';
 import '../../domain/entities/task_entity.dart';
 import '../../domain/services/task_reminders.dart';
@@ -109,6 +110,14 @@ class TasksClearStreakCelebration extends TasksEvent {
   const TasksClearStreakCelebration();
 }
 
+class _StreakDaysChanged extends TasksEvent {
+  const _StreakDaysChanged(this.days);
+  final Set<DateTime> days;
+
+  @override
+  List<Object?> get props => [days];
+}
+
 class _TaskDeletionCommitted extends TasksEvent {
   const _TaskDeletionCommitted(this.task);
   final TaskEntity task;
@@ -133,6 +142,7 @@ class TasksState extends Equatable {
     this.errorMessage,
     this.streakToCelebrate,
     this.pendingDeletion,
+    this.streakDays = const {},
   });
 
   final List<TaskEntity> tasks;
@@ -140,6 +150,9 @@ class TasksState extends Equatable {
   final TasksFilter filter;
   final String? errorMessage;
   final int? streakToCelebrate;
+
+  /// Days the streak was earned on, as stored (they outlive their tasks).
+  final Set<DateTime> streakDays;
 
   /// Deleted but still undoable; already hidden from [tasks].
   final TaskEntity? pendingDeletion;
@@ -197,6 +210,7 @@ class TasksState extends Equatable {
     String? errorMessage,
     Object? streakToCelebrate = _undefined,
     Object? pendingDeletion = _undefined,
+    Set<DateTime>? streakDays,
   }) {
     return TasksState(
       tasks: tasks ?? this.tasks,
@@ -209,6 +223,7 @@ class TasksState extends Equatable {
       pendingDeletion: identical(pendingDeletion, _undefined)
           ? this.pendingDeletion
           : pendingDeletion as TaskEntity?,
+      streakDays: streakDays ?? this.streakDays,
     );
   }
 
@@ -220,6 +235,7 @@ class TasksState extends Equatable {
     errorMessage,
     streakToCelebrate,
     pendingDeletion,
+    streakDays,
   ];
 }
 
@@ -235,7 +251,8 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     this._setCompleted,
     this._deleteTask,
     this._reminders,
-    this._user, {
+    this._user,
+    this._streak, {
     @ignoreParam Duration undoWindow = const Duration(seconds: 4),
     @ignoreParam DateTime Function()? clock,
   }) : _undoAfter = undoWindow,
@@ -250,6 +267,9 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     on<TaskDeleteUndone>(_onDeleteUndone);
     on<_TaskDeletionCommitted>(_onDeletionCommitted);
     on<TasksClearStreakCelebration>(_onClearStreakCelebration);
+    on<_StreakDaysChanged>(
+      (event, emit) => emit(state.copyWith(streakDays: event.days)),
+    );
   }
 
   final WatchTasks _watchTasks;
@@ -259,10 +279,12 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
   final DeleteTask _deleteTask;
   final TaskReminders _reminders;
   final CurrentUser _user;
+  final StreakRepository _streak;
   final Duration _undoAfter;
   final DateTime Function() _now;
 
   Timer? _undoTimer;
+  StreamSubscription<Set<DateTime>>? _streakDays;
 
   /// Ids whose status changed locally and is not confirmed by the server
   /// yet; incoming snapshots keep the local status for them.
@@ -307,6 +329,11 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     );
     emit(state.copyWith(status: TasksStatus.loading));
     var first = true;
+    await _streakDays?.cancel();
+    _streakDays = _streak.watchDays().listen(
+      (days) => add(_StreakDaysChanged(days)),
+      onError: (Object _) {},
+    );
 
     await emit.onEach<List<TaskEntity>>(
       _watchTasks(),
@@ -350,10 +377,14 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     final userId = _user.id;
     if (userId == null) return;
     final now = _now();
+    final fromTasks = Streak.completionDays(tasks, userId, now);
+    await _streak.backfill(fromTasks);
+    final days = {...state.streakDays, ...fromTasks};
+    final today = DateTime(now.year, now.month, now.day);
     await _reminders.tasksLoaded(
       tasks,
-      streak: Streak.forTasks(tasks, userId, now),
-      completedToday: Streak.completedToday(tasks, userId, now),
+      streak: Streak.fromDays(days, now),
+      completedToday: days.contains(today),
     );
   }
 
@@ -436,8 +467,6 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
     final completing = task.status != TaskStatus.completed;
     final userId = _user.id;
     final now = _now();
-    final hadCompletedToday =
-        userId != null && Streak.completedToday(state.tasks, userId, now);
 
     // Optimistic: the row flips now; the server confirms later.
     final updated = task.copyWith(
@@ -460,10 +489,20 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
       return;
     }
     await _reminders.taskCompleted(task.id);
-    if (userId != null && !hadCompletedToday) {
-      final streak = Streak.forTasks(state.tasks, userId, now);
+    if (userId == null) return;
+    // The first completion of the day earns it, once: a day already stored
+    // (even if its task was since unchecked) is not celebrated again.
+    final earned = await _streak.recordDay(now);
+    if (earned.getOrElse(() => false)) {
+      final today = DateTime(now.year, now.month, now.day);
+      final days = {
+        ...state.streakDays,
+        ...Streak.completionDays(state.tasks, userId, now),
+        today,
+      };
+      final streak = Streak.fromDays(days, now);
       await _reminders.streakExtended(streak);
-      emit(state.copyWith(streakToCelebrate: streak));
+      emit(state.copyWith(streakToCelebrate: streak, streakDays: days));
     }
   }
 
@@ -554,6 +593,7 @@ class TasksBloc extends Bloc<TasksEvent, TasksState> {
   @override
   Future<void> close() async {
     _undoTimer?.cancel();
+    await _streakDays?.cancel();
     final pending = state.pendingDeletion;
     // Leaving the screen ends the undo window: delete for real.
     if (pending != null) unawaited(_deleteTask(pending.id).then((_) {}));

@@ -19,6 +19,7 @@ import '../../../../core/widgets/kairo_card.dart';
 import '../../../../core/widgets/kairo_entrance.dart';
 import '../../../../core/widgets/kairo_loader.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
+import '../../../../core/widgets/pressable.dart';
 import '../../../calendar/presentation/plan_request.dart';
 import '../../../goals/presentation/pages/goals_page.dart';
 import '../../../goals/presentation/widgets/goals_row.dart';
@@ -93,6 +94,7 @@ class _TodayPageState extends State<TodayPage> {
             state.tasks,
             now: now,
             userId: _userId,
+            streakDays: state.streakDays,
           );
           _watchCompletions(summary.done.length);
           final loading =
@@ -534,6 +536,8 @@ class _Metrics extends StatelessWidget {
         color: colors.apricot,
         value: '${summary.streak}',
         label: l10n.metricStreak(summary.streak),
+        onPressed: () => context.push('/dashboard/streak'),
+        hint: l10n.streakOpen,
       ),
       _Metric(
         icon: CupertinoIcons.exclamationmark_circle,
@@ -584,6 +588,8 @@ class _Metric extends StatelessWidget {
     required this.color,
     required this.value,
     required this.label,
+    this.onPressed,
+    this.hint,
   });
 
   final IconData icon;
@@ -591,8 +597,24 @@ class _Metric extends StatelessWidget {
   final String value;
   final String label;
 
+  /// The streak tile opens Hoy › Racha.
+  final VoidCallback? onPressed;
+  final String? hint;
+
   @override
   Widget build(BuildContext context) {
+    final card = _card(context);
+    if (onPressed == null) return MergeSemantics(child: card);
+    return Semantics(
+      button: true,
+      hint: hint,
+      child: MergeSemantics(
+        child: Pressable(onPressed: onPressed, child: card),
+      ),
+    );
+  }
+
+  Widget _card(BuildContext context) {
     return MergeSemantics(
       child: KairoCard(
         padding: const EdgeInsets.all(AppSpacing.spacing12),

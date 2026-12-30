@@ -74,6 +74,14 @@ import '../../features/social/domain/usecases/get_friends.dart' as _i893;
 import '../../features/social/presentation/bloc/social_bloc.dart' as _i17;
 import '../../features/social/presentation/cubit/friends_focus_cubit.dart'
     as _i355;
+import '../../features/streak/data/datasources/streak_local_store.dart'
+    as _i691;
+import '../../features/streak/data/datasources/streak_remote_datasource.dart'
+    as _i836;
+import '../../features/streak/data/repositories/streak_repository_impl.dart'
+    as _i857;
+import '../../features/streak/domain/repositories/streak_repository.dart'
+    as _i55;
 import '../../features/tasks/data/datasources/task_local_store.dart' as _i265;
 import '../../features/tasks/data/datasources/task_remote_datasource.dart'
     as _i25;
@@ -129,6 +137,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i601.PhotoRemoteDataSource>(
       () => _i601.PhotoRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
     );
+    gh.lazySingleton<_i836.StreakRemoteDataSource>(
+      () => _i836.StreakRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
+    );
     gh.factory<_i797.AuthBloc>(
       () => _i797.AuthBloc(gh<_i454.SupabaseClient>()),
     );
@@ -143,6 +154,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i103.PreferencesService>(
       () => _i103.PreferencesService(gh<_i239.HapticsService>()),
+    );
+    gh.lazySingleton<_i691.StreakLocalStore>(
+      () => _i691.DriftStreakLocalStore(gh<_i50.AppDatabase>()),
     );
     gh.lazySingleton<_i161.AuthRemoteDataSource>(
       () => _i161.AuthRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
@@ -225,6 +239,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i994.JsonCache>(),
       ),
     );
+    gh.lazySingleton<_i55.StreakRepository>(
+      () => _i857.StreakRepositoryImpl(
+        gh<_i836.StreakRemoteDataSource>(),
+        gh<_i691.StreakLocalStore>(),
+        gh<_i892.NetworkInfo>(),
+        gh<_i369.CurrentUser>(),
+      ),
+    );
     gh.factory<_i32.PhotosCubit>(
       () => _i32.PhotosCubit(
         gh<_i551.PhotoRepository>(),
@@ -257,17 +279,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i103.PreferencesService>(),
       ),
     );
-    gh.factory<_i447.TasksBloc>(
-      () => _i447.TasksBloc(
-        gh<_i517.WatchTasks>(),
-        gh<_i602.CreateTask>(),
-        gh<_i739.UpdateTask>(),
-        gh<_i155.SetTaskCompleted>(),
-        gh<_i840.DeleteTask>(),
-        gh<_i18.TaskReminders>(),
-        gh<_i369.CurrentUser>(),
-      ),
-    );
     gh.factory<_i157.GoalsBloc>(
       () => _i157.GoalsBloc(gh<_i112.GoalRepository>()),
     );
@@ -279,6 +290,18 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.factory<_i36.ProfileCubit>(
       () => _i36.ProfileCubit(gh<_i894.ProfileRepository>()),
+    );
+    gh.factory<_i447.TasksBloc>(
+      () => _i447.TasksBloc(
+        gh<_i517.WatchTasks>(),
+        gh<_i602.CreateTask>(),
+        gh<_i739.UpdateTask>(),
+        gh<_i155.SetTaskCompleted>(),
+        gh<_i840.DeleteTask>(),
+        gh<_i18.TaskReminders>(),
+        gh<_i369.CurrentUser>(),
+        gh<_i55.StreakRepository>(),
+      ),
     );
     return this;
   }

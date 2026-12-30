@@ -44,6 +44,7 @@ class TodaySummary {
     Iterable<TaskEntity> tasks, {
     required DateTime now,
     String? userId,
+    Set<DateTime> streakDays = const {},
   }) {
     final today = DateTime(now.year, now.month, now.day);
     final sections = {for (final s in groupTasks(tasks, now)) s.kind: s.tasks};
@@ -54,9 +55,16 @@ class TodaySummary {
         if (Streak.completedOn(t) == today) t,
     ];
 
+    // Stored days outlive their tasks; today's tasks may not be stored yet.
+    final earned = <DateTime>{
+      if (userId != null) ...{
+        ...streakDays,
+        ...Streak.completionDays(tasks, userId, now),
+      },
+    }..removeWhere((d) => d.isAfter(today));
     DateTime? lastCompletion;
     if (userId != null) {
-      for (final day in Streak.completionDays(tasks, userId, now)) {
+      for (final day in earned) {
         if (lastCompletion == null || day.isAfter(lastCompletion)) {
           lastCompletion = day;
         }
@@ -74,7 +82,7 @@ class TodaySummary {
       pending: [...overdue, ...dueToday],
       done: done,
       overdue: overdue.length,
-      streak: userId == null ? 0 : Streak.forTasks(tasks, userId, now),
+      streak: userId == null ? 0 : Streak.fromDays(earned, now),
       next: _next(dueToday, now),
       lastCompletionDay: lastCompletion,
       someday: someday,

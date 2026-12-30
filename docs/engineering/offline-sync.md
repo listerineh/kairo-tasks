@@ -29,7 +29,7 @@ Principle: **the device is the first copy.** Screens render from what is stored 
 | `NetworkInfo` | `core/network/network_info.dart` | `connectivity_plus`; coming back online kicks every outbox |
 | `JsonCache` | `core/cache/json_cache.dart` | Read-through cache for online-only data, one JSON value per user and key |
 | `PendingOp`, `enqueue`, `overlay`, `updateStillWins` | `features/tasks/data/sync/` | Pure outbox rules, shared by tasks and goals |
-| Local stores | `*/data/datasources/*_local_store.dart` | Drift tables per feature ([data model](data-model.md#on-the-device-drift-schema-v3)) |
+| Local stores | `*/data/datasources/*_local_store.dart` | Drift tables per feature ([data model](data-model.md#on-the-device-drift-schema-v4)) |
 | `SyncStatusPill` | Hoy and tab roots | "Sin conexión · tus cambios se guardan aquí" or "Sincronizando N cambios" |
 
 ## Reading

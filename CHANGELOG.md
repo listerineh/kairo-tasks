@@ -10,6 +10,18 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.10.00 - The streak as a moment (unreleased)
+
+### Added in V 02.10.00
+
+- **Streak view** (Hoy › Racha, tap the streak tile): the current and best streak on ink with Kairo, this week's days, and a month calendar that marks earned and milestone days; tap a day to see how many tasks it had.
+- **Full-screen celebration** when the day's streak is earned: Kairo hops, the number rolls up, apricot confetti, a haptic. Milestones at 7, 30, 100 and 365 days add a lime ring and their own line. Still under reduced motion.
+- **Stored streak days** (`streak_days`): each earned day is saved once and never removed, so deleting or unchecking an old task no longer breaks the streak. Works offline and syncs later; existing completions are backfilled once.
+
+### Changed in V 02.10.00
+
+- The evening reminder moves to 20:00 with gentler copy, and after 20:00 it is no longer scheduled for the next day. This also fixes both streak notifications landing a day late.
+
 ## V 02.09.00 - Supabase platform (unreleased)
 
 ### Fixed in V 02.09.00
