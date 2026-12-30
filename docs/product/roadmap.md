@@ -14,7 +14,7 @@ Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md)
 | --- | --- |
 | Released | 2.0.1 (2026-11-12), as an Android APK on GitHub Releases; not in the App Store or Google Play yet |
 | Built, waiting for a release | 2.1 to 2.10 (store readiness, the Kairo 2.2 modules, docs, CI) |
-| Next | `kairo-redesign` → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot |
+| Next | `ci-speed` → `kairo-redesign` → Kairo social (`activity-log` → `social-safety` → `feed` → `reactions` → `social-profile`) → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot. See the [capability map](../specs/groups-goals/MAP.md#revision-kairo-social-approved-2026-12-30) and [ADR 0009](../adr/0009-social-activity-feed.md) |
 | Last | The first App Store and Google Play release |
 | Later | Recap with photos, an admin panel, subtasks, widgets |
 

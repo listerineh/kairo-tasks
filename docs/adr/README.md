@@ -18,6 +18,7 @@ An ADR records one decision: its context, what was decided and what follows from
 | [0006](0006-private-photo-bucket.md) | Private bucket and signed URLs for task photos | Accepted |
 | [0007](0007-spec-driven-delivery.md) | Spec-driven delivery with a capability map | Accepted |
 | [0008](0008-conventional-commits-and-changelog.md) | Conventional Commits and the changelog as the version source | Accepted |
+| [0009](0009-social-activity-feed.md) | Kairo as a social network: activities, feed and privacy | Accepted |
 
 ## Writing a new ADR
 

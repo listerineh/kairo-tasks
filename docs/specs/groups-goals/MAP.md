@@ -1,6 +1,6 @@
 # Capability Map: Loader, Offline, Grupos, Metas, Sin fecha y Calendario (Kairo 2.2)
 
-> Status: approved 2026-12-28. Module specs (`SPEC-<id>.md` in this folder) are written only after this map is approved.
+> Status: approved 2026-12-28; revised 2026-12-30 for Kairo social (see the Revision section). Module specs (`SPEC-<id>.md` in this folder) are written only after this map is approved.
 
 ## Decisions taken with the owner (2026-12-28)
 
@@ -39,6 +39,50 @@ Build order: `kairo-loader` → `offline-first` → `local-db` → `someday-visi
 `local-db` (added 2026-12-29) goes right after it: goals and groups add more local data, and querying it (filters for "Todas", goal progress) is cheaper to build on tables than on JSON blobs in `SharedPreferences`.
 
 Versioning: each module that ships is a minor bump (`V 02.02.00`, `V 02.03.00`, ...).
+
+## Revision: Kairo social (approved 2026-12-30)
+
+The owner asked to make Kairo a social network for productivity, like Strava: an activity log per person, a **Muro** with friends' and groups' activity, reactions, and profiles with stats; plus a module to make CI faster. Architecture decisions: [ADR 0009](../../adr/0009-social-activity-feed.md). This revision replaces the build order above; where the two disagree, this section wins.
+
+### New modules
+
+| Module id | Responsibility | Depends on |
+| --- | --- | --- |
+| `ci-speed` | Faster pipelines. Measured 2026-12-30: CI takes 5 to 15 min, the macOS job 6.7 min (Flutter setup 89 s, cache save 52 s, code generation 43 s, tests 170 s) and the rest is waiting for a macOS runner. Plan: analyze and non-golden tests on Linux; goldens on macOS only when UI files change (or made platform-independent and moved to Linux); path filters so docs-only changes skip Flutter and app-only changes skip the database job; cache pub, build_runner outputs and the Supabase images; shard the tests. Target: under 4 min for a typical PR | — |
+| `activity-log` | Server side of the feed: `activities` and `activity_days` filled by triggers on tasks, goals, streak days and photos; `profiles.activity_visibility` (`details` / `counts` / `none`) and a per-task "no publicar" switch; `get_feed` and `get_profile_activity` as the only read path, with redaction on the server; retraction on uncheck; pgTAP tests for every viewer and visibility | `streak` ✓, `task-photos` ✓ |
+| `social-safety` | Block and report: `blocks` hides two people from each other everywhere, `reports` for activities, photos and profiles, reviewed by the owner. Required by both stores before others can see user content | `activity-log` |
+| `feed` | The Muro: Juntos becomes Muro with the feed first (activity cards with photo, title or counts, Kairo's touch), "new activity" pill from a Broadcast ping, pagination, drift cache, friends and "En foco" inside it | `activity-log`, `social-safety` |
+| `reactions` | Kairo-style reactions on activities and daily rollups, offline through an outbox, collapsed and rate-limited push through the `pgmq` queue | `feed` |
+| `social-profile` | Strava-style profile: header with streak, week totals, a year heatmap, goals in progress and photos, then the activity log; the same screen for me and for a friend, with what they may see; Yo becomes this profile with settings behind it | `activity-log` |
+
+### Modules that change
+
+| Module | Change |
+| --- | --- |
+| `kairo-redesign` | Also draws Kairo for the feed and profile (reactions, empty Muro, milestone cards), so it goes before `feed` |
+| `groups` | Group pages get a group feed (members' activities on group tasks and goals); invite links unchanged |
+| `group-tasks` | Group visibility rules feed the same redaction as `activity_visibility`: the strictest wins |
+| `group-goals` | A finished group goal is a group activity that every member can react to |
+| `streak` ✓ | Milestones (7, 30, 100, 365) become activities; nothing else changes |
+| `task-photos` ✓ | The photo shows on the activity card through the existing signed URLs, only when the viewer may see details |
+| `supabase-platform` ✓ | Broadcast, moved earlier to a later `focus-together`, is needed now for the feed's ping; the `pgmq` queue carries reaction pushes |
+| `calendar-sync` | No change |
+| Later `wrapped` | Built on `activity_days` instead of scanning tasks |
+
+### Build order
+
+`ci-speed` → `kairo-redesign` → `activity-log` → `social-safety` → `feed` → `reactions` → `social-profile` → `groups` → `group-tasks` → `group-goals`. `calendar-sync` in any slot. The store release stays last, and needs `social-safety`.
+
+Groups go after the feed so group pages are born with a group feed instead of getting it later.
+
+### Decisions taken with the owner (2026-12-30)
+
+1. **Audience:** friends and group members only; no public profiles and no global feed.
+2. **Privacy:** a new `profiles.activity_visibility` with `details`, `counts` and `none`; existing users start at `counts`.
+3. **Unchecking a task** hides its activity; the streak day stays.
+4. **Comments** are a later module; reactions only for now.
+5. **Tabs:** Juntos becomes Muro, and Yo becomes the person's profile with settings behind it.
+6. **Per-task "no publicar"** switch in the create sheet.
 
 ## Assumptions (correct now or they stand)
 
