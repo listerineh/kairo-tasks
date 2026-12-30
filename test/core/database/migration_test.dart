@@ -33,4 +33,18 @@ void main() {
     await verifier.migrateAndValidate(db, 3);
     await db.close();
   });
+
+  test('v3 upgrades to v4 (streak days)', () async {
+    final connection = await verifier.startAt(3);
+    final db = AppDatabase(connection);
+    await verifier.migrateAndValidate(db, 4);
+    await db.close();
+  });
+
+  test('v1 upgrades straight to v4', () async {
+    final connection = await verifier.startAt(1);
+    final db = AppDatabase(connection);
+    await verifier.migrateAndValidate(db, 4);
+    await db.close();
+  });
 }

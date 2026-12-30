@@ -110,6 +110,24 @@ class PhotoOutboxOps extends Table {
   TextColumn get changes => text()();
 }
 
+/// Days on which the user earned their streak (`streak_days` on the
+/// server). Written once, never removed; [synced] is false until the server
+/// has the row.
+@DataClassName('StreakDayRow')
+class StreakDays extends Table {
+  TextColumn get userId => text()();
+
+  /// The local date, `yyyy-MM-dd`.
+  TextColumn get day => text()();
+
+  /// ISO 8601 UTC time of the day's first completion.
+  TextColumn get earnedAt => text()();
+  BoolColumn get synced => boolean().withDefault(const Constant(false))();
+
+  @override
+  Set<Column> get primaryKey => {userId, day};
+}
+
 /// The on-device database (`kairo.sqlite`). Every table is keyed by user,
 /// so another account on the same phone never reads someone else's rows.
 @DriftDatabase(
@@ -121,6 +139,7 @@ class PhotoOutboxOps extends Table {
     GoalOutboxOps,
     CachedTaskPhotos,
     PhotoOutboxOps,
+    StreakDays,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -130,7 +149,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'kairo'));
 
   @override
-  int get schemaVersion => 3;
+  int get schemaVersion => 4;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -148,7 +167,11 @@ class AppDatabase extends _$AppDatabase {
         await m.createTable(photoOutboxOps);
         await m.createIndex(photoOutboxUser);
       }
-      // Groups add their tables here as schema version 4...
+      // v4: streak days.
+      if (from < 4) {
+        await m.createTable(streakDays);
+      }
+      // Groups add their tables here as schema version 5...
     },
   );
 
@@ -163,5 +186,6 @@ class AppDatabase extends _$AppDatabase {
       cachedTaskPhotos,
     )..where((t) => t.userId.equals(userId))).go();
     await (delete(photoOutboxOps)..where((t) => t.userId.equals(userId))).go();
+    await (delete(streakDays)..where((t) => t.userId.equals(userId))).go();
   });
 }
