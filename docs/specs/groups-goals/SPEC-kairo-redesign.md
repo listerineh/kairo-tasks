@@ -1,6 +1,6 @@
 # Spec: `kairo-redesign`
 
-> Module of [MAP.md](MAP.md). Status: draft 2026-12-30, waiting for the owner's approval. Ships as `V 02.11.00`.
+> Module of [MAP.md](MAP.md). Status: approved 2026-12-30, design in progress. Ships as `V 02.11.00`.
 
 ## Objective
 
@@ -180,10 +180,10 @@ flutter run -d "iPhone 17 Pro" --dart-define-from-file=.env
 
 Each step is a commit that leaves the app working.
 
-## Open questions
+## Decisions taken with the owner (2026-12-30)
 
-1. **Directions:** draw the three above, or drop one? Recommended: the three.
-2. **Reference:** is Kairo based on a real cat? A photo or a description of his habits would shape the pose and the behaviors.
-3. **`worried` and `sad` as two moods?** Recommended: yes; "you can still save it" and "it is lost" are different feelings.
-4. **Petting with a purr haptic?** Recommended: yes, soft, and off with the haptics switch.
-5. **App icon:** update it to the new face in this module? Recommended: yes, as the last step, with your approval of the drawing.
+1. **Three directions** on the canvas: "Peludo", "Bolita" and "De casa".
+2. **No reference cat** so far; a photo or habits of a real one can still shape him.
+3. **`worried` and `sad` are two moods:** "you can still save it" and "it is lost".
+4. **Petting** makes him purr with a soft haptic, off with the haptics switch.
+5. **App icon:** updated as the last step, once the owner approves the drawing.
