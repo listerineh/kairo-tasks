@@ -2,7 +2,7 @@
 -- (docs/engineering/data-model.md#access-matrix).
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(22);
+select plan(25);
 
 -- Helpers -------------------------------------------------------------------
 
@@ -139,6 +139,23 @@ select throws_ok(
   $$insert into public.task_photos (task_id, owner_id, path, thumb_path, width, height, taken_at)
     select '00000000-0000-0000-0000-0000000000a2'::uuid, friend, 'a', 'b', 1, 1, now() from ids$$,
   'KP001', null, 'a photo cannot be attached to someone else''s task (KP001)');
+
+-- Sharing --------------------------------------------------------------------
+
+select throws_ok(
+  $$insert into public.shared_tasks (task_id, shared_with_id, shared_by_id)
+    select '00000000-0000-0000-0000-0000000000a1'::uuid, owner, friend from ids$$,
+  '42501', null, 'a friend cannot share a task that is not theirs');
+select pg_temp.act_as_admin();
+select pg_temp.act_as(owner) from ids;
+select lives_ok(
+  $$insert into public.shared_tasks (task_id, shared_with_id, shared_by_id)
+    select '00000000-0000-0000-0000-0000000000a2'::uuid, pal, owner from ids$$,
+  'the owner shares a task with a friend');
+select throws_ok(
+  $$insert into public.shared_tasks (task_id, shared_with_id, shared_by_id)
+    select '00000000-0000-0000-0000-0000000000a2'::uuid, stranger, owner from ids$$,
+  '42501', null, 'but not with a stranger');
 
 select * from finish();
 rollback;
