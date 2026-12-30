@@ -4,7 +4,7 @@ import '../../app/theme/kairo_colors.dart';
 import '../../features/tasks/domain/entities/task_entity.dart';
 import '../extensions/context_extensions.dart';
 
-/// Priority as symbol + label, never color alone (docs/redesign-plan.md §2.1).
+/// Priority as symbol + label, never color alone (docs/history/redesign-plan-2.0.md §2.1).
 class PriorityBadge extends StatelessWidget {
   const PriorityBadge({
     required this.priority,

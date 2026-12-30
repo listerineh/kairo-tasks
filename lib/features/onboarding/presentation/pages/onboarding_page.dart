@@ -11,7 +11,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/kairo_button.dart';
 import '../widgets/tour_vignettes.dart';
 
-/// The first-run tour (docs/design.md § Login and onboarding).
+/// The first-run tour (docs/engineering/design-system.md § Login and onboarding).
 ///
 /// Four steps, each a small live piece of the app that plays once as it
 /// comes into view: Kairo says hello, a task under "Now" gets done, the

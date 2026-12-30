@@ -14,7 +14,7 @@ enum TasksSegment {
   /// Completed tasks.
   done;
 
-  /// The value used in `/dashboard/tasks?show=`.
+  /// The value used in `/calendar?view=list&show=` (its [name]).
   static TasksSegment fromQuery(String? value) => switch (value) {
     'dated' => dated,
     'someday' => someday,

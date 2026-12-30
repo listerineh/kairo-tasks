@@ -1,6 +1,6 @@
 import 'mascot_mood.dart';
 
-/// Pure rules from docs/redesign-plan.md §2.6, checked in priority order:
+/// Pure rules from docs/history/redesign-plan-2.0.md §2.6, checked in priority order:
 ///
 /// 1. A running focus session wins: the cat watches the timer.
 /// 2. Night (00:00-06:00): sleeping.

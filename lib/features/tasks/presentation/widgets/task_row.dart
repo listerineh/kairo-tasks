@@ -5,6 +5,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/check_circle.dart';
 import '../../../../core/widgets/priority_badge.dart';
+import '../../../photos/presentation/widgets/task_photo_thumb.dart';
 import '../../domain/entities/task_entity.dart';
 import '../../domain/task_sections.dart';
 
@@ -93,6 +94,8 @@ class TaskRow extends StatelessWidget {
                             showLabel: false,
                           ),
                         ],
+                        if (done)
+                          TaskPhotoThumb(taskId: task.id, title: task.title),
                       ],
                     ),
                   ),

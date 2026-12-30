@@ -1054,7 +1054,7 @@ class NotificationService {
         router.go('/social');
       case 'shared_task':
       case 'task_shared':
-        router.go('/tasks');
+        router.go('/calendar?view=list');
       case 'task_due':
       case 'task_reminder':
         router.go('/calendar');

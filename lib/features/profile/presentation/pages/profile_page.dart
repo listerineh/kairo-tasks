@@ -42,7 +42,7 @@ import '../widgets/kairo_lines.dart';
 import '../widgets/notifications_sheet.dart';
 import '../widgets/text_size_sheet.dart';
 
-/// Yo (docs/design.md § Yo): who I am, Kairo, and every setting as an
+/// Yo (docs/engineering/design-system.md § Yo): who I am, Kairo, and every setting as an
 /// iOS Settings-style grouped list.
 class ProfilePage extends StatelessWidget {
   const ProfilePage({super.key, this.cubit, this.preferences, this.userId});
@@ -194,6 +194,17 @@ class ProfileView extends StatelessWidget {
       ),
       _KairoRow(now: now, userId: userId ?? profile.id),
       _section(
+        children: [
+          GroupedRow(
+            leading: const Icon(CupertinoIcons.flag),
+            title: l10n.goalsTitle,
+            subtitle: l10n.goalsRowSubtitle,
+            showChevron: true,
+            onTap: () => context.push('/dashboard/goals'),
+          ),
+        ],
+      ),
+      _section(
         header: l10n.account,
         children: [
           GroupedRow(
@@ -226,6 +237,19 @@ class ProfileView extends StatelessWidget {
                   : null,
             ),
           ),
+          if (prefs != null)
+            ValueListenableBuilder<bool>(
+              valueListenable: prefs.showFocus,
+              builder: (context, value, _) => GroupedRow(
+                leading: const Icon(CupertinoIcons.timer),
+                title: l10n.showFocusSetting,
+                subtitle: l10n.showFocusSubtitle,
+                trailing: _Switch(
+                  value: value,
+                  onChanged: (v) => prefs.setShowFocus(value: v),
+                ),
+              ),
+            ),
         ],
       ),
       _section(

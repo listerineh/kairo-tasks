@@ -93,4 +93,43 @@ void main() {
   test('statusName writes in_progress as snake_case', () {
     expect(TaskModel.statusName(TaskStatus.inProgress), 'in_progress');
   });
+
+  group('goal', () {
+    test('update leaves the goal alone unless the draft names one', () {
+      expect(
+        TaskModel.updateJson(const TaskDraft(title: 'x'))
+            .containsKey('goal_id'),
+        isFalse,
+      );
+      expect(
+        TaskModel.updateJson(
+          const TaskDraft(title: 'x', goal: GoalLink('g')),
+        )['goal_id'],
+        'g',
+      );
+      final out = TaskModel.updateJson(
+        const TaskDraft(title: 'x', goal: GoalLink(null)),
+      );
+      expect(out.containsKey('goal_id'), isTrue);
+      expect(out['goal_id'], isNull);
+    });
+
+    test('insert carries the goal and the row reads it back', () {
+      expect(
+        TaskModel.insertJson(
+          const TaskDraft(title: 'x', goal: GoalLink('g')),
+          'me',
+        )['goal_id'],
+        'g',
+      );
+      final task = TaskModel.fromJson({
+        'id': 't',
+        'owner_id': 'me',
+        'title': 'x',
+        'created_at': '2026-12-29T10:00:00Z',
+        'goal_id': 'g',
+      }, 'me');
+      expect(task.goalId, 'g');
+    });
+  });
 }

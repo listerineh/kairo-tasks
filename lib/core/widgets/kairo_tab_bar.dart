@@ -25,7 +25,7 @@ class KairoTabItem {
   final String label;
 }
 
-/// Floating tab bar (docs/design.md § Navigation): an `ink` capsule above
+/// Floating tab bar (docs/engineering/design-system.md § Navigation): an `ink` capsule above
 /// the content. The selected tab grows into a pill with its label in lime;
 /// the others show their icon only. With [onCreate], a lime ＋ sits in the
 /// middle.

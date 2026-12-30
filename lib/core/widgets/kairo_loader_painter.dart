@@ -62,7 +62,7 @@ double _window(double p, double a, double b) =>
 /// 0 → 1 → 0 over 0..1, eased at both ends.
 double _bump(double x) => math.sin(math.pi * x);
 
-/// The clay of the ball of yarn (the "arcilla" tone of `docs/design.md`).
+/// The clay of the ball of yarn (the "arcilla" tone of `docs/engineering/design-system.md`).
 const yarnColor = Color(0xFFC26A3D);
 
 /// Draws a ball of yarn of [radius] at [center], turned by [turn].

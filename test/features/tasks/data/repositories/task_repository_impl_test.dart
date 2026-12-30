@@ -303,4 +303,25 @@ void main() {
       );
     });
   });
+
+  test(
+    "a goal that is not the owner's is dropped, the task still goes",
+    () async {
+      var calls = 0;
+      when(() => remote.insertTask(any())).thenAnswer((inv) async {
+        final row = inv.positionalArguments.first as Map<String, dynamic>;
+        calls++;
+        if (row['goal_id'] != null) {
+          throw const ServerException(message: 'not yours', code: 'KG001');
+        }
+        return 'ok';
+      });
+      await repository.createTask(
+        const TaskDraft(title: 'x', goal: GoalLink('foreign')),
+      );
+      await pumpEventQueue();
+      expect(calls, 2);
+      expect(store.outbox['me'], isEmpty);
+    },
+  );
 }

@@ -7,7 +7,7 @@ enum FocusPhase { focus, rest }
 ///
 /// Time is stored as an end timestamp while running, so the countdown stays
 /// right when the app is backgrounded or the screen is left and reopened
-/// (docs/redesign-plan.md §3, Focus). Pure: every method takes `now`.
+/// (docs/history/redesign-plan-2.0.md §3, Focus). Pure: every method takes `now`.
 class FocusSession extends Equatable {
   const FocusSession({
     this.phase = FocusPhase.focus,

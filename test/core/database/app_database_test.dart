@@ -5,10 +5,10 @@ import 'package:kairotasks/features/tasks/data/datasources/task_local_store.dart
 import '../../helpers/test_database.dart';
 
 void main() {
-  test('schema v1 creates the three tables', () async {
+  test('schema v3 creates every table', () async {
     final db = testDatabase();
     addTearDown(db.close);
-    expect(db.schemaVersion, 1);
+    expect(db.schemaVersion, 3);
     final names = {
       for (final row
           in await db
@@ -18,7 +18,18 @@ void main() {
               .get())
         row.read<String>('name'),
     };
-    expect(names, containsAll(['cached_tasks', 'outbox_ops', 'cache_entries']));
+    expect(
+      names,
+      containsAll([
+        'cached_tasks',
+        'outbox_ops',
+        'cache_entries',
+        'cached_goals',
+        'goal_outbox_ops',
+        'cached_task_photos',
+        'photo_outbox_ops',
+      ]),
+    );
   });
 
   test('clearUser forgets one account in every table', () async {

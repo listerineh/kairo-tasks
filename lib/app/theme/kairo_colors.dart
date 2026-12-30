@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Kairo 2.0 color tokens, "Calma viva" palette (docs/design.md § Color).
+/// Kairo 2.0 color tokens, "Calma viva" palette (docs/engineering/design-system.md § Color).
 ///
 /// Every text pair passes WCAG AA (4.5:1) on `background`, `surface` and
 /// `surfaceRaised`; `test/app/theme/kairo_colors_test.dart` enforces it.

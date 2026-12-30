@@ -12,7 +12,7 @@ CalendarTone toneFor(String id, [String? color]) {
   return CalendarTone.all[seed % CalendarTone.all.length];
 }
 
-/// [KairoAvatar] with initials on the person's tone (docs/design.md
+/// [KairoAvatar] with initials on the person's tone (docs/engineering/design-system.md
 /// § Calendar and people).
 class PersonAvatar extends StatelessWidget {
   const PersonAvatar({

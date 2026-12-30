@@ -2,7 +2,7 @@ import 'dart:math' as math;
 
 import '../../../domain/mascot/mascot_mood.dart';
 
-/// The cat things Kairo does on his own (docs/design.md § Kairo, the cat).
+/// The cat things Kairo does on his own (docs/engineering/design-system.md § Kairo, the cat).
 enum MascotBehavior {
   /// Stands up on all fours and looks around.
   stand(2.6),

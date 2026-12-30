@@ -6,6 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kairotasks/app/theme/app_theme.dart';
 import 'package:kairotasks/core/services/haptics_service.dart';
 import 'package:kairotasks/core/services/preferences_service.dart';
+import 'package:kairotasks/core/widgets/grouped_section.dart';
 import 'package:kairotasks/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:kairotasks/features/profile/domain/entities/profile.dart';
 import 'package:kairotasks/features/profile/presentation/cubit/profile_cubit.dart';
@@ -88,9 +89,20 @@ void main() {
   testWidgets('reduce motion is stored in preferences', (tester) async {
     await pump(tester, ready);
     expect(prefs.reduceMotion.value, isFalse);
-    await tester.tap(find.byType(CupertinoSwitch).at(1));
+    await tester.tap(_switchIn('Reduce motion'));
     await tester.pump();
     expect(prefs.reduceMotion.value, isTrue);
+  });
+
+  testWidgets('"Show when I\'m focusing" is on by default and stored', (
+    tester,
+  ) async {
+    await pump(tester, ready);
+    expect(prefs.showFocus.value, isTrue);
+    await tester.ensureVisible(_switchIn("Show when I'm focusing"));
+    await tester.tap(_switchIn("Show when I'm focusing"));
+    await tester.pump();
+    expect(prefs.showFocus.value, isFalse);
   });
 
   testWidgets('signing out asks the auth bloc', (tester) async {
@@ -138,3 +150,9 @@ void main() {
     verify(() => auth.add(const AuthSignOutRequested())).called(1);
   });
 }
+
+/// The switch on the settings row titled [title].
+Finder _switchIn(String title) => find.descendant(
+  of: find.ancestor(of: find.text(title), matching: find.byType(GroupedRow)),
+  matching: find.byType(CupertinoSwitch),
+);

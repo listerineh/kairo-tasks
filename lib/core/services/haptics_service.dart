@@ -4,7 +4,7 @@ import 'package:injectable/injectable.dart';
 
 import '../../app/di/injection.dart';
 
-/// Haptics paired with state changes (docs/redesign-plan.md §2.5).
+/// Haptics paired with state changes (docs/history/redesign-plan-2.0.md §2.5).
 ///
 /// Widgets call the intent (`selection`, `completed`, `celebrated`) rather
 /// than a raw impact, so the mapping lives in one place. There is no heavy

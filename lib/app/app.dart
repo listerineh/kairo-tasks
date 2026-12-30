@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
@@ -8,6 +10,10 @@ import 'package:kairotasks/generated/app_localizations.dart';
 import '../core/services/preferences_service.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/dashboard/presentation/widgets/streak_celebration.dart';
+import '../features/goals/domain/goal_progress.dart';
+import '../features/goals/presentation/bloc/goals_bloc.dart';
+import '../features/goals/presentation/widgets/goal_complete.dart';
+import '../features/photos/presentation/cubit/photos_cubit.dart';
 import '../features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'di/injection.dart';
 import 'locale/locale_service.dart';
@@ -23,6 +29,8 @@ class KairoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Set by the deletion listener's listenWhen, which sees both states.
+    String? deletedTaskId;
     return MultiBlocProvider(
       providers: [
         BlocProvider(
@@ -31,6 +39,10 @@ class KairoApp extends StatelessWidget {
         BlocProvider(
           create: (_) => getIt<TasksBloc>()..add(const TasksLoadRequested()),
         ),
+        BlocProvider(
+          create: (_) => getIt<GoalsBloc>()..add(const GoalsLoadRequested()),
+        ),
+        BlocProvider(create: (_) => getIt<PhotosCubit>()..load()),
       ],
       child: MultiBlocListener(
         listeners: [
@@ -40,8 +52,60 @@ class KairoApp extends StatelessWidget {
             listenWhen: (previous, current) =>
                 current.status == AuthStatus.authenticated &&
                 previous.user?.id != current.user?.id,
-            listener: (context, _) =>
-                context.read<TasksBloc>().add(const TasksLoadRequested()),
+            listener: (context, _) {
+              context.read<TasksBloc>().add(const TasksLoadRequested());
+              context.read<GoalsBloc>().add(const GoalsLoadRequested());
+              context.read<PhotosCubit>().load();
+            },
+          ),
+          // A deleted task takes its photo with it, once the undo window
+          // has passed and the task is really gone.
+          BlocListener<TasksBloc, TasksState>(
+            listenWhen: (previous, current) {
+              final gone = previous.pendingDeletion;
+              if (gone == null ||
+                  current.pendingDeletion?.id == gone.id ||
+                  current.tasks.any((t) => t.id == gone.id)) {
+                return false;
+              }
+              deletedTaskId = gone.id;
+              return true;
+            },
+            listener: (context, _) {
+              if (deletedTaskId case final id?) {
+                unawaited(context.read<PhotosCubit>().remove(id));
+              }
+              deletedTaskId = null;
+            },
+          ),
+          // Goals follow the task list: progress and achievements.
+          BlocListener<TasksBloc, TasksState>(
+            listenWhen: (previous, current) =>
+                current.status == TasksStatus.loaded &&
+                (previous.tasks != current.tasks ||
+                    previous.status != current.status),
+            listener: (context, state) =>
+                context.read<GoalsBloc>().add(GoalsTasksChanged(state.tasks)),
+          ),
+          BlocListener<GoalsBloc, GoalsState>(
+            listenWhen: (previous, current) =>
+                current.achieved != null &&
+                previous.achieved != current.achieved,
+            listener: (context, state) {
+              final goal = state.achieved!;
+              final navigator = router.routerDelegate.navigatorKey.currentState;
+              if (navigator != null && navigator.mounted) {
+                final tasks = context.read<TasksBloc>().state.tasks;
+                unawaited(
+                  showGoalComplete(
+                    navigator.context,
+                    goal: goal,
+                    total: progressOf(goal, tasks).total,
+                  ),
+                );
+              }
+              context.read<GoalsBloc>().add(const GoalAchievementSeen());
+            },
           ),
           BlocListener<TasksBloc, TasksState>(
             listenWhen: (previous, current) =>

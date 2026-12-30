@@ -4,9 +4,13 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
+import '../../../../app/di/injection.dart';
 import '../../../../core/extensions/context_extensions.dart';
+import '../../../../core/session/current_user.dart';
 import '../../../../core/widgets/priority_badge.dart';
 import '../../../../core/widgets/swipe_actions.dart';
+import '../../../photos/presentation/widgets/complete_with_photo.dart';
+import '../../../photos/presentation/widgets/task_photo_thumb.dart';
 import '../../domain/entities/task_draft.dart';
 import '../../domain/entities/task_entity.dart';
 import '../bloc/tasks_bloc.dart';
@@ -14,7 +18,7 @@ import 'give_a_day_menu.dart';
 import 'task_row.dart';
 
 /// A [TaskRow] with its gestures: swipe right to complete, swipe left to
-/// delete or edit, long press for the context menu (docs/redesign-plan.md
+/// delete or edit, long press for the context menu (docs/history/redesign-plan-2.0.md
 /// §3, Tasks). Completing shows an undo snackbar; deleting is undone from
 /// the page, which owns the deletion undo window.
 class TaskListItem extends StatelessWidget {
@@ -59,6 +63,20 @@ class TaskListItem extends StatelessWidget {
         ),
       );
   }
+
+  /// Only the owner can add a photo, and only where the app has photos.
+  bool _canPhoto(BuildContext context) =>
+      !_done &&
+      maybePhotosCubit(context) != null &&
+      task.ownerId == getIt<CurrentUser>().id;
+
+  Future<void> _completeWithPhoto(BuildContext context) => takeTaskPhoto(
+    context,
+    task.id,
+    onSaved: () {
+      if (context.mounted) _toggle(context);
+    },
+  );
 
   void _delete(BuildContext context) =>
       context.read<TasksBloc>().add(TaskDeleted(task.id));
@@ -134,6 +152,13 @@ class TaskListItem extends StatelessWidget {
           label: _done ? l10n.taskActionReopen : l10n.taskActionComplete,
           onPressed: () => _toggle(context),
         ),
+        if (_canPhoto(context))
+          _menuAction(
+            context,
+            icon: CupertinoIcons.camera,
+            label: l10n.completeWithPhoto,
+            onPressed: () => unawaited(_completeWithPhoto(context)),
+          ),
         if (_undated)
           _menuAction(
             context,

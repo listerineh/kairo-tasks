@@ -9,7 +9,7 @@ import 'mascot_pose.dart';
 ///
 /// White fur with orange and black patches, a scalloped chest ruff, cheek
 /// and ear tufts, green-yellow eyes and a thick orange tail with a black tip
-/// (docs/design.md § Kairo, the cat). A thin white line along the tail shows
+/// (docs/engineering/design-system.md § Kairo, the cat). A thin white line along the tail shows
 /// the day's [progress]. Drawn in a 160 x 160 box scaled to the canvas; the
 /// shapes match the prototype's `Cat` component.
 class MascotPainter extends CustomPainter {

@@ -22,7 +22,7 @@ enum KairoButtonVariant {
   plain,
 }
 
-/// Capsule button (docs/design.md § Buttons).
+/// Capsule button (docs/engineering/design-system.md § Buttons).
 ///
 /// Height grows with the text scale (minimum 52, above the 44 pt target).
 /// A disabled filled button turns into a quiet `fill` capsule instead of a

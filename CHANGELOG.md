@@ -10,6 +10,102 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.09.00 - Supabase platform (unreleased)
+
+### Fixed in V 02.09.00
+
+- **Private calendars** no longer send task titles or descriptions to friends: the server now returns them only for public calendars or tasks shared with the friend. Before, the app hid them but they were in the response.
+- Older policies call `auth.uid()` once per query, `rls_auto_enable` is no longer callable from the API, a duplicate username index is gone, and two foreign keys got their indexes.
+
+### Added in V 02.09.00
+
+- **"En foco" in Juntos**: a friend in a focus round shows "En foco" and the minutes left. Only accepted friends can see it, and only that you are focusing, never on what. Switch in Yo, "Mostrar cuando estoy en foco", on by default.
+- **Push queue with retries** (`pgmq`): pushes are queued and sent by the new `push` function; failures are retried, stale tokens are cleared, and a push that keeps failing is archived. Pushes arrive within about 15 seconds.
+- **Scheduled jobs** (`pg_cron`): logs older than 90 days are deleted daily, and orphaned photo files are removed weekly by the new `storage-cleanup` function.
+- **Database tests**: 43 pgTAP tests (access rules, error codes, jobs, queue, focus channels) and Deno tests for the new functions, run in a new `database` CI job that applies every migration from zero.
+
+## V 02.08.03 - Account deletion clears the phone (unreleased)
+
+### Fixed in V 02.08.03
+
+- **Deleting the account** now leaves nothing of it on the phone: its photo files go first, then every cached table and outbox of that account (tasks, goals, photos, profile and friends caches). Other accounts on the same phone keep theirs; if the server refuses the deletion, nothing local is cleared. Before, only the tasks and the JSON caches were cleared.
+
+## V 02.08.02 - Continuous integration (unreleased)
+
+### Added in V 02.08.02
+
+- **CI workflow** (`.github/workflows/ci.yml`): every pull request and push to `main` generates code and strings, then runs `flutter analyze` and `flutter test` on macOS with Flutter 3.47.1. Golden diffs are uploaded when a golden fails. Goldens tolerate up to 0.1% differing pixels, so antialiasing noise between the runner and a Mac does not fail them. CI badge in the README; testing docs updated.
+
+## V 02.08.01 - Documentation (unreleased)
+
+### Changed in V 02.08.01
+
+- **README** rewritten: overview, capabilities, architecture diagram, a five-command quick start, status, security and contributing.
+- **Handbook** in `docs/`, indexed by reader in `docs/README.md`:
+  - product (overview, roadmap, store listing)
+  - engineering (architecture, data model, offline sync, design system, development, testing)
+  - operations (Supabase, migrations, release, launch checklist)
+  - security (privacy)
+  - eight Architecture Decision Records
+  - the archived 2.0 redesign plan
+- **New:** `CONTRIBUTING.md` with the definition of done, and `SECURITY.md` with private vulnerability reporting.
+- `AGENTS.md` points to the handbook instead of repeating setup and release steps; the personal device details are gone.
+- `test/docs/links_test.dart` fails on any broken relative link or anchor in the repository's Markdown, and on a handbook page without its header block.
+
+## V 02.08.00 - Complete with a photo (unreleased)
+
+### Added in V 02.08.00
+
+- **Completar con foto:** in a task's detail sheet and its long-press menu. The camera opens, and the task completes with the photo. The usual check stays one tap, with no photo.
+- **Seeing it:**
+  - Completed rows with a photo show a small thumbnail.
+  - The detail sheet shows the photo large; tap it for full screen with pinch zoom.
+  - The owner can change or remove it. Reopening a task keeps its photo.
+- **Shared tasks:** friends a task is shared with see its photo. Only the owner can add, change or remove it.
+- **Privacy:** photos are resized on the phone (1280 px, about 150 KB, plus a thumbnail) and re-encoded without EXIF, so no GPS or device data leaves the phone.
+- **Offline:** a photo is kept on the phone at once (SQLite schema v3 and its own outbox) and uploads once its task is on the server.
+- If camera access was refused, Kairo explains it and links to Settings.
+- Deleting a task deletes its photo. Deleting the account deletes every photo.
+
+### Database in V 02.08.00
+
+- `task_photos` table: one photo per task. RLS lets anyone who can see the task see its photo, and only the owner write it. A trigger raises `KP001` when a photo points at someone else's task.
+- Private `task-photos` bucket: JPEG only, 1 MB per file, read through signed URLs. Reads follow the task's visibility; writes go only to the owner's folder.
+- `delete-account` also removes the user's photo files.
+
+## V 02.07.00 - Hoy is only today (unreleased)
+
+### Changed in V 02.07.00
+
+- **Hoy:** the "Ver todas las tareas" button is gone. A search icon next to the bell opens **Buscar**, which searches every task (title or note, ignoring accents). It works offline.
+- **Planear → Lista:** Todas moved into Planear as a fourth view (Día · Semana · Mes · Lista), with its segments, search, priority filter and swipe actions.
+- "Algún día" on Hoy and Planear's someday button open Lista on Sin fecha.
+- Old links to `/dashboard/tasks` and notifications land on Lista.
+- With nothing pending, Hoy hides the "Pendientes" title.
+
+## V 02.06.00 - Goals (unreleased)
+
+### Added in V 02.06.00
+
+- **Metas:** a goal gathers tasks toward something bigger, with a title, an optional note and date, and one of five tones.
+- **Progress as beads:** one bead per task, filled as each one is done ("3 de 5").
+- **Goal page:**
+  - Pending tasks, with done tasks folded.
+  - "Añadir tarea" and "Añadir existentes".
+  - Edit, archive and delete. Deleting keeps the tasks.
+- **Goals list** with Logradas and Archivadas folded, and an empty state with Kairo.
+- **Hoy** shows up to three active goals, nearest due date first. Yo has a Metas entry.
+- **Task form:** a new "Meta" row. An undated task takes the goal's date, and moving the goal's date moves the tasks that followed it.
+- **"¡Meta lograda!"**: Kairo hops and the beads fill when the last task is done.
+- **Offline:** goals are cached in SQLite (schema v2) with their own outbox.
+
+### Database in V 02.06.00
+
+- Migration `20261229000001_goals.sql`:
+  - New `goals` table with owner-only RLS.
+  - New column `tasks.goal_id`, set to null when its goal is deleted.
+  - The `KG001` trigger stops a task from pointing at someone else's goal.
+
 ## V 02.05.00 - Algún día always in sight (unreleased)
 
 ### Added in V 02.05.00
@@ -68,7 +164,7 @@ Format: **V xx.yy.zz**
 - iOS releases go to **TestFlight**: each `v*` tag builds, signs with Xcode's cloud-managed certificates (App Store Connect API key) and uploads the app. No `.p12` or provisioning profile in the secrets anymore.
 - **Sign in with Apple** on the iOS login screen ("Continuar con Apple"), above Google, black or white with the theme.
 - iOS **push notifications** capability (`aps-environment`) and the remote-notification background mode.
-- `docs/ios-release.md`: one-time setup in the Apple and Firebase consoles, the GitHub secrets and how to check a release.
+- `docs/operations/release.md`: one-time setup in the Apple and Firebase consoles, the GitHub secrets and how to check a release.
 - **Delete account** in Yo: after a confirmation, the `delete-account` Edge Function removes the user, their profile, tasks, shares, friendships, nudges, logs and photo at once, and the app clears its offline copy and signs out. Friends get no "stopped sharing" pushes from it.
 - **Privacy policy** links in Yo (Acerca de) and on the login screen, to listerineh.dev/kairo/privacy.
 - iOS privacy manifest (`PrivacyInfo.xcprivacy`): no tracking; the data the app keeps and why; the UserDefaults reason.
@@ -144,8 +240,8 @@ Kairo 2.0 is a full redesign: "Calma viva, con carácter". It gathers everything
 
 ### Docs in V 02.00.00
 
-- README, `docs/architecture.md`, `docs/design.md` and `AGENTS.md` now describe the app as it is: features, folders, routes, the `nudges` table, Focus, and golden tests.
-- `docs/redesign-plan.md` is marked as shipped and lists what moved to 2.1.
+- README, `docs/engineering/architecture.md`, `docs/engineering/design-system.md` and `AGENTS.md` now describe the app as it is: features, folders, routes, the `nudges` table, Focus, and golden tests.
+- `docs/history/redesign-plan-2.0.md` is marked as shipped and lists what moved to 2.1.
 
 ## V 01.35.00 - Kairo 2.0 v2 (V10): offline tasks (2026-10-22)
 
@@ -310,7 +406,7 @@ Kairo 2.0 is a full redesign: "Calma viva, con carácter". It gathers everything
 
 ### Changed in V 01.26.00
 
-- New direction "Calma viva, con carácter", approved from the interactive prototype. `docs/redesign-plan.md` and `docs/design.md` are rewritten for it.
+- New direction "Calma viva, con carácter", approved from the interactive prototype. `docs/history/redesign-plan-2.0.md` and `docs/engineering/design-system.md` are rewritten for it.
 - New palette: Niebla ground, Tinta text, Pino brand, plus `ink`, `onInk`, `onInkSecondary`, `lime`, `onLime` and `apricot` tokens for the dark accent surface and celebrations. Every text pair still passes WCAG AA (tests cover the new pairs).
 - Manrope (bundled static weights 400-800) replaces SF/Inter and the DM fonts on every platform, with a new type scale: heavy, tight titles and 600-weight text.
 - Removed the `google_fonts` dependency and the Inter files.
@@ -333,7 +429,7 @@ Kairo 2.0 is a full redesign: "Calma viva, con carácter". It gathers everything
 
 ### Added in V 01.25.02
 
-- `docs/supabase-setup.md`: step-by-step setup for a new Supabase project (schema, vault secrets, Edge Functions, auth providers, app config, checks).
+- `docs/operations/supabase.md`: step-by-step setup for a new Supabase project (schema, vault secrets, Edge Functions, auth providers, app config, checks).
 
 ---
 
@@ -503,9 +599,9 @@ Kairo 2.0 is a full redesign: "Calma viva, con carácter". It gathers everything
 
 - DI wiring with injectable: `SupabaseClient` module, task and auth data sources, `TaskRepository`, and `AuthBloc` and `TasksBloc` as factories (the client is injected through the constructor).
 - Test setup: mocktail mocks, a font loader for golden tests (`flutter_test_config.dart`), and the first unit and bloc tests for `TaskModel`, `TaskRepositoryImpl`, `TasksBloc` and `AuthBloc`.
-- Added `docs/redesign-plan.md` and `CLAUDE.md`.
+- Added `docs/history/redesign-plan-2.0.md` and `CLAUDE.md`.
 - Bumped version to `1.18.0+98`.
-- Removed the `--delete-conflicting-outputs` flag (dropped by build_runner) from `AGENTS.md` and `docs/architecture.md`.
+- Removed the `--delete-conflicting-outputs` flag (dropped by build_runner) from `AGENTS.md` and `docs/engineering/architecture.md`.
 
 ---
 
@@ -1816,7 +1912,7 @@ Kairo 2.0 is a full redesign: "Calma viva, con carácter". It gathers everything
 - Domain entities: TaskEntity, UserEntity
 - Repository contracts: TaskRepository, AuthRepository
 - Core utilities: Failure classes, context extensions, app constants
-- Project documentation: AGENTS.md, docs/design.md, docs/architecture.md, README.md
+- Project documentation: AGENTS.md, docs/engineering/design-system.md, docs/engineering/architecture.md, README.md
 - Android SDK configuration for APK generation
 
 ### Technical in V 01.00.01

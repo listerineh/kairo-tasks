@@ -19,7 +19,11 @@ import '../../../../core/widgets/kairo_card.dart';
 import '../../../../core/widgets/kairo_entrance.dart';
 import '../../../../core/widgets/kairo_loader.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
+import '../../../calendar/presentation/plan_request.dart';
+import '../../../goals/presentation/pages/goals_page.dart';
+import '../../../goals/presentation/widgets/goals_row.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
+import '../../../tasks/domain/task_filter.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
 import '../../../tasks/presentation/widgets/give_a_day_menu.dart';
 import '../../../tasks/presentation/widgets/sync_status_pill.dart';
@@ -30,7 +34,7 @@ import '../../domain/today_summary.dart';
 import '../widgets/mascot/kairo_mascot.dart';
 import '../widgets/someday_card.dart';
 
-/// Hoy (docs/redesign-plan.md §2.3): Kairo with a suggestion, three
+/// Hoy (docs/history/redesign-plan-2.0.md §2.3): Kairo with a suggestion, three
 /// metrics, the dark "Ahora" card, today's pending tasks and the ones done.
 /// Replaces the Dashboard and Tasks tabs.
 class TodayPage extends StatefulWidget {
@@ -148,23 +152,22 @@ class _TodayPageState extends State<TodayPage> {
         },
       ),
       _Metrics(summary: summary),
+      if (goalsForToday(context) case final goals when goals.isNotEmpty)
+        GoalsRow(
+          goals: goals,
+          tasks: context.read<TasksBloc>().state.tasks,
+          onOpen: (goal) => context.push(GoalsPage.pathFor(goal.id)),
+          onSeeAll: () => context.push('/dashboard/goals'),
+        ),
       if (summary.next != null) _NowCard(summary: summary, now: now),
       ..._pending(context, summary, now),
       if (summary.someday.isNotEmpty)
         SomedayCard(
           count: summary.someday.length,
           tasks: summary.somedayTop,
-          onSeeAll: () => context.go('/dashboard/tasks?show=someday'),
+          onSeeAll: () => openPlanList(context, TasksSegment.someday),
         ),
       if (summary.done.isNotEmpty) _done(context, summary, now),
-      Align(
-        alignment: Alignment.centerLeft,
-        child: KairoButton(
-          label: context.l10n.viewAllTasks,
-          variant: KairoButtonVariant.plain,
-          onPressed: () => context.go('/dashboard/tasks'),
-        ),
-      ),
     ];
 
     return ListView.separated(
@@ -226,14 +229,13 @@ class _TodayPageState extends State<TodayPage> {
     final l10n = context.l10n;
     final header = _SectionHeader(
       title: l10n.pendingTitle,
-      trailing: summary.pending.isEmpty
-          ? null
-          : l10n.pendingCount(summary.pending.length),
+      trailing: l10n.pendingCount(summary.pending.length),
     );
+    // An empty section shows no title: with nothing pending only the
+    // empty-day card remains, and only when nothing was done either.
     if (summary.pending.isEmpty) {
-      if (summary.done.isNotEmpty) return [header];
+      if (summary.done.isNotEmpty) return const [];
       return [
-        header,
         KairoCard(
           child: EmptyState(
             icon: CupertinoIcons.sun_max,
@@ -318,6 +320,18 @@ class _TodayPageState extends State<TodayPage> {
   }
 }
 
+/// Searches every task (Buscar), now that Todas lives in Planear.
+class _SearchButton extends StatelessWidget {
+  const _SearchButton();
+
+  @override
+  Widget build(BuildContext context) => IconButton(
+    tooltip: context.l10n.searchTasksAction,
+    icon: const Icon(CupertinoIcons.search),
+    onPressed: () => context.push('/dashboard/search'),
+  );
+}
+
 class _Header extends StatelessWidget {
   const _Header({required this.now});
 
@@ -356,6 +370,7 @@ class _Header extends StatelessWidget {
               ],
             ),
           ),
+          const _SearchButton(),
           const NotificationBell(),
         ],
       ),

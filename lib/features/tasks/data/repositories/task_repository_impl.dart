@@ -19,7 +19,7 @@ import '../models/task_model.dart';
 import '../sync/outbox.dart';
 import '../sync/pending_op.dart';
 
-/// Offline-first tasks (docs/redesign-plan.md § V10).
+/// Offline-first tasks (docs/history/redesign-plan-2.0.md § V10).
 ///
 /// - Reads: the stored copy shows at once; a server fetch replaces it and
 ///   is stored again. Waiting changes are always laid on top ([overlay]).
@@ -376,7 +376,7 @@ class TaskRepositoryImpl implements TaskRepository {
       case PendingKind.create:
         final row = _serverColumns(op.changes)..['id'] = op.taskId;
         try {
-          await _remote.insertTask(row);
+          await _withGoal(row, () => _remote.insertTask(row));
         } on ServerException catch (e) {
           // Already inserted by an earlier attempt: send the fields instead.
           if (e.code != '23505') rethrow;
@@ -397,7 +397,12 @@ class TaskRepositoryImpl implements TaskRepository {
           return;
         }
         final changes = _serverColumns(op.changes);
-        if (changes.isNotEmpty) await _remote.updateTask(op.taskId, changes);
+        if (changes.isNotEmpty) {
+          await _withGoal(
+            changes,
+            () => _remote.updateTask(op.taskId, changes),
+          );
+        }
         final shares = op.shares;
         if (shares != null) {
           await _remote.replaceShares(op.taskId, userId, shares);
@@ -406,6 +411,38 @@ class TaskRepositoryImpl implements TaskRepository {
         await _remote.deleteTask(op.taskId);
     }
   }
+
+  /// Sends a row that may name a goal. A goal created offline may not have
+  /// reached the server yet (foreign key error 23503): wait for the goal
+  /// sync and try again, and as a last resort send the task without it, so
+  /// the task is never lost. KG001 (someone else's goal) drops the goal too.
+  Future<void> _withGoal(
+    Map<String, dynamic> row,
+    Future<Object?> Function() send,
+  ) async {
+    if (row['goal_id'] == null) {
+      await send();
+      return;
+    }
+    for (var attempt = 0; ; attempt++) {
+      try {
+        await send();
+        return;
+      } on ServerException catch (e) {
+        final missingGoal = e.code == '23503' || e.code == 'KG001';
+        if (!missingGoal) rethrow;
+        if (e.code == '23503' && attempt < _goalRetries.length) {
+          await Future<void>.delayed(_goalRetries[attempt]);
+          continue;
+        }
+        _log('tasks.sync.goalDropped', '${row['goal_id']}');
+        row['goal_id'] = null;
+      }
+    }
+  }
+
+  /// Waits between tries for a goal still on its way to the server.
+  static const _goalRetries = [Duration(seconds: 2), Duration(seconds: 6)];
 
   static Map<String, dynamic> _serverColumns(Map<String, dynamic> changes) => {
     for (final e in changes.entries)

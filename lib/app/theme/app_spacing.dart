@@ -26,7 +26,7 @@ class AppSpacing {
   static const double buttonHeight = 48;
   static const double iconButtonSize = 44;
 
-  // Kairo 2.0 layout (docs/design.md § Layout): a radius hierarchy instead
+  // Kairo 2.0 layout (docs/engineering/design-system.md § Layout): a radius hierarchy instead
   // of one radius everywhere. Buttons and chips are capsules, avatars circles.
   static const double screenMargin = 18;
 

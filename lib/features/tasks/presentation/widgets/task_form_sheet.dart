@@ -18,6 +18,10 @@ import '../../../../core/widgets/kairo_chip.dart';
 import '../../../../core/widgets/kairo_sheet.dart';
 import '../../../dashboard/domain/mascot/mascot_mood.dart';
 import '../../../dashboard/presentation/widgets/mascot/kairo_mascot.dart';
+import '../../../goals/domain/entities/goal.dart';
+import '../../../goals/domain/goal_dates.dart';
+import '../../../goals/presentation/bloc/goals_bloc.dart';
+import '../../../goals/presentation/widgets/goal_tone.dart';
 import '../../../social/domain/entities/friend.dart';
 import '../../../social/domain/usecases/get_friends.dart';
 import '../../domain/entities/task_draft.dart';
@@ -35,8 +39,10 @@ Future<void> showTaskForm(
   TaskEntity? task,
   String? initialFriendId,
   DateTime? initialStart,
+  String? initialGoalId,
 }) {
   final bloc = context.read<TasksBloc>();
+  final goals = goalsIn(context);
   return showKairoSheet<void>(
     context: context,
     detents: const [KairoSheetDetent.large],
@@ -46,13 +52,31 @@ Future<void> showTaskForm(
         task: task,
         initialFriendId: initialFriendId,
         initialStart: initialStart,
+        initialGoalId: initialGoalId,
+        goals: goals,
         scrollController: controller,
       ),
     ),
   );
 }
 
-/// One form for creating and editing tasks (docs/redesign-plan.md §3).
+/// The goals a task can join (active ones, plus [keep] if it is the task's
+/// own), read from the app's [GoalsBloc]; none where there is no bloc
+/// (tests, previews).
+List<Goal> goalsIn(BuildContext context, {String? keep}) {
+  GoalsBloc? bloc;
+  try {
+    bloc = BlocProvider.of<GoalsBloc>(context);
+  } on Object {
+    return const [];
+  }
+  return [
+    for (final g in bloc.state.goals)
+      if (g.isActive || g.id == keep) g,
+  ];
+}
+
+/// One form for creating and editing tasks (docs/history/redesign-plan-2.0.md §3).
 ///
 /// Title first: Return saves. Date, priority and sharing stay folded behind
 /// small buttons until needed (or shown when the task already uses them).
@@ -63,6 +87,8 @@ class TaskFormSheet extends StatefulWidget {
     this.task,
     this.initialFriendId,
     this.initialStart,
+    this.initialGoalId,
+    this.goals = const [],
     this.scrollController,
     this.loadFriends,
     this.currentUserId,
@@ -75,6 +101,12 @@ class TaskFormSheet extends StatefulWidget {
 
   /// Start of a new task's time slot; ignored when editing.
   final DateTime? initialStart;
+
+  /// The goal a new task starts in (from a goal's page).
+  final String? initialGoalId;
+
+  /// Goals the task can join; the Meta row hides when there are none.
+  final List<Goal> goals;
   final ScrollController? scrollController;
 
   /// Defaults to the registered [GetFriends] use case.
@@ -111,6 +143,11 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
   late bool _showDate;
   late bool _showPriority;
   late bool _showShare;
+  late bool _showGoal;
+  String? _goalId;
+
+  /// Set when the date came from the goal, to say so under the chips.
+  bool _dateFromGoal = false;
 
   List<Friend> _friends = const [];
 
@@ -141,11 +178,14 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
         if (p['id'] case final String id) id,
       if (widget.initialFriendId case final id?) id,
     };
+    _goalId = task?.goalId ?? widget.initialGoalId;
     _initDates(task);
+    if (task == null && _day == null) _inheritGoalDate();
 
     _showDate = _day != null;
     _showPriority = _priority != TaskPriority.medium;
     _showShare = _shared.isNotEmpty;
+    _showGoal = _goalId != null;
     unawaited(_fetchFriends());
   }
 
@@ -213,8 +253,33 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
       startDate: start,
       dueDate: due,
       sharedWithIds: _canShare ? _shared.toList() : null,
+      // Editing sends the goal only when it changed.
+      goal: _goalId == widget.task?.goalId && _editing
+          ? null
+          : GoalLink(_goalId),
     );
   }
+
+  Goal? get _goal {
+    for (final g in widget.goals) {
+      if (g.id == _goalId) return g;
+    }
+    return null;
+  }
+
+  /// An undated task takes its goal's day (docs/specs/.../SPEC-goals.md).
+  void _inheritGoalDate() {
+    final due = inheritedDueFor(_goal?.dueDate, taskDue: _day);
+    if (due == null) return;
+    _day = DateTime(due.year, due.month, due.day);
+    _showDate = true;
+    _dateFromGoal = true;
+  }
+
+  void _setGoal(String? id) => setState(() {
+    _goalId = id;
+    if (_day == null) _inheritGoalDate();
+  });
 
   static ({int hour, int minute}) _hm(TimeOfDay t) =>
       (hour: t.hour, minute: t.minute);
@@ -233,6 +298,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
           startDate: draft.startDate,
           dueDate: draft.dueDate,
           sharedWith: draft.sharedWithIds,
+          goalId: _goalId,
         ),
       );
     } else {
@@ -243,6 +309,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
 
   void _setDay(DateTime? day) => setState(() {
     _day = day;
+    _dateFromGoal = false;
     // A start on another day no longer makes sense once the date moves.
     _keptStart = null;
     if (day == null) {
@@ -278,6 +345,8 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
               if (_showPriority) _gap(_prioritySection(context)),
               if (_showShare && _canShare && _friends.isNotEmpty)
                 _gap(_shareSection(context)),
+              if (_showGoal && widget.goals.isNotEmpty)
+                _gap(_goalSection(context)),
               _gap(_revealButtons(context)),
             ],
           ),
@@ -545,6 +614,56 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
     );
   }
 
+  Widget _goalSection(BuildContext context) {
+    final l10n = context.l10n;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _label(context, l10n.goal),
+        Wrap(
+          spacing: AppSpacing.spacing8,
+          runSpacing: AppSpacing.spacing8,
+          children: [
+            KairoChip(
+              label: l10n.goalNone,
+              selected: _goalId == null,
+              onSelected: () => _setGoal(null),
+            ),
+            for (final goal in widget.goals)
+              KairoChip(
+                label: goal.title,
+                selected: _goalId == goal.id,
+                leading: Container(
+                  width: 8,
+                  height: 8,
+                  decoration: BoxDecoration(
+                    color: _goalId == goal.id
+                        ? KairoChip.foreground(context, selected: true)
+                        : toneOf(goal.tone).dot,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                onSelected: () => _setGoal(goal.id),
+              ),
+          ],
+        ),
+        if (_dateFromGoal)
+          Padding(
+            padding: const EdgeInsets.only(
+              top: AppSpacing.spacing8,
+              left: AppSpacing.spacing4,
+            ),
+            child: Text(
+              l10n.goalDateInherited,
+              style: context.typography.footnote.copyWith(
+                color: context.appColors.labelSecondary,
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
   /// Chips that unfold the optional sections still hidden.
   Widget _revealButtons(BuildContext context) {
     final l10n = context.l10n;
@@ -577,6 +696,12 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
           l10n.shareWith,
           CupertinoIcons.person_2,
           () => setState(() => _showShare = true),
+        ),
+      if (!_showGoal && widget.goals.isNotEmpty)
+        reveal(
+          l10n.goal,
+          CupertinoIcons.flag_circle,
+          () => setState(() => _showGoal = true),
         ),
     ];
     if (buttons.isEmpty) return const SizedBox.shrink();

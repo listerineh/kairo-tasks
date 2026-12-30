@@ -38,6 +38,25 @@ import '../../features/calendar/presentation/cubit/calendar_cubit.dart'
 import '../../features/focus/data/notification_focus_alarm.dart' as _i295;
 import '../../features/focus/domain/focus_session.dart' as _i9;
 import '../../features/focus/presentation/cubit/focus_cubit.dart' as _i10;
+import '../../features/goals/data/datasources/goal_local_store.dart' as _i319;
+import '../../features/goals/data/datasources/goal_remote_datasource.dart'
+    as _i292;
+import '../../features/goals/data/repositories/goal_repository_impl.dart'
+    as _i942;
+import '../../features/goals/domain/repositories/goal_repository.dart' as _i112;
+import '../../features/goals/presentation/bloc/goals_bloc.dart' as _i157;
+import '../../features/photos/data/datasources/photo_files.dart' as _i484;
+import '../../features/photos/data/datasources/photo_local_store.dart' as _i276;
+import '../../features/photos/data/datasources/photo_remote_datasource.dart'
+    as _i601;
+import '../../features/photos/data/repositories/photo_repository_impl.dart'
+    as _i972;
+import '../../features/photos/data/services/native_photo_processor.dart'
+    as _i570;
+import '../../features/photos/domain/repositories/photo_repository.dart'
+    as _i551;
+import '../../features/photos/domain/services/photo_processor.dart' as _i101;
+import '../../features/photos/presentation/cubit/photos_cubit.dart' as _i32;
 import '../../features/profile/data/repositories/profile_repository_impl.dart'
     as _i334;
 import '../../features/profile/domain/repositories/profile_repository.dart'
@@ -45,11 +64,16 @@ import '../../features/profile/domain/repositories/profile_repository.dart'
 import '../../features/profile/presentation/cubit/profile_cubit.dart' as _i36;
 import '../../features/social/data/repositories/friends_repository_impl.dart'
     as _i880;
+import '../../features/social/data/services/realtime_focus_presence.dart'
+    as _i893;
 import '../../features/social/data/social_module.dart' as _i684;
 import '../../features/social/domain/repositories/friends_repository.dart'
     as _i555;
+import '../../features/social/domain/services/focus_presence.dart' as _i14;
 import '../../features/social/domain/usecases/get_friends.dart' as _i893;
 import '../../features/social/presentation/bloc/social_bloc.dart' as _i17;
+import '../../features/social/presentation/cubit/friends_focus_cubit.dart'
+    as _i355;
 import '../../features/tasks/data/datasources/task_local_store.dart' as _i265;
 import '../../features/tasks/data/datasources/task_remote_datasource.dart'
     as _i25;
@@ -67,6 +91,7 @@ import '../../features/tasks/domain/usecases/update_task.dart' as _i739;
 import '../../features/tasks/domain/usecases/watch_sync_status.dart' as _i580;
 import '../../features/tasks/domain/usecases/watch_tasks.dart' as _i517;
 import '../../features/tasks/presentation/bloc/tasks_bloc.dart' as _i447;
+import '../focus_presence_sync.dart' as _i1003;
 import 'register_module.dart' as _i291;
 
 extension GetItInjectableX on _i174.GetIt {
@@ -85,7 +110,10 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i895.Connectivity>(() => registerModule.connectivity);
     gh.lazySingleton<_i50.AppDatabase>(() => databaseModule.appDatabase);
     gh.lazySingleton<_i239.HapticsService>(() => _i239.HapticsService());
+    gh.lazySingleton<_i101.PhotoProcessor>(() => _i570.NativePhotoProcessor());
     gh.lazySingleton<_i9.FocusAlarm>(() => _i295.NotificationFocusAlarm());
+    gh.lazySingleton<_i484.PhotoFiles>(() => _i484.DocumentsPhotoFiles());
+    gh.lazySingleton<_i101.PhotoCapture>(() => _i570.ImagePickerCapture());
     gh.lazySingleton<_i18.TaskReminders>(
       () => _i509.NotificationTaskReminders(),
     );
@@ -98,11 +126,17 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i25.TaskRemoteDataSource>(
       () => _i25.TaskRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
     );
+    gh.lazySingleton<_i601.PhotoRemoteDataSource>(
+      () => _i601.PhotoRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
+    );
     gh.factory<_i797.AuthBloc>(
       () => _i797.AuthBloc(gh<_i454.SupabaseClient>()),
     );
     gh.lazySingleton<_i892.NetworkInfo>(
       () => _i892.NetworkInfoImpl(gh<_i895.Connectivity>()),
+    );
+    gh.lazySingleton<_i292.GoalRemoteDataSource>(
+      () => _i292.GoalRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
     );
     gh.lazySingleton<_i265.TaskLocalStore>(
       () => _i265.DriftTaskLocalStore(gh<_i50.AppDatabase>()),
@@ -116,12 +150,18 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i994.JsonCache>(
       () => _i994.JsonCache(gh<_i50.AppDatabase>()),
     );
+    gh.lazySingleton<_i276.PhotoLocalStore>(
+      () => _i276.DriftPhotoLocalStore(gh<_i50.AppDatabase>()),
+    );
     gh.lazySingleton<_i241.CalendarRepository>(
       () => _i712.CalendarRepositoryImpl(
         gh<_i454.SupabaseClient>(),
         gh<_i369.CurrentUser>(),
         gh<_i994.JsonCache>(),
       ),
+    );
+    gh.lazySingleton<_i319.GoalLocalStore>(
+      () => _i319.DriftGoalLocalStore(gh<_i50.AppDatabase>()),
     );
     gh.factory<_i410.LoadFriendCalendar>(
       () => calendarModule.loadFriendCalendar(gh<_i241.CalendarRepository>()),
@@ -135,6 +175,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i158.WatchCalendarChanges>(),
       ),
     );
+    gh.lazySingleton<_i14.FocusPresence>(
+      () => _i893.RealtimeFocusPresence(
+        gh<_i454.SupabaseClient>(),
+        gh<_i369.CurrentUser>(),
+      ),
+    );
+    gh.factory<_i355.FriendsFocusCubit>(
+      () => _i355.FriendsFocusCubit(gh<_i14.FocusPresence>()),
+    );
     gh.lazySingleton<_i148.TaskRepository>(
       () => _i20.TaskRepositoryImpl(
         gh<_i25.TaskRemoteDataSource>(),
@@ -143,22 +192,44 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i369.CurrentUser>(),
       ),
     );
-    gh.lazySingleton<_i894.ProfileRepository>(
-      () => _i334.ProfileRepositoryImpl(
-        gh<_i454.SupabaseClient>(),
+    gh.lazySingleton<_i112.GoalRepository>(
+      () => _i942.GoalRepositoryImpl(
+        gh<_i292.GoalRemoteDataSource>(),
+        gh<_i319.GoalLocalStore>(),
+        gh<_i892.NetworkInfo>(),
         gh<_i369.CurrentUser>(),
-        gh<_i265.TaskLocalStore>(),
-        gh<_i994.JsonCache>(),
       ),
     );
-    gh.factory<_i36.ProfileCubit>(
-      () => _i36.ProfileCubit(gh<_i894.ProfileRepository>()),
+    gh.lazySingleton<_i551.PhotoRepository>(
+      () => _i972.PhotoRepositoryImpl(
+        gh<_i601.PhotoRemoteDataSource>(),
+        gh<_i276.PhotoLocalStore>(),
+        gh<_i484.PhotoFiles>(),
+        gh<_i892.NetworkInfo>(),
+        gh<_i369.CurrentUser>(),
+      ),
     );
     gh.lazySingleton<_i555.FriendsRepository>(
       () => _i880.FriendsRepositoryImpl(
         gh<_i454.SupabaseClient>(),
         gh<_i369.CurrentUser>(),
         gh<_i994.JsonCache>(),
+      ),
+    );
+    gh.lazySingleton<_i894.ProfileRepository>(
+      () => _i334.ProfileRepositoryImpl(
+        gh<_i454.SupabaseClient>(),
+        gh<_i369.CurrentUser>(),
+        gh<_i50.AppDatabase>(),
+        gh<_i551.PhotoRepository>(),
+        gh<_i994.JsonCache>(),
+      ),
+    );
+    gh.factory<_i32.PhotosCubit>(
+      () => _i32.PhotosCubit(
+        gh<_i551.PhotoRepository>(),
+        gh<_i101.PhotoCapture>(),
+        gh<_i101.PhotoProcessor>(),
       ),
     );
     gh.factory<_i517.WatchTasks>(
@@ -179,6 +250,13 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i580.WatchSyncStatus>(
       () => tasksModule.watchSyncStatus(gh<_i148.TaskRepository>()),
     );
+    gh.lazySingleton<_i1003.FocusPresenceSync>(
+      () => _i1003.FocusPresenceSync(
+        gh<_i10.FocusCubit>(),
+        gh<_i14.FocusPresence>(),
+        gh<_i103.PreferencesService>(),
+      ),
+    );
     gh.factory<_i447.TasksBloc>(
       () => _i447.TasksBloc(
         gh<_i517.WatchTasks>(),
@@ -190,11 +268,17 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i369.CurrentUser>(),
       ),
     );
+    gh.factory<_i157.GoalsBloc>(
+      () => _i157.GoalsBloc(gh<_i112.GoalRepository>()),
+    );
     gh.factory<_i893.GetFriends>(
       () => socialModule.getFriends(gh<_i555.FriendsRepository>()),
     );
     gh.factory<_i17.SocialBloc>(
       () => _i17.SocialBloc(gh<_i555.FriendsRepository>()),
+    );
+    gh.factory<_i36.ProfileCubit>(
+      () => _i36.ProfileCubit(gh<_i894.ProfileRepository>()),
     );
     return this;
   }

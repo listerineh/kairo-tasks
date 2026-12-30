@@ -1,5 +1,6 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:kairotasks/core/session/current_user.dart';
+import 'package:kairotasks/features/social/domain/services/focus_presence.dart';
 import 'package:kairotasks/features/tasks/data/datasources/task_remote_datasource.dart';
 import 'package:kairotasks/features/tasks/domain/services/task_reminders.dart';
 import 'package:kairotasks/features/tasks/domain/usecases/create_task.dart';
@@ -40,3 +41,16 @@ class FakeCurrentUser implements CurrentUser {
 
 class MockTasksBloc extends MockBloc<TasksEvent, TasksState>
     implements TasksBloc {}
+
+/// A [FocusPresence] that shares nothing and sees nobody focusing.
+class NoFocusPresence implements FocusPresence {
+  @override
+  Future<void> share({required DateTime until}) async {}
+
+  @override
+  Future<void> stop() async {}
+
+  @override
+  Stream<Map<String, DateTime>> watch(List<String> friendIds) =>
+      const Stream.empty();
+}

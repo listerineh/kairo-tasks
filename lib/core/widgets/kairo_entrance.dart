@@ -5,7 +5,7 @@ import 'package:flutter/material.dart';
 import '../../app/theme/app_motion.dart';
 
 /// Entrance for cards on a new screen: rises 14 px and fades in, [index]
-/// steps of 60 ms after the first (docs/design.md § Motion). Under reduced
+/// steps of 60 ms after the first (docs/engineering/design-system.md § Motion). Under reduced
 /// motion the child appears without moving.
 class KairoEntrance extends StatefulWidget {
   const KairoEntrance({required this.child, this.index = 0, super.key});

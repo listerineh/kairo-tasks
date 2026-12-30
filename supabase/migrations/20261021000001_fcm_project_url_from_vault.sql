@@ -4,7 +4,7 @@
 -- (gatdyxuqmdbllbmzejwh), so on any other project every push trigger called a
 -- dead URL. The base URL now comes from the vault secret `project_url`
 -- (e.g. https://<ref>.supabase.co), created once per project; see
--- docs/supabase-setup.md. Without it, or without `fcm_internal_key`, pushes
+-- docs/operations/supabase.md. Without it, or without `fcm_internal_key`, pushes
 -- are skipped instead of failing the write that triggered them.
 --
 -- The function also gets an empty search_path with fully qualified names,
