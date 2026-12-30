@@ -10,6 +10,20 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.10.02 - Lost streak and task actions (unreleased)
+
+### Added in V 02.10.02
+
+- **"Ups, se apagó la racha"**: once per lost run of two days or more (the run ended before yesterday, at most a week ago), opening the app shows a full screen on ink with a grey flame letting off smoke, the number rolling down to 0 and Kairo sad. "Empezar una nueva" opens a new task; "Ver mi racha" opens the streak view. Shown once per run on each device; never blames, the days stay in the calendar.
+
+- **Task actions in the detail**: under the title, three round buttons: Completar (or Reabrir), Con foto and, for an undated task, Darle un día. They replace the wide "Completar con foto" button. The detail now scrolls when it outgrows the screen.
+- **Con foto in the swipe**: a short swipe right on a task shows Completar and Con foto; a full swipe still completes without the camera.
+- **Swipe left** shows only Editar and, at the edge, Eliminar. "Darle un día" moved to the detail's buttons and the long-press menu.
+
+### Fixed in V 02.10.02
+
+- **Algún día on Hoy** had no way to complete a task except "Completar con foto" in its detail. Its rows now have the same gestures as the task list: swipe right to complete (with undo), swipe left for edit and delete, long press for the menu.
+
 ## V 02.10.01 - Faster CI (unreleased)
 
 ### Changed in V 02.10.01
