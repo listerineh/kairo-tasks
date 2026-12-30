@@ -35,21 +35,30 @@ jobs:
       ASC_KEY_PATH: ${{ github.workspace }}/asc_key.p8
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Setup Flutter
-        uses: subosito/flutter-action@v2
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
         with:
           channel: 'stable'
           # Pinned to the version the app is built and tested with; the
           # latest stable can make pubspec.lock fail to resolve.
           flutter-version: '3.47.1'
+          # Caches the SDK and the pub cache (keyed on pubspec.lock).
+          cache: true
 
       - name: Install dependencies
         run: flutter pub get
 
       - name: Generate localizations
         run: flutter gen-l10n
+
+      # CocoaPods downloads every pod on a cold build.
+      - name: Restore CocoaPods
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ios/Pods
+          key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock') }}
 
       - name: Decode .env
         env:

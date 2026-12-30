@@ -52,7 +52,7 @@ flutter run -d "iPhone 17 Pro" --dart-define-from-file=.env
 | --- | --- |
 | Static analysis | `flutter analyze` |
 | Tests | `flutter test` |
-| Update goldens | `flutter test --update-goldens test/goldens` |
+| Update goldens (recorded on Linux) | `tool/update_goldens.sh`, see [testing](testing.md#goldens) |
 | Code generation (DI, drift) | `dart run build_runner build --delete-conflicting-outputs` |
 | Strings | `flutter gen-l10n` |
 | Export the device schema | `dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/` |

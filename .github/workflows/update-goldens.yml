@@ -1,0 +1,59 @@
+name: Update goldens
+
+# Goldens are recorded on Linux, like CI compares them. Add the label
+# `update-goldens` to a pull request (or run this workflow by hand on a
+# branch), then bring the PNGs home with tool/update_goldens.sh, review them
+# and commit. A push made from a workflow would not start CI, so this job
+# only uploads the files.
+
+on:
+  pull_request:
+    types: [labeled]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: update-goldens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  record:
+    if: github.event_name == 'workflow_dispatch' || github.event.label.name == 'update-goldens'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          # The branch as it is, not its merge with the base.
+          ref: ${{ github.event.pull_request.head.sha || github.ref }}
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2
+        with:
+          channel: 'stable'
+          # Same version as CI and the release workflows.
+          flutter-version: '3.47.1'
+          cache: true
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Generate code
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Generate localizations
+        run: flutter gen-l10n
+
+      - name: Record goldens
+        run: flutter test --update-goldens test/goldens
+
+      - name: Upload goldens
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: goldens-linux
+          path: test/goldens/*.png
+          if-no-files-found: error
+          retention-days: 7
