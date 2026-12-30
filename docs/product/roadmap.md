@@ -47,12 +47,14 @@ All of these are on `main` or in review, and pass CI. None has been released yet
 
 ## Next modules
 
-Each needs its spec approved first; none has one yet.
+Each needs its spec approved first; `notifications` already has [one](../specs/groups-goals/SPEC-notifications.md). The Kairo social modules (`activity-log` to `social-profile`) go between `notifications` and `groups`: the [capability map](../specs/groups-goals/MAP.md) has the full build order.
 
 ```mermaid
 flowchart LR
   P[supabase-platform ✓] --> S[streak ✓]
   S --> R[kairo-redesign]
+  P --> N[notifications]
+  R -. then .-> N
   P --> G[groups]
   G --> GT[group-tasks]
   GT --> GG[group-goals]
@@ -63,9 +65,10 @@ flowchart LR
 | Order | Module | Outcome | Depends on | Version |
 | --- | --- | --- | --- | --- |
 | 1 | `kairo-redesign` | Kairo the cat gets more personality and life: still a chubby, very fluffy calico, but less of a toy, with richer expressions, poses and animations (idle, reactions, celebrations). Designed on the canvas first | — | 2.11 |
-| 2 | `groups` | Groups of up to 20 people, roles (owner, admin, member), invite by link, group settings, a Grupos section in Juntos | `supabase-platform` ✓ (Presence); adds its invite tokens | 2.12 |
-| 3 | `group-tasks` | Tasks for the whole group or some members, visibility rules per group (the strictest of group and personal privacy wins), group push | `groups` | 2.13 |
-| 4 | `group-goals` | Goals owned by a group, progress across members, each member's part | `goals`, `group-tasks` | 2.14 |
+| 2 | `notifications` | One professional system for in-app and push: a synced inbox, every device in its language, preferences and quiet hours that work, grouped pushes, an in-app banner, taps that open the exact screen | `supabase-platform` ✓ | 2.12 |
+| 3 | `groups` | Groups of up to 20 people, roles (owner, admin, member), invite by link, group settings, a Grupos section in Juntos | `supabase-platform` ✓ (Presence); adds its invite tokens | — |
+| 4 | `group-tasks` | Tasks for the whole group or some members, visibility rules per group (the strictest of group and personal privacy wins), group push | `groups` | — |
+| 5 | `group-goals` | Goals owned by a group, progress across members, each member's part | `goals`, `group-tasks` | — |
 | any | `calendar-sync` | Kairo tasks in a "Kairo" calendar on the phone (Apple Calendar and Google accounts), one-way, opt-in from Yo, ready for two-way later | — | — |
 
 Invite links need the portfolio (`listerineh.dev`) to host `apple-app-site-association` and `assetlinks.json` before `groups` ships.

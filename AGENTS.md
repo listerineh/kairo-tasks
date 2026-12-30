@@ -192,6 +192,7 @@ The latest `CHANGELOG.md` entry is the single source of truth for the current ap
 - Commit messages must contain only the description of the changes.
 - Do not include signatures, footers, `Co-Authored-By`, `Generated with`, or any bot attribution.
 - Use **Conventional Commits** for all commit messages.
+- When a push changes only specs or documentation, do not wait for CI: push, report the pull request and move on. Changes to code, tests, migrations or workflows still need a green `ci-ok`.
 
 ### Conventional Commits
 
