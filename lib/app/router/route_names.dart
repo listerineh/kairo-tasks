@@ -10,6 +10,7 @@ class RouteNames {
   static const search = 'search';
   static const goals = 'goals';
   static const goal = 'goal';
+  static const streak = 'streak';
   static const calendar = 'calendar';
   static const social = 'social';
   static const profile = 'profile';

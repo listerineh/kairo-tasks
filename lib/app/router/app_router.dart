@@ -15,6 +15,7 @@ import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/profile/presentation/pages/kairo_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/social/presentation/pages/social_page.dart';
+import '../../features/streak/presentation/pages/streak_page.dart';
 import '../../features/tasks/domain/entities/task_entity.dart';
 import '../../features/tasks/domain/task_filter.dart';
 import '../../features/tasks/presentation/pages/task_search_page.dart';
@@ -102,6 +103,11 @@ class AppRouter {
                               GoalPage(goalId: state.pathParameters['id']!),
                         ),
                       ],
+                    ),
+                    GoRoute(
+                      path: 'streak',
+                      name: RouteNames.streak,
+                      builder: (context, state) => const StreakPage(),
                     ),
                     GoRoute(
                       path: 'search',

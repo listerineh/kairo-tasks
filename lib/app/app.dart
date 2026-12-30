@@ -9,11 +9,11 @@ import 'package:kairotasks/generated/app_localizations.dart';
 
 import '../core/services/preferences_service.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
-import '../features/dashboard/presentation/widgets/streak_celebration.dart';
 import '../features/goals/domain/goal_progress.dart';
 import '../features/goals/presentation/bloc/goals_bloc.dart';
 import '../features/goals/presentation/widgets/goal_complete.dart';
 import '../features/photos/presentation/cubit/photos_cubit.dart';
+import '../features/streak/presentation/widgets/streak_celebration.dart';
 import '../features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'di/injection.dart';
 import 'locale/locale_service.dart';
@@ -114,9 +114,13 @@ class KairoApp extends StatelessWidget {
             listener: (context, state) {
               final navigator = router.routerDelegate.navigatorKey.currentState;
               if (navigator != null && navigator.mounted) {
-                showStreakCelebration(
-                  navigator.context,
-                  state.streakToCelebrate!,
+                unawaited(
+                  showStreakCelebration(
+                    navigator.context,
+                    state.streakToCelebrate!,
+                    onOpenStreak: () =>
+                        unawaited(router.push('/dashboard/streak')),
+                  ),
                 );
               }
               context.read<TasksBloc>().add(
