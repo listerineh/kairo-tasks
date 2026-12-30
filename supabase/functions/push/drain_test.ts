@@ -1,98 +1,156 @@
 import { assertEquals } from "jsr:@std/assert@1";
-import { classify, drain, type DrainDeps, type PushMessage, type SendResult } from "./drain.ts";
+import {
+  buildMessage,
+  classify,
+  type Device,
+  drain,
+  type DrainDeps,
+  type PushItem,
+  type PushNotification,
+  type SendResult,
+} from "./drain.ts";
 
-const msg = (id: number, user: string, reads = 1): PushMessage => ({
-  msg_id: id,
-  read_ct: reads,
-  message: { user_id: user, title: "t", body: "b" },
-});
+const nudge: PushNotification = {
+  id: "n1",
+  type: "nudge",
+  category: "social",
+  actor_id: "ana",
+  actor: "Ana",
+  task_id: "t1",
+  data: { task_title: "Comprar café" },
+  group_key: "nudge:t1",
+  hide_content: false,
+  unread: 3,
+};
+const device = (token: string, locale = "es"): Device => ({ id: `id-${token}`, token, locale });
+const item = (
+  id: number,
+  devices: Device[],
+  notification: PushNotification | null = nudge,
+  reads = 1,
+): PushItem => ({ msg_id: id, read_ct: reads, notification, devices });
 
-function fake(
-  messages: PushMessage[],
-  results: Record<string, SendResult | "throw">,
-  tokens: Record<string, string | null>,
-) {
-  const calls = { removed: [] as number[], archived: [] as number[], cleared: [] as string[] };
+function fake(items: PushItem[], results: Record<string, SendResult | "throw"> = {}) {
+  const calls = {
+    sent: [] as string[],
+    removed: [] as number[],
+    archived: [] as number[],
+    cleared: [] as string[],
+    retries: [] as [number, string[]][],
+  };
   const deps: DrainDeps = {
-    read: async () => messages,
-    tokenFor: async (u) => tokens[u] ?? null,
-    send: async (token) => {
-      const r = results[token];
-      if (r === "throw") throw new Error("network");
-      return r;
+    read: () => Promise.resolve(items),
+    send: (message) => {
+      const token = message.token as string;
+      calls.sent.push(token);
+      const r = results[token] ?? "sent";
+      return r === "throw" ? Promise.reject(new Error("network")) : Promise.resolve(r);
     },
-    clearToken: async (u, token) => {
-      calls.cleared.push(`${u}:${token}`);
-    },
-    remove: async (ids) => {
-      calls.removed.push(...ids);
-    },
-    archive: async (ids) => {
-      calls.archived.push(...ids);
-    },
-    log: async () => {},
+    clearToken: (token) => Promise.resolve(void calls.cleared.push(token)),
+    retryFor: (id, ids) => Promise.resolve(void calls.retries.push([id, ids])),
+    remove: (ids) => Promise.resolve(void calls.removed.push(...ids)),
+    archive: (ids) => Promise.resolve(void calls.archived.push(...ids)),
+    log: () => Promise.resolve(),
   };
   return { deps, calls };
 }
 
-Deno.test("a sent push is removed from the queue", async () => {
-  const { deps, calls } = fake([msg(1, "u")], { tok: "sent" }, { u: "tok" });
+Deno.test("a push reaches every device and leaves the queue", async () => {
+  const { deps, calls } = fake([item(1, [device("phone"), device("tablet")])]);
   const s = await drain(deps);
-  assertEquals(s.sent, 1);
+  assertEquals(calls.sent, ["phone", "tablet"]);
+  assertEquals(s.sent, 2);
   assertEquals(calls.removed, [1]);
 });
 
-Deno.test("a stale token is cleared and the push dropped", async () => {
-  const { deps, calls } = fake([msg(1, "u")], { tok: "stale_token" }, { u: "tok" });
-  await drain(deps);
-  assertEquals(calls.cleared, ["u:tok"]);
-  assertEquals(calls.removed, [1]);
-});
-
-Deno.test("a failed or thrown send stays queued for a retry", async () => {
+Deno.test("a rejected token is cleared, the other device still gets it", async () => {
   const { deps, calls } = fake(
-    [msg(1, "u"), msg(2, "v")],
-    { a: "failed", b: "throw" },
-    { u: "a", v: "b" },
+    [item(1, [device("old"), device("phone")])],
+    { old: "stale_token" },
+  );
+  await drain(deps);
+  assertEquals(calls.cleared, ["old"]);
+  assertEquals(calls.removed, [1]);
+});
+
+Deno.test("a retry is only for the devices that missed it", async () => {
+  const { deps, calls } = fake(
+    [item(1, [device("phone"), device("tablet")])],
+    { tablet: "failed" },
   );
   const s = await drain(deps);
-  assertEquals(s.retried, 2);
+  assertEquals(s.retried, 1);
+  assertEquals(calls.retries, [[1, ["id-tablet"]]]);
   assertEquals(calls.removed, []);
+});
+
+Deno.test("when every device fails the message just stays queued", async () => {
+  const { deps, calls } = fake([item(1, [device("phone")])], { phone: "throw" });
+  await drain(deps);
+  assertEquals(calls.retries, []);
+  assertEquals(calls.removed, []);
+});
+
+Deno.test("read, turned off or without devices: dropped, not sent", async () => {
+  const { deps, calls } = fake([item(1, [device("phone")], null), item(2, [])]);
+  const s = await drain(deps);
+  assertEquals(s.dropped, 2);
+  assertEquals(calls.sent, []);
+  assertEquals(calls.removed, [1, 2]);
 });
 
 Deno.test("a message read more than 5 times is archived without sending", async () => {
-  const { deps, calls } = fake([msg(1, "u", 6)], { tok: "sent" }, { u: "tok" });
-  const s = await drain(deps);
-  assertEquals(s.archived, 1);
+  const { deps, calls } = fake([item(1, [device("phone")], nudge, 6)]);
+  await drain(deps);
   assertEquals(calls.archived, [1]);
-  assertEquals(calls.removed, []);
+  assertEquals(calls.sent, []);
 });
 
-Deno.test("no token: nothing to send, dropped", async () => {
-  const { deps, calls } = fake([msg(1, "u")], {}, {});
-  const s = await drain(deps);
-  assertEquals(s.dropped, 1);
-  assertEquals(calls.removed, [1]);
+// deno-lint-ignore no-explicit-any
+const message = (n: PushNotification, locale = "es") => buildMessage(n, device("x", locale)) as any;
+
+Deno.test("each device gets its language", () => {
+  assertEquals(message(nudge).notification, {
+    title: "Ana te dio un empujoncito",
+    body: "Comprar café",
+  });
+  assertEquals(message(nudge, "en").notification.title, "Ana nudged you");
 });
 
-Deno.test("a token that cannot be read keeps the push queued, the rest go on", async () => {
-  const { deps, calls } = fake([msg(1, "u"), msg(2, "v")], { b: "sent" }, { v: "b" });
-  const tokenFor = deps.tokenFor;
-  deps.tokenFor = async (u) => {
-    if (u === "u") throw new Error("rpc missing");
-    return await tokenFor(u);
-  };
-  const s = await drain(deps);
-  assertEquals(s.retried, 1);
-  assertEquals(s.sent, 1);
-  assertEquals(calls.removed, [2]);
+Deno.test("hidden content says nothing about who or what", () => {
+  const m = JSON.stringify(message({ ...nudge, hide_content: true }));
+  assertEquals(m.includes("Ana"), false);
+  assertEquals(m.includes("café"), false);
+});
+
+Deno.test("the data carries ids, never text", () => {
+  assertEquals(message(nudge).data, {
+    type: "nudge",
+    notification_id: "n1",
+    task_id: "t1",
+    actor_id: "ana",
+  });
+});
+
+Deno.test("repeats replace each other, one channel per category", () => {
+  const m = message(nudge);
+  assertEquals(m.android.notification.tag, "nudge:t1");
+  assertEquals(m.apns.headers["apns-collapse-id"], "nudge:t1");
+  assertEquals(m.android.notification.channel_id, "kairo_social");
+  assertEquals(m.apns.payload.aps.badge, 3);
+  const uuid = crypto.randomUUID();
+  const long = message({ ...nudge, group_key: `task_completed:${uuid}` });
+  assertEquals(long.apns.headers["apns-collapse-id"], `task_completed:${uuid}`);
 });
 
 Deno.test("classify maps FCM responses", () => {
   assertEquals(classify(200, "{}"), "sent");
   assertEquals(classify(404, '{"error":{"status":"NOT_FOUND"}}'), "stale_token");
   assertEquals(classify(400, '{"details":[{"errorCode":"UNREGISTERED"}]}'), "stale_token");
-  assertEquals(classify(400, "The registration token is not a valid FCM registration token"), "stale_token");
+  assertEquals(
+    classify(400, "The registration token is not a valid FCM registration token"),
+    "stale_token",
+  );
   assertEquals(classify(503, "unavailable"), "failed");
   assertEquals(classify(429, "quota"), "failed");
 });

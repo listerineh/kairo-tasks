@@ -218,7 +218,7 @@ jobs:
           deno-version: v2.1.x
 
       - name: Edge Function tests
-        run: deno test supabase/functions/push/drain_test.ts supabase/functions/storage-cleanup/cleanup_test.ts
+        run: deno test --allow-read=supabase/migrations supabase/functions/push/drain_test.ts supabase/functions/push/templates_test.ts supabase/functions/storage-cleanup/cleanup_test.ts
 
   ci-ok:
     # The one required check: red if any job failed or was cancelled;

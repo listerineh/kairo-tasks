@@ -1,9 +1,10 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { GoogleAuth } from "npm:google-auth-library@9";
-import { classify, drain, type PushMessage } from "./drain.ts";
+import { classify, drain, type PushItem } from "./drain.ts";
 
-// Drains the `push` queue: sends each message through FCM, removes the sent
-// ones, clears stale tokens, and leaves failures for a later retry. Called by
+// Drains the `push` queue: sends each notification to every device of the
+// person in its language, removes the sent ones, clears stale tokens, and
+// leaves failures for a later retry. Called by
 // the kairo-push-drain cron job with the internal key.
 
 const json = (status: number, body: Record<string, unknown>) =>
@@ -34,16 +35,11 @@ Deno.serve(async (req) => {
 
   const summary = await drain({
     read: async () => {
-      const { data, error } = await admin.rpc("push_read", { p_qty: 50, p_vt: 60 });
+      const { data, error } = await admin.rpc("push_batch", { p_qty: 50, p_vt: 60 });
       if (error) throw error;
-      return (data ?? []) as PushMessage[];
+      return (data ?? []) as PushItem[];
     },
-    tokenFor: async (userId) => {
-      const { data, error } = await admin.rpc("push_token", { p_user: userId });
-      if (error) throw error;
-      return (data as string | null) ?? null;
-    },
-    send: async (token, m) => {
+    send: async (message) => {
       const res = await fetch(
         `https://fcm.googleapis.com/v1/projects/${serviceAccount.project_id}/messages:send`,
         {
@@ -52,28 +48,16 @@ Deno.serve(async (req) => {
             Authorization: `Bearer ${accessToken}`,
             "Content-Type": "application/json",
           },
-          body: JSON.stringify({
-            message: {
-              token,
-              notification: { title: m.title, body: m.body },
-              data: Object.fromEntries(
-                Object.entries(m.data ?? {}).map(([k, v]) => [k, String(v)]),
-              ),
-              android: {
-                priority: "high",
-                notification: {
-                  channel_id: "high_importance_channel",
-                  sound: "default",
-                },
-              },
-            },
-          }),
+          body: JSON.stringify({ message }),
         },
       );
       return classify(res.status, await res.text());
     },
-    clearToken: async (userId, token) => {
-      await admin.rpc("push_clear_token", { p_user: userId, p_token: token });
+    clearToken: async (token) => {
+      await admin.rpc("push_clear_token", { p_token: token });
+    },
+    retryFor: async (id, deviceIds) => {
+      await admin.rpc("push_retry", { p_id: id, p_device_ids: deviceIds });
     },
     remove: async (ids) => {
       await admin.rpc("push_delete", { p_ids: ids });
