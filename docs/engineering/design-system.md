@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Tokens, typography, motion, components and the character Kairo |
 | **Audience** | Anyone building UI |
-| **Last reviewed** | 2026-12-30, V 02.10.02 |
+| **Last reviewed** | 2026-12-30, V 02.11.00 |
 
 > Kairo 2.0 direction: **"Calma viva, con carácter"**. Mature and elegant, but alive.
 > This page describes the code as it is. The record of how the 2.0 direction was chosen is [the 2.0 redesign plan](../history/redesign-plan-2.0.md).
@@ -244,7 +244,7 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
   - **Cerrar sesión:** in red.
 - **Accessibility preferences:** `PreferencesService` stores them on the device and `KairoApp` applies them over the system ones. In-app reduce motion adds to the OS setting (it never turns it off). A chosen text size, from 85% to 200%, replaces the system scale. Haptics reuse `HapticsService.enabled`.
 - **Data:** `ProfileCubit` talks to `ProfileRepository` (profile, edits with photo upload, color, visibility). Color and visibility apply at once and roll back if the server fails. Saving the edit sheet checks the name and, only when it changed, the username (3–30 characters: `a-z 0-9 . _ -`), and reports a taken username inline.
-- **Kairo (`/profile/kairo`):** a large Kairo in today's mood; tapping him changes his line and long-pressing starts Focus. Below are buttons for his six cat things (stand up, stretch, groom, yawn, look, tail) and a "Qué hace y cuándo" list.
+- **Kairo (`/profile/kairo`):** a large Kairo in today's mood; tapping him changes his line and long-pressing starts Focus. Below are buttons for twelve of his cat things (from standing up to showing his belly) and a "Qué hace y cuándo" list.
 
 ### Login and onboarding
 - **Login:**
@@ -261,23 +261,47 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
 
 ## Kairo, the cat
 
+Redesigned in V 02.11.00 ("Bolita", [spec](../specs/groups-goals/SPEC-kairo-redesign.md)): rounder and heavier, a small face low on a very fluffy body, short legs.
+
+- **Look:** a chubby, very fluffy calico drawn in code. White fur with orange and black patches, green-yellow eyes, pink nose, a thick orange tail with a black tip. The outline is made of tufts of uneven length. At 80 pt and below there are fewer tufts and thicker features. Colors live in `MascotPalette`.
+- **Progress:** a thin white line runs along the tail with the day's progress.
+
+### Moods
+
+Each one has its own silhouette. `MascotMoodResolver` (domain, pure) decides which.
+
+| Mood | When | Pose |
+| --- | --- | --- |
+| `idle` | Tasks to do | Sitting, relaxed |
+| `focused` | A focus round runs | Paws tucked in, eyes half closed, almost still |
+| `happy` | Today is done | Sitting tall, eyes closed in arcs, tail up |
+| `worried` | From 20:00 with the streak at risk: there is still time | Low, ears to the sides, tail around his paws, looking at you |
+| `sad` | The streak was lost, or sign-in failed | Lying down, chin on his paws, wet eyes, no anger |
+| `sleeping` | Night or a rest day | Curled up, tail over his nose |
+
+### Life and reactions
+
+- **On his own:** belly and chest breathe, he blinks (sometimes twice), and every 2.5 to 5.5 s he does a cat thing: look, one ear, tail, slow blink, knead, groom, yawn, stand, stretch, scratch, loaf, chase his tail, show his belly. Each mood has its own list, the big ones are rare, and none of the last four repeats.
+- **Tap:** his eyes follow the finger, an ear twitches and he answers with a small cat thing; three taps in a row make him purr. Asked for something on his page while lying down, he gets up, does it and lies down again.
+- **Petting:** a sideways drag. He leans in, closes his eyes and purrs with a soft haptic (off with the haptics switch). Only where he answers taps, and never on a vertical drag, so lists and pages keep scrolling.
+- **A task completed:** a crouch, a hop and a heavy landing. The last task of the day, a streak milestone and a finished goal get a somersault (`bigHops`).
+- **Back after three hours:** a slow blink.
+- **Changing mood:** he gathers himself low, then lies down or gets up.
+- **Accessibility:** a semantics label per mood. Reduced motion shows one still pose per mood: no breathing, behaviors, hops or petting.
+
 ### Implementation
 
 `lib/features/dashboard/presentation/widgets/mascot/`:
-- `MascotPose`: lerpable pose. Mood fields plus `stand`, `lean`, `paw`, `yawn`, `flick` and `headY` for the cat things.
-- `MascotController`: one spring per field, plus blinks, breathing and the tail sway.
-- `MascotBehaviorScheduler`: pure; takes time in seconds and an injected `Random`.
-- `MascotPainter`: paints the calico for a pose and the day's progress.
-- `KairoMascot`: the widget, with `progress`, `hopTrigger`, `onLongPress` and a `cue` for the gallery.
 
-The mood itself comes from `MascotMoodResolver` (domain, pure). The debug `/gallery` route can trigger each behavior.
+- `MascotPose`: a flat list of numbers indexed by `MascotPart`, body and tail outlines included, so any posture blends into any other. `edit` changes it through a `MascotDraft`.
+- `MascotController`: one spring per number (heavy body, quick face, loose squash), the jump, petting, blinks, breathing and `lag`, how far fur and belly trail a move.
+- `MascotBehavior`: pure timelines that start and end on the pose they were called from. `MascotBehaviorScheduler` picks them; it takes time in seconds and an injected `Random`.
+- `MascotTransition`: the step between sitting and lying.
+- `MascotPainter` and `painter/`: palette, brush, fur, body, head and tail.
+- `KairoMascot`: the widget (gestures, haptics, semantics). `KairoPeek`: his head over the line of a form.
+- `MascotScenePainter` and the `highFive`, `purring` and `wow` postures: drawn for the social modules, not used by any screen yet.
 
-- **Look:** a fluffy calico. Fur `#FBF8F3` with a `#D9CFC2` outline, orange `#E0893F` and black `#24272B` patches (black left ear and eye patch, orange right ear and cheek, patches on the flanks), white scalloped chest ruff, cheek tufts, ear tufts, green-yellow eyes `#A9C95B` with slit pupils and a highlight, pink nose `#E58F86` and inner ears `#E9AFA3`, thick orange tail with a black tip.
-- **Progress:** a thin white line runs along the tail with the day's progress.
-- **Idle life:** breathing, blinking every 3-7 s, eyes following the finger. Every 5-11 s when idle or happy: stand up, stretch, groom a paw, yawn, look aside, or flick the tail.
-- **Reactions:** completing a task makes him hop (squash and stretch). A tap twitches his ears, triggers a small behavior and rotates the suggestion. Long-press opens Focus.
-- **Moods:** idle; happy (^^ eyes, blush, sparkles in lime and apricot); focus (half-lidded, looking down at the timer, still tail); sleep (lower and curled, closed eyes, "z" on tap); worried (ears down, looking down, low tail). Mood comes from `MascotMoodResolver`.
-- **Accessibility:** a semantics label such as "Kairo, el gato calicó, feliz". Reduced motion shows a still pose per mood and no behaviors.
+The debug `/gallery` route shows every mood and triggers each behavior.
 
 ---
 

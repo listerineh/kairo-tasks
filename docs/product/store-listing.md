@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Copy and answers for App Store Connect and the Play Console |
 | **Audience** | The owner, marketing |
-| **Last reviewed** | 2026-12-30, V 02.10.02 |
+| **Last reviewed** | 2026-12-30, V 02.11.00 |
 
 Everything to paste into App Store Connect and the Play Console for Kairo 2.1. Spanish (Latin America) is the primary language; English is the second localization. Character limits are noted next to each field; every text below fits.
 

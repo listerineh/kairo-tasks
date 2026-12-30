@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What Kairo is, who it serves, and what it does today |
 | **Audience** | Anyone new to the product: engineers, reviewers, partners |
-| **Last reviewed** | 2026-12-30, V 02.10.02 |
+| **Last reviewed** | 2026-12-30, V 02.11.00 |
 
 ## What Kairo is
 

@@ -1,6 +1,6 @@
 # Spec: `kairo-redesign`
 
-> Module of [MAP.md](MAP.md). Status: approved 2026-12-30, design in progress. Ships as `V 02.11.00`.
+> Module of [MAP.md](MAP.md). Status: approved 2026-12-30, direction B chosen and built; the app icon is still to be approved. Ships as `V 02.11.00`.
 
 ## Objective
 
@@ -182,7 +182,7 @@ Each step is a commit that leaves the app working.
 
 ## Decisions taken with the owner (2026-12-30)
 
-1. **Three directions** on the canvas: "Peludo", "Bolita" and "De casa".
+1. **Direction B, "Bolita"**, chosen on the canvas over "Peludo" and "De casa": rounder and heavier, a small face low on a very fluffy body, short legs.
 2. **No reference cat** so far; a photo or habits of a real one can still shape him.
 3. **`worried` and `sad` are two moods:** "you can still save it" and "it is lost".
 4. **Petting** makes him purr with a soft haptic, off with the haptics switch.
