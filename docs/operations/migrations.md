@@ -51,11 +51,9 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-| Migration | Needs |
-| --- | --- |
-| `20261230000001_streak_days.sql` | The owner's OK. Additive (a new table), so the app works before and after it; until it is applied, streak days stay on the phone and sync later |
+Nothing.
 
-Then, with the owner's OK: remove the old `fcm` function once the push queue has run in production for a week (after 2027-01-06).
+Next, with the owner's OK: remove the old `fcm` function once the push queue has run in production for a week (after 2027-01-06).
 
 The last ones applied to production:
 
@@ -67,3 +65,4 @@ The last ones applied to production:
 | `20261229000004_scheduled_jobs.sql` | 2026-12-30 |
 | `20261229000005_push_queue.sql` | 2026-12-30, with `push` and `storage-cleanup` v1 deployed first |
 | `20261229000006_focus_presence.sql` | 2026-12-30 |
+| `20261230000001_streak_days.sql` | 2026-12-30 |

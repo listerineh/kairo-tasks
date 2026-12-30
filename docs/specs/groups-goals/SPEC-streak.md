@@ -1,6 +1,6 @@
 # Spec: `streak`
 
-> Module of [MAP.md](MAP.md). Status: approved 2026-12-30 with the owner's answers (see Decisions); built 2026-12-30 in V 02.10.00 with canvas direction A ("Llama"). The `streak_days` migration waits for the owner's OK to reach production.
+> Module of [MAP.md](MAP.md). Status: approved 2026-12-30 with the owner's answers (see Decisions); built 2026-12-30 in V 02.10.00 with canvas direction A ("Llama"). The `streak_days` migration was applied to production on 2026-12-30.
 
 ## Objective
 

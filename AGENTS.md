@@ -149,6 +149,19 @@ These live in the handbook; this file does not repeat them.
 | Shared task edited | In-app banner | While user is active |
 | Sync complete | In-app banner | While user is active |
 
+## Finishing a module
+
+A module of the [capability map](docs/specs/groups-goals/MAP.md) is done only after all of these, in order:
+
+1. **CI is green** on its pull request (`ci-ok`); read the result, never assume it.
+2. **Restart the iOS simulator**, build and run the app on it, and walk through what the module changed.
+3. **Docs are checked and updated**: every page the module touches (data model, offline sync, architecture, operations, privacy, roadmap, MAP, changelog), with its **Last reviewed** line bumped; `test/docs/links_test.dart` passes.
+4. **Data security is reviewed** against the new structure: RLS and grants on every new or changed table, function and bucket; what each role and each viewer can read (no hidden field sent to the client); pgTAP tests for those rules; Supabase security advisors after applying to production.
+
+## Replies
+
+Agents answer the owner concisely: short messages, the result first, only what is new or needs a decision, no preambles or recaps.
+
 ## Changelog
 
 See [CHANGELOG.md](CHANGELOG.md) for version history. Format: `V xx.yy.zz`

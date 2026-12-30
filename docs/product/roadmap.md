@@ -43,7 +43,7 @@ All of these are on `main` or in review, and pass CI. None has been released yet
 | 2.8.2 | CI: analyze and test on every pull request | — |
 | 2.8.3 | Account deletion clears everything on the phone | — |
 | 2.9 | Supabase platform: hardening, scheduled jobs, push queue with retries, "En foco" in Juntos, database tests in CI | [SPEC-supabase-platform](../specs/groups-goals/SPEC-supabase-platform.md) |
-| 2.10 | The streak as a moment: stored streak days, its own view, a full-screen celebration, milestones, a 20:00 reminder. Its migration waits for approval to reach production | [SPEC-streak](../specs/groups-goals/SPEC-streak.md) |
+| 2.10 | The streak as a moment: stored streak days, its own view, a full-screen celebration, milestones, a 20:00 reminder. | [SPEC-streak](../specs/groups-goals/SPEC-streak.md) |
 
 ## Next modules
 
