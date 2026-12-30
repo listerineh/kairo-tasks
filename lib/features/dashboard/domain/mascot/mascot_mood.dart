@@ -11,7 +11,11 @@ enum MascotMood {
   /// Everything due today is done.
   happy,
 
-  /// Late in the day with nothing done while a streak or tasks are waiting.
+  /// Late in the day with nothing done while a streak or tasks are waiting:
+  /// there is still time.
+  worried,
+
+  /// The streak was lost, or something failed.
   sad,
 
   /// Night (00:00-06:00) or a rest day with nothing planned.

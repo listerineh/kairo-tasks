@@ -15,18 +15,23 @@ import 'mascot_painter.dart';
 /// (docs/engineering/design-system.md § Kairo, the cat):
 ///
 /// - Idle life: breathing, blinks, a swaying tail, and every few seconds a
-///   cat thing (stand, stretch, groom, yawn, look, flick). All of it stops
-///   under reduced motion.
-/// - Tap: ear twitch + a small cat thing + selection haptic; one tap in five
-///   says "miau"; tapping while asleep lets a "z" drift up.
+///   cat thing ([MascotBehavior]). All of it stops under reduced motion.
+/// - His eyes follow a finger on him. Tap: ear twitch + a small cat thing +
+///   selection haptic; one tap in five says "miau"; three taps in a row make
+///   him purr; tapping while asleep lets a "z" drift up.
+/// - Petting (a sideways drag): he leans in and purrs with a soft haptic.
+///   Only where he answers taps, so he never takes a swipe from a page.
 /// - Long press: [onLongPress] (the app opens Focus).
-/// - [hopTrigger] increases (a task was completed): hop with ^^ eyes.
+/// - [hopTrigger] increases (a task was completed): a hop, or a somersault
+///   with [bigHops] or when it was the last task of the day.
 /// - [progress] lights the tail from its base.
-/// - Mood changes morph through springs; under reduced motion they snap.
+/// - Back in the app after hours away, he greets you with a slow blink.
+/// - He lies down and gets up between moods; under reduced motion he snaps.
 class KairoMascot extends StatefulWidget {
   const KairoMascot({
     required this.mood,
     this.hopTrigger = 0,
+    this.bigHops = false,
     this.progress = 0,
     this.onTap,
     this.onLongPress,
@@ -41,6 +46,9 @@ class KairoMascot extends StatefulWidget {
 
   /// Any increase makes the cat hop once; pass e.g. today's completed count.
   final int hopTrigger;
+
+  /// Every hop is a somersault (milestones, a finished goal).
+  final bool bigHops;
 
   /// 0..1 of the day done.
   final double progress;
@@ -74,6 +82,33 @@ class _KairoMascotState extends State<KairoMascot>
   _Bubble? _bubble;
   int _bubbleId = 0;
   Timer? _bubbleTimer;
+  Timer? _purrTimer;
+  Timer? _tapsTimer;
+  int _taps = 0;
+  DateTime? _leftAt;
+  late final AppLifecycleListener _lifecycle;
+
+  static const _awayFor = Duration(hours: 3);
+  static const _purrEvery = Duration(milliseconds: 130);
+
+  bool get _interactive => widget.onTap != null || widget.onLongPress != null;
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle = AppLifecycleListener(
+      onHide: () => _leftAt = DateTime.now(),
+      onShow: _welcomeBack,
+    );
+  }
+
+  void _welcomeBack() {
+    final leftAt = _leftAt;
+    _leftAt = null;
+    if (leftAt == null || widget.mood == MascotMood.sleeping) return;
+    if (DateTime.now().difference(leftAt) < _awayFor) return;
+    _controller.perform(MascotBehavior.slowBlink);
+  }
 
   @override
   void didChangeDependencies() {
@@ -85,7 +120,11 @@ class _KairoMascotState extends State<KairoMascot>
   void didUpdateWidget(KairoMascot oldWidget) {
     super.didUpdateWidget(oldWidget);
     _controller.setMood(widget.mood);
-    if (widget.hopTrigger > oldWidget.hopTrigger) _controller.hop();
+    if (widget.hopTrigger > oldWidget.hopTrigger) {
+      final dayDone =
+          widget.mood == MascotMood.happy && oldWidget.mood != MascotMood.happy;
+      _controller.hop(big: widget.bigHops || dayDone);
+    }
     final cue = widget.cue;
     if (cue != null && widget.cueTrigger > oldWidget.cueTrigger) {
       _controller.perform(cue);
@@ -94,7 +133,10 @@ class _KairoMascotState extends State<KairoMascot>
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _bubbleTimer?.cancel();
+    _tapsTimer?.cancel();
+    _purrTimer?.cancel();
     _controller.dispose();
     super.dispose();
   }
@@ -102,7 +144,13 @@ class _KairoMascotState extends State<KairoMascot>
   void _onTap() {
     final haptics = registeredHaptics;
     if (haptics != null) unawaited(haptics.selection());
-    _controller.poke();
+    _tapsTimer?.cancel();
+    _tapsTimer = Timer(const Duration(milliseconds: 700), () => _taps = 0);
+    if (++_taps >= 3) {
+      _controller.purr();
+    } else {
+      _controller.poke();
+    }
     widget.onTap?.call();
 
     final bubble = widget.mood == MascotMood.sleeping
@@ -119,12 +167,40 @@ class _KairoMascotState extends State<KairoMascot>
     });
   }
 
+  /// Turns his eyes to a finger at [local].
+  void _follow(Offset local) {
+    final size = widget.size;
+    _controller.look(
+      (local.dx / size - 0.45) * 2.4,
+      (local.dy / size - 0.5) * 2.4,
+    );
+  }
+
+  void _startPetting(DragStartDetails details) {
+    _follow(details.localPosition);
+    if (context.motion.reduced) return;
+    _controller.pet(touching: true);
+    _purrTimer?.cancel();
+    _purrTimer = Timer.periodic(_purrEvery, (_) {
+      final haptics = registeredHaptics;
+      if (haptics != null) unawaited(haptics.purr());
+    });
+  }
+
+  void _stopPetting() {
+    _purrTimer?.cancel();
+    _controller
+      ..pet(touching: false)
+      ..look(0, 0);
+  }
+
   String _label(BuildContext context) {
     final l10n = context.l10n;
     return switch (widget.mood) {
       MascotMood.idle => l10n.mascotIdle,
       MascotMood.focused => l10n.mascotFocused,
       MascotMood.happy => l10n.mascotHappy,
+      MascotMood.worried => l10n.mascotWorried,
       MascotMood.sad => l10n.mascotSad,
       MascotMood.sleeping => l10n.mascotSleeping,
     };
@@ -141,19 +217,32 @@ class _KairoMascotState extends State<KairoMascot>
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: _onTap,
+        onTapDown: (details) => _follow(details.localPosition),
+        onTapUp: (_) => _controller.look(0, 0),
+        onTapCancel: () => _controller.look(0, 0),
         onLongPress: widget.onLongPress,
+        onHorizontalDragStart: _interactive ? _startPetting : null,
+        onHorizontalDragUpdate: _interactive
+            ? (details) => _follow(details.localPosition)
+            : null,
+        onHorizontalDragEnd: _interactive ? (_) => _stopPetting() : null,
+        onHorizontalDragCancel: _interactive ? _stopPetting : null,
         child: SizedBox.square(
           dimension: widget.size,
           child: Stack(
             clipBehavior: Clip.none,
             children: [
               Positioned.fill(
-                child: ListenableBuilder(
-                  listenable: _controller,
-                  builder: (context, _) => CustomPaint(
-                    painter: MascotPainter(
-                      pose: _controller.pose,
-                      progress: widget.progress,
+                // He repaints every frame; what is around him does not.
+                child: RepaintBoundary(
+                  child: ListenableBuilder(
+                    listenable: _controller,
+                    builder: (context, _) => CustomPaint(
+                      painter: MascotPainter(
+                        pose: _controller.pose,
+                        lag: _controller.lag,
+                        progress: widget.progress,
+                      ),
                     ),
                   ),
                 ),

@@ -6,7 +6,7 @@ import 'mascot_mood.dart';
 /// 2. Night (00:00-06:00): sleeping.
 /// 3. Something done today and nothing left: happy.
 /// 4. From 20:00, nothing done today while tasks or a live streak wait:
-///    sad (streak at risk).
+///    worried (streak at risk).
 /// 5. Nothing planned and nothing done today: rest day, sleeping.
 /// 6. Otherwise: idle.
 class MascotMoodResolver {
@@ -23,7 +23,7 @@ class MascotMoodResolver {
     if (doneSomething && s.pendingToday == 0) return MascotMood.happy;
 
     if (!doneSomething && s.now.hour >= streakRiskHour) {
-      if (s.pendingToday > 0 || _streakAlive(s)) return MascotMood.sad;
+      if (s.pendingToday > 0 || _streakAlive(s)) return MascotMood.worried;
     }
 
     if (!doneSomething && s.pendingToday == 0) return MascotMood.sleeping;

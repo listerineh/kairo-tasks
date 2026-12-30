@@ -14,6 +14,7 @@ String kairoLine(BuildContext context, MascotMood mood, {DateTime? now}) {
     MascotMood.idle => l10n.kairoLineIdle,
     MascotMood.focused => l10n.kairoLineFocused,
     MascotMood.happy => l10n.kairoLineHappy,
+    MascotMood.worried => l10n.kairoLineWorried,
     MascotMood.sad => l10n.kairoLineSad,
     MascotMood.sleeping =>
       isNight ? l10n.kairoLineSleeping : l10n.kairoLineResting,

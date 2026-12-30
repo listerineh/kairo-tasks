@@ -23,6 +23,9 @@ class HapticsService {
   /// Streak celebration.
   Future<void> celebrated() => _play(HapticFeedback.mediumImpact);
 
+  /// One beat of Kairo's purr; repeated while he is petted.
+  Future<void> purr() => _play(HapticFeedback.selectionClick);
+
   Future<void> _play(Future<void> Function() feedback) async {
     if (enabled.value) await feedback();
   }
