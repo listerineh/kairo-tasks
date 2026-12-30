@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:cached_network_image/cached_network_image.dart';
-import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
@@ -18,14 +17,10 @@ import '../../../photos/presentation/widgets/photo_viewer.dart';
 import '../../../photos/presentation/widgets/task_photo_image.dart';
 import '../../../photos/presentation/widgets/task_photo_thumb.dart';
 import '../../domain/entities/task_entity.dart';
-import '../bloc/tasks_bloc.dart';
+import 'task_quick_actions.dart';
 
 class TaskDetailSheet extends StatelessWidget {
-  const TaskDetailSheet({
-    required this.task,
-    this.onEdit,
-    super.key,
-  });
+  const TaskDetailSheet({required this.task, this.onEdit, super.key});
 
   final TaskEntity task;
   final VoidCallback? onEdit;
@@ -50,78 +45,77 @@ class TaskDetailSheet extends StatelessWidget {
           topRight: Radius.circular(AppSpacing.radiusLarge),
         ),
       ),
+      // Scrolls when the title, photo and reminders outgrow the screen.
       child: SafeArea(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Center(
-              child: Container(
-                width: 40,
-                height: 4,
-                decoration: BoxDecoration(
-                  color: colors.border,
-                  borderRadius: BorderRadius.circular(2),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Container(
+                  width: 40,
+                  height: 4,
+                  decoration: BoxDecoration(
+                    color: colors.border,
+                    borderRadius: BorderRadius.circular(2),
+                  ),
                 ),
               ),
-            ),
-            const SizedBox(height: AppSpacing.spacing16),
-            Text(
-              task.title,
-              style: context.textTheme.headlineSmall,
-            ),
-            if (task.description != null && task.description!.isNotEmpty) ...[
-              const SizedBox(height: AppSpacing.spacing12),
-              Text(
-                task.description!,
-                style: context.textTheme.bodyMedium?.copyWith(
-                  color: colors.textSecondary,
+              const SizedBox(height: AppSpacing.spacing16),
+              Text(task.title, style: context.textTheme.headlineSmall),
+              if (task.description != null && task.description!.isNotEmpty) ...[
+                const SizedBox(height: AppSpacing.spacing12),
+                Text(
+                  task.description!,
+                  style: context.textTheme.bodyMedium?.copyWith(
+                    color: colors.textSecondary,
+                  ),
                 ),
-              ),
-            ],
-            const SizedBox(height: AppSpacing.spacing16),
-            Wrap(
-              spacing: AppSpacing.spacing8,
-              runSpacing: AppSpacing.spacing8,
-              children: [
-                _StatusChip(task: task, colors: colors),
-                _PriorityChip(task: task, colors: colors),
               ],
-            ),
-            if (task.startDate != null || task.dueDate != null) ...[
               const SizedBox(height: AppSpacing.spacing16),
-              _DateSection(task: task, colors: colors),
-            ],
-            if (task.isShared) ...[
-              const SizedBox(height: AppSpacing.spacing16),
-              _SharedSection(task: task, colors: colors),
-            ],
-            if (maybePhotosCubit(context) != null) _PhotoSection(task: task),
-            const SizedBox(height: AppSpacing.spacing24),
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
-                onPressed: onEdit,
-                child: Text(context.l10n.editTask),
+              Wrap(
+                spacing: AppSpacing.spacing8,
+                runSpacing: AppSpacing.spacing8,
+                children: [
+                  _StatusChip(task: task, colors: colors),
+                  _PriorityChip(task: task, colors: colors),
+                ],
               ),
-            ),
-            const SizedBox(height: AppSpacing.spacing24),
-            _SoftReminderSection(task: task),
-          ],
+              const SizedBox(height: AppSpacing.spacing20),
+              TaskQuickActions(task: task),
+              if (task.startDate != null || task.dueDate != null) ...[
+                const SizedBox(height: AppSpacing.spacing16),
+                _DateSection(task: task, colors: colors),
+              ],
+              if (task.isShared) ...[
+                const SizedBox(height: AppSpacing.spacing16),
+                _SharedSection(task: task, colors: colors),
+              ],
+              if (maybePhotosCubit(context) != null) _PhotoSection(task: task),
+              const SizedBox(height: AppSpacing.spacing24),
+              SizedBox(
+                width: double.infinity,
+                child: ElevatedButton(
+                  onPressed: onEdit,
+                  child: Text(context.l10n.editTask),
+                ),
+              ),
+              const SizedBox(height: AppSpacing.spacing24),
+              _SoftReminderSection(task: task),
+            ],
+          ),
         ),
       ),
     );
   }
 }
 
-/// The task's photo, large, with change and remove for its owner; for an
-/// unfinished task of mine, "Completar con foto" instead.
+/// The task's photo, large, with change and remove for its owner.
 class _PhotoSection extends StatelessWidget {
   const _PhotoSection({required this.task});
 
   final TaskEntity task;
-
-  bool get _done => task.status == TaskStatus.completed;
 
   @override
   Widget build(BuildContext context) {
@@ -134,34 +128,8 @@ class _PhotoSection extends StatelessWidget {
       builder: (context, state) {
         final photo = state.photoFor(task.id);
         final busy = state.busyTaskId == task.id;
-        if (photo == null) {
-          if (_done || !isOwner) return const SizedBox.shrink();
-          return Padding(
-            padding: const EdgeInsets.only(top: AppSpacing.spacing16),
-            child: KairoButton(
-              label: busy ? l10n.photoSaving : l10n.completeWithPhoto,
-              icon: CupertinoIcons.camera,
-              variant: KairoButtonVariant.tinted,
-              loading: busy,
-              expand: true,
-              onPressed: busy
-                  ? null
-                  : () => unawaited(
-                      takeTaskPhoto(
-                        context,
-                        task.id,
-                        onSaved: () {
-                          if (!context.mounted) return;
-                          context.read<TasksBloc>().add(
-                            TaskStatusToggled(task.id),
-                          );
-                          Navigator.of(context).maybePop();
-                        },
-                      ),
-                    ),
-            ),
-          );
-        }
+        // Taking one lives in the quick actions above.
+        if (photo == null) return const SizedBox.shrink();
         return Padding(
           padding: const EdgeInsets.only(top: AppSpacing.spacing16),
           child: Column(
@@ -203,9 +171,8 @@ class _PhotoSection extends StatelessWidget {
                       destructive: true,
                       onPressed: busy
                           ? null
-                          : () => unawaited(
-                              confirmRemovePhoto(context, task.id),
-                            ),
+                          : () =>
+                                unawaited(confirmRemovePhoto(context, task.id)),
                     ),
                   ],
                 ),
@@ -410,10 +377,7 @@ class _DateRow extends StatelessWidget {
               color: colors.textMuted,
             ),
           ),
-          Text(
-            value,
-            style: context.textTheme.bodyMedium,
-          ),
+          Text(value, style: context.textTheme.bodyMedium),
         ],
       ),
     );
@@ -441,18 +405,16 @@ class _SharedSection extends StatelessWidget {
           ),
         ),
         const SizedBox(height: AppSpacing.spacing8),
-        ...task.sharedWith
-            .map((friend) => _SharedRow(friend: friend, colors: colors)),
+        ...task.sharedWith.map(
+          (friend) => _SharedRow(friend: friend, colors: colors),
+        ),
       ],
     );
   }
 }
 
 class _SharedRow extends StatelessWidget {
-  const _SharedRow({
-    required this.friend,
-    required this.colors,
-  });
+  const _SharedRow({required this.friend, required this.colors});
 
   final Map<String, dynamic> friend;
   final AppColorScheme colors;
@@ -470,8 +432,9 @@ class _SharedRow extends StatelessWidget {
           CircleAvatar(
             radius: 20,
             backgroundColor: colors.accentSoft,
-            backgroundImage:
-                avatarUrl != null ? CachedNetworkImageProvider(avatarUrl) : null,
+            backgroundImage: avatarUrl != null
+                ? CachedNetworkImageProvider(avatarUrl)
+                : null,
             child: avatarUrl == null
                 ? Text(
                     (displayName.isNotEmpty ? displayName[0] : '?')
@@ -491,7 +454,9 @@ class _SharedRow extends StatelessWidget {
                 Text(
                   displayName.isNotEmpty
                       ? displayName
-                      : (username.isNotEmpty ? '@$username' : context.l10n.shared),
+                      : (username.isNotEmpty
+                            ? '@$username'
+                            : context.l10n.shared),
                   style: context.textTheme.bodyLarge?.copyWith(
                     fontWeight: FontWeight.w600,
                   ),

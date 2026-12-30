@@ -261,12 +261,14 @@ class _GalleryPageState extends State<GalleryPage> {
         for (final t in tasks)
           if (!_deleted.contains(t.id))
             SwipeActions(
-              leading: SwipeAction(
-                icon: CupertinoIcons.checkmark,
-                label: 'Complete',
-                color: colors.tint,
-                onTriggered: () => _toggleDemo(t.id),
-              ),
+              leading: [
+                SwipeAction(
+                  icon: CupertinoIcons.checkmark,
+                  label: 'Complete',
+                  color: colors.tint,
+                  onTriggered: () => _toggleDemo(t.id),
+                ),
+              ],
               trailing: [
                 SwipeAction(
                   icon: CupertinoIcons.trash,

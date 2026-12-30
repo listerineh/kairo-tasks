@@ -27,6 +27,7 @@ class TaskListItem extends StatelessWidget {
     required this.now,
     required this.onOpen,
     required this.onEdit,
+    this.child,
     super.key,
   });
 
@@ -37,11 +38,14 @@ class TaskListItem extends StatelessWidget {
   /// Opens the edit sheet (also used for "Share with...").
   final VoidCallback onEdit;
 
+  /// Replaces the default [TaskRow] (the "Algún día" card on Hoy draws its
+  /// own row). Must be opaque: the swipe actions are painted behind it.
+  final Widget? child;
+
   bool get _done => task.status == TaskStatus.completed;
 
   /// Unfinished and without a date: offer "Darle un día".
-  bool get _undated =>
-      !_done && task.dueDate == null && task.startDate == null;
+  bool get _undated => !_done && task.dueDate == null && task.startDate == null;
 
   void _toggle(BuildContext context) {
     final bloc = context.read<TasksBloc>()..add(TaskStatusToggled(task.id));
@@ -134,12 +138,14 @@ class TaskListItem extends StatelessWidget {
     final colors = context.appColors;
     final l10n = context.l10n;
 
-    final row = TaskRow(
-      task: task,
-      now: now,
-      onToggle: () => _toggle(context),
-      onTap: onOpen,
-    );
+    final row =
+        child ??
+        TaskRow(
+          task: task,
+          now: now,
+          onToggle: () => _toggle(context),
+          onTap: onOpen,
+        );
 
     return CupertinoContextMenu.builder(
       enableHapticFeedback: true,
@@ -208,14 +214,25 @@ class TaskListItem extends StatelessWidget {
           );
         }
         return SwipeActions(
-          leading: SwipeAction(
-            icon: _done
-                ? CupertinoIcons.arrow_uturn_left
-                : CupertinoIcons.checkmark,
-            label: _done ? l10n.taskActionReopen : l10n.taskActionComplete,
-            color: colors.tint,
-            onTriggered: () => _toggle(context),
-          ),
+          leading: [
+            SwipeAction(
+              icon: _done
+                  ? CupertinoIcons.arrow_uturn_left
+                  : CupertinoIcons.checkmark,
+              label: _done ? l10n.taskActionReopen : l10n.taskActionComplete,
+              color: colors.tint,
+              onTriggered: () => _toggle(context),
+            ),
+            // A full swipe still completes without the camera.
+            if (_canPhoto(context))
+              SwipeAction(
+                icon: CupertinoIcons.camera,
+                label: l10n.taskActionPhoto,
+                color: colors.labelSecondary,
+                foreground: colors.surface,
+                onTriggered: () => unawaited(_completeWithPhoto(context)),
+              ),
+          ],
           trailing: [
             SwipeAction(
               icon: CupertinoIcons.trash,
@@ -231,14 +248,6 @@ class TaskListItem extends StatelessWidget {
               foreground: colors.surface,
               onTriggered: onEdit,
             ),
-            if (_undated)
-              SwipeAction(
-                icon: CupertinoIcons.calendar_badge_plus,
-                label: l10n.giveADay,
-                color: colors.tint,
-                foreground: colors.onTint,
-                onTriggered: () => unawaited(showGiveADay(context, task)),
-              ),
           ],
           child: row,
         );

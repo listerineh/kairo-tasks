@@ -28,7 +28,7 @@ For the user, success means:
    - Picking an option sets `dueDate` with no time and keeps everything else.
    - It goes through the existing `TaskEdited` path, so it works offline (outbox).
    - Feedback: the row slides out, a light haptic plays, and a snackbar offers "Deshacer" (the existing undo).
-3. **Swipe on an undated row** (on Hoy and in Todas) gives the same "Darle un día" action next to the existing ones.
+3. **Swipe on an undated row** (on Hoy and in Todas) gives the same "Darle un día" action next to the existing ones. Changed in `V 02.10.02`: swipe left shows only Editar and Eliminar; "Darle un día" lives in the task detail's buttons and the long-press menu.
 4. **Kairo's suggestion** when nothing is pending today but undated tasks exist: "Hoy está libre. ¿Le das un día a '<título>'?" Tapping it opens "Darle un día" for that task. `MascotMoodResolver` stays as is; only the suggestion text changes.
 5. **Todas view** (`/dashboard/tasks`, already linked from Hoy as "Ver todas las tareas"):
    - Segmented control on top: **Todas · Con fecha · Sin fecha · Hechas**, with the sliding `KairoSegmentedControl`.
