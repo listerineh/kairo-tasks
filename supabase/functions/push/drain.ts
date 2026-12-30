@@ -19,7 +19,8 @@ export interface DrainDeps {
   read(): Promise<PushMessage[]>;
   tokenFor(userId: string): Promise<string | null>;
   send(token: string, msg: PushMessage["message"]): Promise<SendResult>;
-  clearToken(userId: string): Promise<void>;
+  /** Forgets `token`, unless the person has registered a newer one. */
+  clearToken(userId: string, token: string): Promise<void>;
   remove(ids: number[]): Promise<void>;
   archive(ids: number[]): Promise<void>;
   log(level: "info" | "error", data: Record<string, unknown>): Promise<void>;
@@ -47,7 +48,14 @@ export async function drain(deps: DrainDeps): Promise<DrainSummary> {
       continue;
     }
     let result: SendResult;
-    const token = await deps.tokenFor(m.message.user_id);
+    let token: string | null;
+    try {
+      token = await deps.tokenFor(m.message.user_id);
+    } catch {
+      // The token could not be read: keep the push for a retry.
+      summary.retried++;
+      continue;
+    }
     if (!token) {
       // Nobody to send to (signed out, notifications off): nothing to retry.
       done.push(m.msg_id);
@@ -63,7 +71,7 @@ export async function drain(deps: DrainDeps): Promise<DrainSummary> {
       done.push(m.msg_id);
       summary.sent++;
     } else if (result === "stale_token") {
-      await deps.clearToken(m.message.user_id);
+      await deps.clearToken(m.message.user_id, token);
       done.push(m.msg_id);
       summary.dropped++;
     } else {

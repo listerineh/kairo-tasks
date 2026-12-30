@@ -10,6 +10,16 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.10.03 - Private profile data (unreleased)
+
+### Security in V 02.10.03
+
+- **`profiles` holds only public data.** The push token moves to a private table that only the `push` function reads, and the email is no longer copied from the account. Installed apps keep working: they write the token where they always did and a trigger moves it.
+
+### Fixed in V 02.10.03
+
+- A push whose token cannot be read stays queued for a retry, and clearing a rejected token never removes a newer one.
+
 ## V 02.10.02 - Lost streak and task actions (unreleased)
 
 ### Added in V 02.10.02

@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How a schema change is written, tested, approved, applied and rolled back |
 | **Audience** | Engineers changing the database, the owner applying changes |
-| **Last reviewed** | 2026-12-30, V 02.10.02 |
+| **Last reviewed** | 2026-12-30, V 02.10.03 |
 
 The production project is the live database for every user. Changes to it go through this process, with no exceptions.
 
@@ -51,7 +51,9 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-Nothing.
+| Migration | Before it |
+| --- | --- |
+| `20261230000002_profile_private_data.sql` | Deploy `push` from the same change first. Until the migration is applied that version keeps pushes queued, so apply it within a minute or two |
 
 Next, with the owner's OK: remove the old `fcm` function once the push queue has run in production for a week (after 2027-01-06).
 

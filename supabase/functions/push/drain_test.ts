@@ -21,8 +21,8 @@ function fake(
       if (r === "throw") throw new Error("network");
       return r;
     },
-    clearToken: async (u) => {
-      calls.cleared.push(u);
+    clearToken: async (u, token) => {
+      calls.cleared.push(`${u}:${token}`);
     },
     remove: async (ids) => {
       calls.removed.push(...ids);
@@ -45,7 +45,7 @@ Deno.test("a sent push is removed from the queue", async () => {
 Deno.test("a stale token is cleared and the push dropped", async () => {
   const { deps, calls } = fake([msg(1, "u")], { tok: "stale_token" }, { u: "tok" });
   await drain(deps);
-  assertEquals(calls.cleared, ["u"]);
+  assertEquals(calls.cleared, ["u:tok"]);
   assertEquals(calls.removed, [1]);
 });
 
@@ -73,6 +73,19 @@ Deno.test("no token: nothing to send, dropped", async () => {
   const s = await drain(deps);
   assertEquals(s.dropped, 1);
   assertEquals(calls.removed, [1]);
+});
+
+Deno.test("a token that cannot be read keeps the push queued, the rest go on", async () => {
+  const { deps, calls } = fake([msg(1, "u"), msg(2, "v")], { b: "sent" }, { v: "b" });
+  const tokenFor = deps.tokenFor;
+  deps.tokenFor = async (u) => {
+    if (u === "u") throw new Error("rpc missing");
+    return await tokenFor(u);
+  };
+  const s = await drain(deps);
+  assertEquals(s.retried, 1);
+  assertEquals(s.sent, 1);
+  assertEquals(calls.removed, [2]);
 });
 
 Deno.test("classify maps FCM responses", () => {
