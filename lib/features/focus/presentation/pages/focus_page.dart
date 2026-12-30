@@ -179,7 +179,12 @@ class _TaskPicker extends StatelessWidget {
     return BlocBuilder<TasksBloc, TasksState>(
       builder: (context, tasks) {
         final now = DateTime.now();
-        final today = TodaySummary.from(tasks.tasks, now: now, userId: me);
+        final today = TodaySummary.from(
+          tasks.tasks,
+          now: now,
+          userId: me,
+          streakDays: tasks.streakDays,
+        );
         final rest = [
           for (final t in tasks.tasks)
             if (t.status != TaskStatus.completed &&

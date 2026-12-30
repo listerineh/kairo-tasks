@@ -59,6 +59,7 @@ class _KairoPageState extends State<KairoPage> {
                 state.tasks,
                 now: widget.now ?? DateTime.now(),
                 userId: _userId,
+                streakDays: state.streakDays,
               );
               final mood = summary.mood();
               return ListView(

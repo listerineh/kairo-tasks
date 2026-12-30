@@ -578,6 +578,7 @@ class _KairoRow extends StatelessWidget {
           state.tasks,
           now: now ?? DateTime.now(),
           userId: userId,
+          streakDays: state.streakDays,
         );
         final mood = summary.mood();
         return Semantics(

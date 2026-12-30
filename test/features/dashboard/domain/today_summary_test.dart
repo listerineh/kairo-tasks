@@ -108,6 +108,26 @@ void main() {
     });
   });
 
+  test('stored days keep the streak after their tasks are deleted', () {
+    final s = TodaySummary.from(
+      const [],
+      now: now,
+      userId: 'me',
+      streakDays: {DateTime(2026, 10, 19), DateTime(2026, 10, 20)},
+    );
+    expect(s.streak, 2);
+    // A stored day in the future (another time zone) does not count.
+    expect(
+      TodaySummary.from(
+        const [],
+        now: now,
+        userId: 'me',
+        streakDays: {DateTime(2026, 10, 22)},
+      ).streak,
+      0,
+    );
+  });
+
   test('mood follows the resolver', () {
     final s = summary([task('a', due: at(9), done: true, completedAt: at(9))]);
     expect(s.mood(), MascotMood.happy);
@@ -137,15 +157,20 @@ void main() {
         undated('theirs', owner: 'friend', priority: TaskPriority.urgent),
         task('dated', due: at(12)),
       ]);
-      expect([for (final t in s.someday) t.id], ['urgent', 'old', 'new', 'low']);
+      expect(
+        [for (final t in s.someday) t.id],
+        ['urgent', 'old', 'new', 'low'],
+      );
       expect([for (final t in s.somedayTop) t.id], ['urgent', 'old', 'new']);
     });
 
     test('a free day with undated tasks suggests giving one a day', () {
       expect(summary([undated('a')]).tips, [KairoTipKind.giveADay]);
       expect(
-        summary([task('d', due: at(9), done: true, completedAt: at(9)),
-            undated('a')]).tips,
+        summary([
+          task('d', due: at(9), done: true, completedAt: at(9)),
+          undated('a'),
+        ]).tips,
         [KairoTipKind.giveADay],
       );
     });

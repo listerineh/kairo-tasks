@@ -62,4 +62,68 @@ void main() {
   test('future completion dates are ignored', () {
     expect(Streak.forTasks([done(day(25))], 'me', today), 0);
   });
+
+  group('stored days', () {
+    DateTime d(int y, int m, int dd) => DateTime(y, m, dd);
+
+    test('best is the longest run, across a month change', () {
+      expect(Streak.best(const []), 0);
+      expect(Streak.best([d(2026, 10, 3)]), 1);
+      expect(
+        Streak.best([
+          d(2026, 9, 29),
+          d(2026, 9, 30),
+          d(2026, 10, 1),
+          d(2026, 10, 2),
+          d(2026, 10, 10),
+          d(2026, 10, 11),
+        ]),
+        4,
+      );
+    });
+
+    test('a run over the daylight-saving change still counts', () {
+      // Europe and the US move their clocks on these weekends.
+      final days = [d(2026, 10, 24), d(2026, 10, 25), d(2026, 10, 26)];
+      expect(Streak.best(days), 3);
+      expect(Streak.fromDays(days, DateTime(2026, 10, 26, 22)), 3);
+    });
+
+    test('week runs Monday to Sunday', () {
+      final week = Streak.week(DateTime(2026, 12, 30, 18));
+      expect(week.first, d(2026, 12, 28));
+      expect(week.last, d(2027, 1, 3));
+      expect(week, hasLength(7));
+    });
+
+    test('month starts with the right empty cells', () {
+      final december = Streak.month(2026, 12);
+      expect(december.leading, 1); // 1 December 2026 is a Tuesday.
+      expect(december.days, hasLength(31));
+      expect(Streak.month(2027, 2).days, hasLength(28));
+    });
+
+    test('milestones mark the day each one was reached', () {
+      final run = [for (var i = 1; i <= 31; i++) d(2026, 12, i)];
+      expect(Streak.milestoneDays(run), {d(2026, 12, 7), d(2026, 12, 30)});
+      expect(Streak.isMilestone(7), isTrue);
+      expect(Streak.isMilestone(8), isFalse);
+      expect(Streak.nextMilestone(30), 100);
+      expect(Streak.nextMilestone(365), isNull);
+    });
+
+    test('day keys round-trip', () {
+      expect(Streak.dayKey(DateTime(2027, 1, 5, 23, 59)), '2027-01-05');
+      expect(Streak.parseDay('2027-01-05'), d(2027, 1, 5));
+    });
+
+    test('counts by day are my own completions', () {
+      final counts = Streak.countsByDay([
+        done(day(19)),
+        done(day(19)),
+        done(day(19), owner: 'ana'),
+      ], 'me');
+      expect(counts, {DateTime(2026, 10, 19): 2});
+    });
+  });
 }
