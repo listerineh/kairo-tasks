@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Every table, bucket and access rule on the server, and the tables on the device |
 | **Audience** | Engineers changing data, security reviewers |
-| **Last reviewed** | 2026-12-29, V 02.09.00 |
+| **Last reviewed** | 2026-12-30, V 02.10.00 |
 
 The source of truth is `supabase/migrations/` (server) and `lib/core/database/app_database.dart` (device). This page describes them; when the two disagree, the code wins and this page is wrong.
 
@@ -128,6 +128,18 @@ The photo a task was completed with (`V 02.08.00`).
 
 The `task_photos_check_owner` trigger rejects a photo for a task that exists and belongs to someone else, with `KP001`. A photo for a task that has not reached the server yet fails on the foreign key (`23503`), and the app retries it.
 
+### `streak_days`
+
+One row per day a user earned their streak (`V 02.10.00`). Written the first time a task is completed that day and never removed, so deleting or unchecking a task does not shorten the streak.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `user_id` | uuid | References `auth.users`, `on delete cascade`. PK with `day` |
+| `day` | date | The phone's local date |
+| `earned_at` | timestamptz | The first completion that day |
+
+Users can select and insert only their own rows, and only up to tomorrow in UTC (a phone ahead of UTC). There is no update or delete grant.
+
 ### `logs`
 
 Client logs, written only by the `logs` Edge Function with the service role, plus server lines (`device_os = 'server'`) from the jobs and the push queue. No client can read or write them directly. Kept 90 days (`kairo-logs-retention`).
@@ -164,6 +176,7 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `goals` | All | — | — | — |
 | `task_photos` | All | **Read** | — | — |
 | `task-photos` files | All | **Read** | — | — |
+| `streak_days` | Read, insert | — | — | — |
 | `logs` | — | — | — | — |
 
 **Friends' calendars:** `get_public_friend_tasks()` is `SECURITY DEFINER`. It returns accepted friends' tasks with each owner's `calendar_visibility`. Title and description come back only when the calendar is public or the task is shared with the caller; otherwise they are null, and the app draws "Ocupado" (busy) blocks.
@@ -207,7 +220,7 @@ The `private` schema is not exposed by the API, so its functions cannot be calle
 
 Published tables: `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos`. Each repository refetches when its table changes; see [architecture](architecture.md#realtime). Presence runs on private `focus:<user id>` channels (`RealtimeFocusPresence`).
 
-## On the device (drift, schema v3)
+## On the device (drift, schema v4)
 
 `kairo.sqlite`. Every table is keyed by `user_id`, so a second account on the same phone never reads the first one's rows. `AppDatabase.clearUser` wipes one account.
 
@@ -220,5 +233,6 @@ Published tables: `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `
 | `goal_outbox_ops` | v2 | Goal changes waiting |
 | `cached_task_photos` | v3 | Photo rows, plus this device's file paths |
 | `photo_outbox_ops` | v3 | Photo uploads and removals waiting |
+| `streak_days` | v4 | Earned streak days; `synced` marks the ones the server has |
 
 Photo files live in the app's documents folder under `photos/`. Migrations are tested with drift's `SchemaVerifier` against the exported schemas in `drift_schemas/` (see [testing](testing.md#database-migrations)). The rules for the outboxes are in [offline sync](offline-sync.md).

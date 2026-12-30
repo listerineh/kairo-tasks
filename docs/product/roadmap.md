@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What has shipped, what is built but not released, what comes next and in which order |
 | **Audience** | Everyone |
-| **Last reviewed** | 2026-12-29, V 02.09.00 |
+| **Last reviewed** | 2026-12-30, V 02.10.00 |
 
 Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md). Each module gets a spec, which the owner approves before it is built ([ADR 0007](../adr/0007-spec-driven-delivery.md)). Each module that ships is a minor version (`V 02.09.00`, `V 02.10.00`, …). Versions follow the [changelog](../../CHANGELOG.md).
 
@@ -13,8 +13,8 @@ Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md)
 | Stage | What |
 | --- | --- |
 | Released | 2.0.1 (2026-11-12), as an Android APK on GitHub Releases; not in the App Store or Google Play yet |
-| Built, waiting for a release | 2.1 to 2.8.3 (store readiness, the Kairo 2.2 modules, docs, CI) |
-| Next | `streak` → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot |
+| Built, waiting for a release | 2.1 to 2.10 (store readiness, the Kairo 2.2 modules, docs, CI) |
+| Next | `kairo-redesign` → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot |
 | Last | The first App Store and Google Play release |
 | Later | Recap with photos, an admin panel, subtasks, widgets |
 
@@ -42,7 +42,8 @@ All of these are on `main` or in review, and pass CI. None has been released yet
 | 2.8.1 | Documentation handbook | [SPEC-docs](../specs/groups-goals/SPEC-docs.md) |
 | 2.8.2 | CI: analyze and test on every pull request | — |
 | 2.8.3 | Account deletion clears everything on the phone | — |
-| 2.9 | Supabase platform: hardening, scheduled jobs, push queue with retries, "En foco" in Juntos, database tests in CI. Its migrations wait for approval to reach production | [SPEC-supabase-platform](../specs/groups-goals/SPEC-supabase-platform.md) |
+| 2.9 | Supabase platform: hardening, scheduled jobs, push queue with retries, "En foco" in Juntos, database tests in CI | [SPEC-supabase-platform](../specs/groups-goals/SPEC-supabase-platform.md) |
+| 2.10 | The streak as a moment: stored streak days, its own view, a full-screen celebration, milestones, a 20:00 reminder. Its migration waits for approval to reach production | [SPEC-streak](../specs/groups-goals/SPEC-streak.md) |
 
 ## Next modules
 
@@ -50,7 +51,8 @@ Each needs its spec approved first; none has one yet.
 
 ```mermaid
 flowchart LR
-  P[supabase-platform ✓] --> S[streak]
+  P[supabase-platform ✓] --> S[streak ✓]
+  S --> R[kairo-redesign]
   P --> G[groups]
   G --> GT[group-tasks]
   GT --> GG[group-goals]
@@ -60,10 +62,10 @@ flowchart LR
 
 | Order | Module | Outcome | Depends on | Version |
 | --- | --- | --- | --- | --- |
-| 1 | `streak` | The streak becomes a moment: its own view (current, best, week strip, month), a celebration when the day's streak is earned, milestones at 7, 30 and 100 days, an evening reminder. Designed on the canvas first | `supabase-platform` ✓ (cron, push); adds its own server jobs | 2.10 |
-| 2 | `groups` | Groups of up to 20 people, roles (owner, admin, member), invite by link, group settings, a Grupos section in Juntos | `supabase-platform` ✓ (Presence); adds its invite tokens | 2.11 |
-| 3 | `group-tasks` | Tasks for the whole group or some members, visibility rules per group (the strictest of group and personal privacy wins), group push | `groups` | 2.12 |
-| 4 | `group-goals` | Goals owned by a group, progress across members, each member's part | `goals`, `group-tasks` | 2.13 |
+| 1 | `kairo-redesign` | Kairo the cat gets more personality and life: still a chubby, very fluffy calico, but less of a toy, with richer expressions, poses and animations (idle, reactions, celebrations). Designed on the canvas first | — | 2.11 |
+| 2 | `groups` | Groups of up to 20 people, roles (owner, admin, member), invite by link, group settings, a Grupos section in Juntos | `supabase-platform` ✓ (Presence); adds its invite tokens | 2.12 |
+| 3 | `group-tasks` | Tasks for the whole group or some members, visibility rules per group (the strictest of group and personal privacy wins), group push | `groups` | 2.13 |
+| 4 | `group-goals` | Goals owned by a group, progress across members, each member's part | `goals`, `group-tasks` | 2.14 |
 | any | `calendar-sync` | Kairo tasks in a "Kairo" calendar on the phone (Apple Calendar and Google accounts), one-way, opt-in from Yo, ready for two-way later | — | — |
 
 Invite links need the portfolio (`listerineh.dev`) to host `apple-app-site-association` and `assetlinks.json` before `groups` ships.

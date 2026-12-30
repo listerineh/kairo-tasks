@@ -1,6 +1,6 @@
 # Spec: `streak`
 
-> Module of [MAP.md](MAP.md). Status: approved 2026-12-30 with the owner's answers (see Decisions); slice 0 (canvas) next.
+> Module of [MAP.md](MAP.md). Status: approved 2026-12-30 with the owner's answers (see Decisions); built 2026-12-30 in V 02.10.00 with canvas direction A ("Llama"). The `streak_days` migration waits for the owner's OK to reach production.
 
 ## Objective
 
@@ -38,18 +38,18 @@ Each direction is shown in light and dark and at 200% text. **The owner picks on
 2. **The streak is stored, not recalculated.** Each earned day is a row in `streak_days`:
    - **Columns:** `user_id`, `day` (the phone's local date), and `earned_at` (the first completion of that day).
    - **Written once, never removed:** the row is written the first time a task is completed that day. Deleting the task later does not remove the day, and neither does unchecking it or editing its date ("lo ganado se queda").
-   - **Offline:** written locally first (drift table `streak_days` + `streak_outbox`) and pushed through its own outbox, so it works offline like tasks.
+   - **Offline:** written locally first (drift table `streak_days` with a `synced` flag) and sent when the connection returns. Rows are insert-only, so the flag replaces an outbox table.
    - **Backfill:** on the first launch after the update, the days are filled from the completed tasks the device already has, and from the server's rows. This runs once per user and device and inserts only.
    - **Pure functions:** `Streak` keeps them over a set of days: `fromDays` (current), `best`, `week`, `month`. Per-day counts for the calendar come from the tasks still there; the day stays marked even when that count is 0.
 3. **Daily celebration** replaces the current dialog with a full-screen moment, triggered as today (`TasksState.streakToCelebrate` on the day's first completion):
    - Kairo reacts;
    - the counter rolls from yesterday's count to today's;
    - confetti in `apricot` with a little `pine`/`lime`;
-   - `mediumImpact` haptics at the roll's end.
+   - a medium haptic (`HapticsService.celebrated`) at the roll's end.
 
-   It closes on tap, swipe down, or after about 3 s. It is shown once per day, even if the day's only task is unchecked and checked again.
-4. **Milestones** at 7, 30, 100 and 365 days: the same moment, bigger (longer confetti, a milestone line such as "¡Una semana entera!", a `heavyImpact`). Milestone days are marked in the month calendar.
-5. **Evening reminder**: the existing local notification moves from 23:00 to **20:00** (the hour the mascot already turns sad) with gentler copy, and it only fires if today is not done and the streak is ≥ 1. The 00:00 "streak lost" notification stays. Both are already rescheduled on every task change and work offline.
+   It closes on tap, swipe down, or after about 3.6 s (5.2 s for a milestone). "Ver mi racha" opens the view. It is shown once per day, even if the day's only task is unchecked and checked again.
+4. **Milestones** at 7, 30, 100 and 365 days: the same moment, bigger (more confetti, a lime ring filling around Kairo, a milestone line such as "¡Una semana entera!" and the next milestone, a second haptic beat; `HapticsService` has no heavy impact on purpose). Milestone days are marked in the month calendar.
+5. **Evening reminder**: the existing local notification moves from 23:00 to **20:00** (the hour the mascot already turns sad) with gentler copy, and it only fires if today is not done and the streak is ≥ 1. It is a one-shot notification for today: after 20:00 it is not scheduled for tomorrow (this also fixes both notifications landing a day late when rescheduled after the hour). The 00:00 "streak lost" notification stays. Both are already rescheduled on every task change and work offline.
 6. **Reduced motion** (`context.motion`): no confetti or roll. The final number shows at once and Kairo appears in his happy pose. Haptics stay.
 7. **Accessibility**:
    - the celebration announces "Racha de {n} días" once;
@@ -74,15 +74,15 @@ flutter run -d "iPhone 17 Pro" --dart-define-from-file=.env
 ## Project structure
 
 - `supabase/migrations/2026123000000x_streak_days.sql`: the table described in the Data section below.
-- `lib/core/database/app_database.dart`: schema v4 adds `StreakDays` (`userId`, `day` as `yyyy-MM-dd`, `earnedAt`, PK user + day) and `StreakOutboxOps`; `clearUser` clears them.
-- `lib/features/streak/domain/`: `StreakRepository` (`watchDays()`, `recordDay(day, earnedAt)`, `backfill(days)`), entity `StreakDay`.
+- `lib/core/database/app_database.dart`: schema v4 adds `StreakDays` (`userId`, `day` as `yyyy-MM-dd`, `earnedAt`, `synced`, PK user + day); `clearUser` clears it.
+- `lib/features/streak/domain/`: `StreakRepository` (`watchDays()`, `recordDay(at)` returning whether the day is new, `backfill(days)`).
 - `lib/features/streak/data/`: local store, remote datasource, repository impl (same pattern as goals).
 - `lib/features/tasks/domain/streak.dart`: new pure functions (best, week, month).
-- `TasksBloc`: on the day's first completion it calls `recordDay` (as it now emits `streakToCelebrate`).
-- `lib/features/streak/presentation/pages/streak_page.dart`: the view, from a `StreakCubit` over `StreakRepository.watchDays()` plus the tasks for per-day counts.
-- `lib/features/streak/presentation/widgets/`: `week_strip.dart`, `streak_month.dart`, `streak_counter.dart` (roll), `streak_celebration.dart` (moved from `dashboard/`, rewritten), `confetti_painter.dart`.
+- `TasksBloc`: holds `streakDays` from `watchDays()`; on every completion it calls `recordDay` and celebrates only when the day is new. `TodaySummary` takes the union of stored days and completion days.
+- `lib/features/streak/presentation/pages/streak_page.dart`: the view, from `TasksState` (`streakDays` plus the tasks for per-day counts); no separate cubit, so no new providers.
+- `lib/features/streak/presentation/widgets/`: `week_strip.dart`, `streak_month.dart`, `streak_counter.dart` (roll), `streak_celebration.dart` (moved from `dashboard/`, rewritten), `streak_confetti.dart`.
 - `lib/app/router/app_router.dart`: `streak` under `/dashboard`.
-- `lib/core/services/notification_service.dart`: the reminder hour and copy.
+- `lib/core/services/streak_reminder_times.dart` (pure, tested) and `notification_service.dart`: the reminder hour and copy.
 - Tests: `test/features/tasks/domain/streak_test.dart` (extended), `test/features/streak/...`, goldens.
 
 ## Data
@@ -130,9 +130,9 @@ Days are built with `DateTime(y, m, d)`, never by adding 24 h, so daylight-savin
   - counts per day;
   - a DST weekend;
   - milestone detection.
-- **Repository/store:** `recordDay` twice is one row; the outbox flushes on reconnect; the backfill inserts only the missing days and runs once; deleting or unchecking a task leaves the day.
+- **Repository/store:** `recordDay` twice is one row; unsynced days are sent on reconnect; the backfill inserts only the missing days and runs once; deleting or unchecking a task leaves the day.
 - **pgTAP:** a user reads and inserts only their own days; update and delete are denied; a future day beyond +1 is rejected; the cascade on user delete.
-- **Cubit:** derives the view state from tasks; today done or not; the month navigation bounds.
+- **Bloc:** a stored day is not celebrated again; stored days count after their tasks are gone; load backfills once.
 - **Widget:**
   - the Hoy tile opens the view;
   - the celebration shows once per day, closes on tap and after its timeout;
