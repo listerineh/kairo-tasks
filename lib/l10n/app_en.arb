@@ -512,5 +512,10 @@
   "streakMilestoneBody": "{count} days in a row. Kairo is proud of you.",
   "streakNextMilestone": "Next milestone: {count} days",
   "streakSeeMine": "See my streak",
-  "streakOpen": "Open the streak"
+  "streakOpen": "Open the streak",
+  "streakLostTitle": "Oops, your streak went out",
+  "streakLostBody": "{count, plural, =1{1 day, still in your calendar. Today you can light a new one.} other{{count} days in a row, still in your calendar. Today you can light a new one.}}",
+  "@streakLostBody": {"placeholders": {"count": {"type": "int"}}},
+  "taskActionPhoto": "With photo",
+  "streakLostStart": "Start a new one"
 }

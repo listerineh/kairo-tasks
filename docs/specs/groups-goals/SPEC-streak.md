@@ -161,6 +161,7 @@ Days are built with `DateTime(y, m, d)`, never by adding 24 h, so daylight-savin
 3. **Reminder at 20:00.**
 4. **Milestones** at 7, 30, 100 and 365.
 5. **No freeze or repair.**
+6. **Lost streak screen** (added 2026-12-30, `V 02.10.02`, direction A on the canvas): when neither today nor yesterday is earned, opening the app shows "Ups, se apagó la racha" once for the last run, if it lasted two days or more and ended at most a week ago. Full screen on ink, grey flame with smoke, the number rolls down to 0, Kairo sad; "Empezar una nueva" opens a new task and "Ver mi racha" the streak view. Which run was shown is kept per user on the device (`LostStreakSeen`); the 00:00 "streak lost" notification stays.
 
 ## Assumptions (correct now or they stand)
 

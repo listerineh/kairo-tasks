@@ -593,5 +593,10 @@
   "streakNextMilestone": "Siguiente hito: {count} días",
   "@streakNextMilestone": {"placeholders": {"count": {"type": "int"}}},
   "streakSeeMine": "Ver mi racha",
-  "streakOpen": "Abrir la racha"
+  "streakOpen": "Abrir la racha",
+  "streakLostTitle": "Ups, se apagó la racha",
+  "streakLostBody": "{count, plural, =1{1 día que sigue en tu calendario. Hoy puedes encender otra.} other{{count} días seguidos que siguen en tu calendario. Hoy puedes encender otra.}}",
+  "@streakLostBody": {"placeholders": {"count": {"type": "int"}}},
+  "taskActionPhoto": "Con foto",
+  "streakLostStart": "Empezar una nueva"
 }
