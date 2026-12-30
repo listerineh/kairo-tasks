@@ -51,9 +51,7 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-| Migration | Before it |
-| --- | --- |
-| `20261230000002_profile_private_data.sql` | Deploy `push` from the same change first. Until the migration is applied that version keeps pushes queued, so apply it within a minute or two |
+Nothing.
 
 Next, with the owner's OK: remove the old `fcm` function once the push queue has run in production for a week (after 2027-01-06).
 
@@ -68,3 +66,4 @@ The last ones applied to production:
 | `20261229000005_push_queue.sql` | 2026-12-30, with `push` and `storage-cleanup` v1 deployed first |
 | `20261229000006_focus_presence.sql` | 2026-12-30 |
 | `20261230000001_streak_days.sql` | 2026-12-30 |
+| `20261230000002_profile_private_data.sql` | 2026-12-30, with the new `push` deployed first |
