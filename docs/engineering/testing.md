@@ -4,14 +4,14 @@
 | --- | --- |
 | **Purpose** | What is tested, how, and what must pass before a change lands |
 | **Audience** | Engineers |
-| **Last reviewed** | 2026-12-30, V 02.11.00 |
+| **Last reviewed** | 2026-12-31, V 02.12.00 |
 
 ## The bar
 
 A change is ready when:
 
 - `flutter analyze` reports no issues;
-- `flutter test` passes (809 tests at V 02.11.00: 638 in the `flutter` job, 171 skipped on a Mac, which are the goldens);
+- `flutter test` passes (855 tests at V 02.12.00: 672 in the `flutter` job, 183 skipped on a Mac, which are the goldens);
 - new or changed screens have reviewed goldens in light, dark and 200% text.
 
 Behavior changes come with tests in the same commit.
@@ -27,7 +27,7 @@ Behavior changes come with tests in the same commit.
 | Golden | Pixel snapshots of components and screens | `goldenTest` helper | `test/goldens/` |
 | Database migration | Every drift schema upgrade | drift `SchemaVerifier` | `test/core/database/` |
 | Docs | Every relative link and anchor in the repository's Markdown resolves | `flutter_test` | `test/docs/` |
-| Database (server) | RLS per role, error-code triggers, jobs, the push queue, streak days | pgTAP | `supabase/tests/database/` |
+| Database (server) | RLS per role, error-code triggers, jobs, notifications (settings, quiet hours, devices), streak days | pgTAP | `supabase/tests/database/` |
 | Edge Functions | Queue draining and storage cleanup rules | Deno tests | `supabase/functions/*/` |
 
 No end-to-end tests run against a live backend.
@@ -72,7 +72,7 @@ supabase start
 supabase test db
 ```
 
-The Edge Functions' logic sits in pure modules with Deno tests (`supabase/functions/*/*_test.ts`): `deno test supabase/functions/push/drain_test.ts supabase/functions/storage-cleanup/cleanup_test.ts`.
+The Edge Functions' logic sits in pure modules with Deno tests (`supabase/functions/*/*_test.ts`): `deno test --allow-read=supabase/migrations supabase/functions/push supabase/functions/storage-cleanup/cleanup_test.ts`. The templates test reads the notification catalog from the migration, so a type without words in both languages fails.
 
 ## Continuous integration
 

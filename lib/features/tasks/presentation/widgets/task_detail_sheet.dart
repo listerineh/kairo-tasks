@@ -8,9 +8,9 @@ import '../../../../app/di/injection.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/extensions/context_extensions.dart';
-import '../../../../core/services/notification_service.dart';
 import '../../../../core/session/current_user.dart';
 import '../../../../core/widgets/kairo_button.dart';
+import '../../../notifications/data/services/local_scheduler.dart';
 import '../../../photos/presentation/cubit/photos_cubit.dart';
 import '../../../photos/presentation/widgets/complete_with_photo.dart';
 import '../../../photos/presentation/widgets/photo_viewer.dart';
@@ -220,11 +220,7 @@ class _SoftReminderSection extends StatelessWidget {
   }
 
   Future<void> _schedule(BuildContext context, int minutes) async {
-    await NotificationService.instance.scheduleSoftReminder(
-      taskId: task.id,
-      taskTitle: task.title,
-      delay: Duration(minutes: minutes),
-    );
+    await getIt<LocalScheduler>().remindIn(task, Duration(minutes: minutes));
 
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(

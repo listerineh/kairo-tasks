@@ -45,6 +45,28 @@ import '../../features/goals/data/repositories/goal_repository_impl.dart'
     as _i942;
 import '../../features/goals/domain/repositories/goal_repository.dart' as _i112;
 import '../../features/goals/presentation/bloc/goals_bloc.dart' as _i157;
+import '../../features/notifications/data/datasources/notifications_remote_datasource.dart'
+    as _i937;
+import '../../features/notifications/data/repositories/notifications_repository_impl.dart'
+    as _i201;
+import '../../features/notifications/data/services/device_notifications.dart'
+    as _i761;
+import '../../features/notifications/data/services/local_scheduler.dart'
+    as _i641;
+import '../../features/notifications/data/services/notification_session_impl.dart'
+    as _i792;
+import '../../features/notifications/domain/repositories/notifications_repository.dart'
+    as _i563;
+import '../../features/notifications/domain/services/local_notifier.dart'
+    as _i732;
+import '../../features/notifications/domain/services/notification_permission.dart'
+    as _i127;
+import '../../features/notifications/domain/services/notification_session.dart'
+    as _i295;
+import '../../features/notifications/presentation/cubit/inbox_cubit.dart'
+    as _i415;
+import '../../features/notifications/presentation/cubit/notification_settings_cubit.dart'
+    as _i894;
 import '../../features/photos/data/datasources/photo_files.dart' as _i484;
 import '../../features/photos/data/datasources/photo_local_store.dart' as _i276;
 import '../../features/photos/data/datasources/photo_remote_datasource.dart'
@@ -100,6 +122,8 @@ import '../../features/tasks/domain/usecases/watch_sync_status.dart' as _i580;
 import '../../features/tasks/domain/usecases/watch_tasks.dart' as _i517;
 import '../../features/tasks/presentation/bloc/tasks_bloc.dart' as _i447;
 import '../focus_presence_sync.dart' as _i1003;
+import '../notifications_sync.dart' as _i204;
+import '../router/notification_router.dart' as _i971;
 import 'register_module.dart' as _i291;
 
 extension GetItInjectableX on _i174.GetIt {
@@ -111,6 +135,7 @@ extension GetItInjectableX on _i174.GetIt {
     final gh = _i526.GetItHelper(this, environment, environmentFilter);
     final registerModule = _$RegisterModule();
     final databaseModule = _$DatabaseModule();
+    final deviceNotificationsModule = _$DeviceNotificationsModule();
     final calendarModule = _$CalendarModule();
     final tasksModule = _$TasksModule();
     final socialModule = _$SocialModule();
@@ -118,15 +143,23 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i895.Connectivity>(() => registerModule.connectivity);
     gh.lazySingleton<_i50.AppDatabase>(() => databaseModule.appDatabase);
     gh.lazySingleton<_i239.HapticsService>(() => _i239.HapticsService());
+    gh.lazySingleton<_i761.DeviceNotifications>(
+      () => _i761.DeviceNotifications(),
+    );
     gh.lazySingleton<_i101.PhotoProcessor>(() => _i570.NativePhotoProcessor());
-    gh.lazySingleton<_i9.FocusAlarm>(() => _i295.NotificationFocusAlarm());
     gh.lazySingleton<_i484.PhotoFiles>(() => _i484.DocumentsPhotoFiles());
     gh.lazySingleton<_i101.PhotoCapture>(() => _i570.ImagePickerCapture());
-    gh.lazySingleton<_i18.TaskReminders>(
-      () => _i509.NotificationTaskReminders(),
+    gh.lazySingleton<_i732.LocalNotifier>(
+      () => deviceNotificationsModule.localNotifier(
+        gh<_i761.DeviceNotifications>(),
+      ),
     );
-    gh.lazySingleton<_i10.FocusCubit>(
-      () => _i10.FocusCubit(gh<_i9.FocusAlarm>()),
+    gh.lazySingleton<_i127.NotificationPermission>(
+      () =>
+          deviceNotificationsModule.permission(gh<_i761.DeviceNotifications>()),
+    );
+    gh.lazySingleton<_i937.NotificationsRemoteDataSource>(
+      () => _i937.NotificationsRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
     );
     gh.lazySingleton<_i369.CurrentUser>(
       () => _i369.SupabaseCurrentUser(gh<_i454.SupabaseClient>()),
@@ -139,9 +172,6 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i836.StreakRemoteDataSource>(
       () => _i836.StreakRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
-    );
-    gh.factory<_i797.AuthBloc>(
-      () => _i797.AuthBloc(gh<_i454.SupabaseClient>()),
     );
     gh.lazySingleton<_i892.NetworkInfo>(
       () => _i892.NetworkInfoImpl(gh<_i895.Connectivity>()),
@@ -206,6 +236,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i369.CurrentUser>(),
       ),
     );
+    gh.lazySingleton<_i971.NotificationRouter>(
+      () => _i971.NotificationRouter(gh<_i369.CurrentUser>()),
+    );
     gh.lazySingleton<_i112.GoalRepository>(
       () => _i942.GoalRepositoryImpl(
         gh<_i292.GoalRemoteDataSource>(),
@@ -219,6 +252,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i601.PhotoRemoteDataSource>(),
         gh<_i276.PhotoLocalStore>(),
         gh<_i484.PhotoFiles>(),
+        gh<_i892.NetworkInfo>(),
+        gh<_i369.CurrentUser>(),
+      ),
+    );
+    gh.lazySingleton<_i563.NotificationsRepository>(
+      () => _i201.NotificationsRepositoryImpl(
+        gh<_i937.NotificationsRemoteDataSource>(),
+        gh<_i994.JsonCache>(),
         gh<_i892.NetworkInfo>(),
         gh<_i369.CurrentUser>(),
       ),
@@ -254,6 +295,12 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i101.PhotoProcessor>(),
       ),
     );
+    gh.lazySingleton<_i641.LocalScheduler>(
+      () => _i641.LocalScheduler(
+        gh<_i732.LocalNotifier>(),
+        gh<_i563.NotificationsRepository>(),
+      ),
+    );
     gh.factory<_i517.WatchTasks>(
       () => tasksModule.watchTasks(gh<_i148.TaskRepository>()),
     );
@@ -272,24 +319,44 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i580.WatchSyncStatus>(
       () => tasksModule.watchSyncStatus(gh<_i148.TaskRepository>()),
     );
-    gh.lazySingleton<_i1003.FocusPresenceSync>(
-      () => _i1003.FocusPresenceSync(
-        gh<_i10.FocusCubit>(),
-        gh<_i14.FocusPresence>(),
-        gh<_i103.PreferencesService>(),
-      ),
+    gh.lazySingleton<_i9.FocusAlarm>(
+      () => _i295.NotificationFocusAlarm(gh<_i641.LocalScheduler>()),
+    );
+    gh.lazySingleton<_i415.InboxCubit>(
+      () => _i415.InboxCubit(gh<_i563.NotificationsRepository>()),
     );
     gh.factory<_i157.GoalsBloc>(
       () => _i157.GoalsBloc(gh<_i112.GoalRepository>()),
     );
+    gh.factory<_i894.NotificationSettingsCubit>(
+      () => _i894.NotificationSettingsCubit(
+        gh<_i563.NotificationsRepository>(),
+        gh<_i641.LocalScheduler>(),
+        gh<_i127.NotificationPermission>(),
+      ),
+    );
+    gh.lazySingleton<_i10.FocusCubit>(
+      () => _i10.FocusCubit(gh<_i9.FocusAlarm>()),
+    );
     gh.factory<_i893.GetFriends>(
       () => socialModule.getFriends(gh<_i555.FriendsRepository>()),
+    );
+    gh.lazySingleton<_i295.NotificationSession>(
+      () => _i792.NotificationSessionImpl(
+        gh<_i454.SupabaseClient>(),
+        gh<_i761.DeviceNotifications>(),
+        gh<_i641.LocalScheduler>(),
+        gh<_i563.NotificationsRepository>(),
+      ),
     );
     gh.factory<_i17.SocialBloc>(
       () => _i17.SocialBloc(gh<_i555.FriendsRepository>()),
     );
     gh.factory<_i36.ProfileCubit>(
       () => _i36.ProfileCubit(gh<_i894.ProfileRepository>()),
+    );
+    gh.lazySingleton<_i18.TaskReminders>(
+      () => _i509.NotificationTaskReminders(gh<_i641.LocalScheduler>()),
     );
     gh.factory<_i447.TasksBloc>(
       () => _i447.TasksBloc(
@@ -303,6 +370,28 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i55.StreakRepository>(),
       ),
     );
+    gh.lazySingleton<_i204.NotificationsSync>(
+      () => _i204.NotificationsSync(
+        gh<_i761.DeviceNotifications>(),
+        gh<_i641.LocalScheduler>(),
+        gh<_i295.NotificationSession>(),
+        gh<_i415.InboxCubit>(),
+        gh<_i971.NotificationRouter>(),
+      ),
+    );
+    gh.lazySingleton<_i1003.FocusPresenceSync>(
+      () => _i1003.FocusPresenceSync(
+        gh<_i10.FocusCubit>(),
+        gh<_i14.FocusPresence>(),
+        gh<_i103.PreferencesService>(),
+      ),
+    );
+    gh.factory<_i797.AuthBloc>(
+      () => _i797.AuthBloc(
+        gh<_i454.SupabaseClient>(),
+        gh<_i295.NotificationSession>(),
+      ),
+    );
     return this;
   }
 }
@@ -310,6 +399,8 @@ extension GetItInjectableX on _i174.GetIt {
 class _$RegisterModule extends _i291.RegisterModule {}
 
 class _$DatabaseModule extends _i827.DatabaseModule {}
+
+class _$DeviceNotificationsModule extends _i761.DeviceNotificationsModule {}
 
 class _$CalendarModule extends _i371.CalendarModule {}
 

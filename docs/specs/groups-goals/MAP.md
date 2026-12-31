@@ -90,9 +90,9 @@ The owner asked for a professional notification system, in-app and push. Spec: [
 
 | Module id | Responsibility | Depends on |
 | --- | --- | --- |
-| `notifications` | One catalog of every notification; a server inbox (`notifications`, Realtime, drift cache) instead of `SharedPreferences`; `private.notify` as the only way to send, honouring per-category preferences, quiet hours and rate limits; pushes to every device (`push_devices`) in its language; grouped pushes and one Android channel per category; an in-app banner in the foreground; taps that open the exact screen; `NotificationService` split into the `notifications` feature | `supabase-platform` ✓ |
+| `notifications` | (Built 2026-12-31, `V 02.12.00`, direction A "Buzón".) One catalog of every notification; a server inbox (`notifications`, Realtime, drift cache) instead of `SharedPreferences`; `private.notify` as the only way to send, honouring per-category preferences, quiet hours and rate limits; pushes to every device (`push_devices`) in its language; grouped pushes and one Android channel per category; an in-app banner in the foreground; taps that open the exact screen; `NotificationService` split into the `notifications` feature | `supabase-platform` ✓ |
 
-Build order: `ci-speed` ✓ → `kairo-redesign` ✓ → `notifications` → `activity-log` → … (the rest unchanged; this replaces the order in the Kairo social revision). `reactions` and `groups` send through it.
+Build order: `ci-speed` ✓ → `kairo-redesign` ✓ → `notifications` ✓ → `activity-log` → … (the rest unchanged; this replaces the order in the Kairo social revision). `reactions` and `groups` send through it.
 
 ## Assumptions (correct now or they stand)
 

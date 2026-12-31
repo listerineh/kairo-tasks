@@ -1,7 +1,8 @@
--- Scheduled jobs and the push queue (SPEC-supabase-platform, slices 2 and 3).
+-- Scheduled jobs (SPEC-supabase-platform, slice 2). The push queue is tested
+-- in 06_notifications.test.sql.
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(13);
+select plan(7);
 
 create function pg_temp.new_user(name text) returns uuid
 language plpgsql as $$
@@ -51,28 +52,10 @@ select is(
   array['orphan.jpg'],
   'only files with no row, older than a day, are orphans');
 
--- Push queue ----------------------------------------------------------------------
-
-select public.fcm_send((select id from u), 'Hola', 'Cuerpo', '{"k":"v"}');
-select is(
-  (select message->>'title' from pgmq.q_push order by msg_id desc limit 1),
-  'Hola', 'fcm_send enqueues the push');
-select is(
-  (select message->'data'->>'k' from pgmq.q_push order by msg_id desc limit 1),
-  'v', 'the payload travels with it');
-
-select is((select count(*) from public.push_read(10, 60))::int, 1, 'the worker reads it');
-select is((select count(*) from public.push_read(10, 60))::int, 0,
-  'a read message is hidden until its visibility timeout');
-
 -- Not an API for app users.
 set local role authenticated;
-select throws_ok($$select public.push_read(1, 1)$$, '42501', null,
-  'app users cannot read the queue');
 select throws_ok($$select * from public.orphan_task_photo_files()$$, '42501', null,
   'app users cannot list orphaned files');
-select throws_ok($$select public.fcm_send(gen_random_uuid(), 'x', 'y')$$, '42501', null,
-  'app users cannot send pushes');
 reset role;
 
 select * from finish();

@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | The index of every document, by who needs it |
 | **Audience** | Everyone |
-| **Last reviewed** | 2026-12-30, V 02.11.00 |
+| **Last reviewed** | 2026-12-31, V 02.12.00 |
 
 ## Start here
 

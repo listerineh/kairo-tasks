@@ -10,6 +10,32 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.12.00 - Notifications (unreleased)
+
+### Added in V 02.12.00
+
+- **Novedades**: an inbox by day with who did what, the same on every device and after a reinstall. Swipe marks one as read; "Marcar todo", all of them. It works offline.
+- **A banner while the app is open**, instead of a system notification: tap opens it, swipe up sends it away. It never interrupts a focus round.
+- **Yo › Notificaciones**: how far Tareas, Social, Racha and Foco go, quiet hours (22:00 to 8:00 by default) and hidden content.
+- **Every device gets its pushes**, each in its own language, and the iPhone icon shows how many are unread.
+- The owner of a shared task hears it when a friend completes it.
+
+### Changed in V 02.12.00
+
+- A tap opens the exact place: the task, the friend, the streak.
+- Three nudges about a task are one notification, and Android has a channel per topic.
+- "Streak lost" and the morning summary wait for the end of quiet hours. The 23:00 warning does not.
+
+### Fixed in V 02.12.00
+
+- Task owners can share again: the database refused every new share.
+- The notification switches did nothing; now the server and the phone obey them.
+
+### Security in V 02.12.00
+
+- Notification titles no longer reach the logs or wait in the push queue.
+- Signing out stops the account's pushes and reminders on that phone, and deleting the account clears its inbox.
+
 ## V 02.11.00 - A new Kairo (unreleased)
 
 ### Added in V 02.11.00

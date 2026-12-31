@@ -13,6 +13,8 @@ import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/goals/domain/goal_progress.dart';
 import '../features/goals/presentation/bloc/goals_bloc.dart';
 import '../features/goals/presentation/widgets/goal_complete.dart';
+import '../features/notifications/presentation/cubit/inbox_cubit.dart';
+import '../features/notifications/presentation/widgets/in_app_banner.dart';
 import '../features/photos/presentation/cubit/photos_cubit.dart';
 import '../features/streak/data/datasources/lost_streak_seen.dart';
 import '../features/streak/presentation/widgets/streak_celebration.dart';
@@ -22,6 +24,7 @@ import '../features/tasks/presentation/bloc/tasks_bloc.dart';
 import '../features/tasks/presentation/widgets/task_form_sheet.dart';
 import 'di/injection.dart';
 import 'locale/locale_service.dart';
+import 'router/notification_router.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_service.dart';
 
@@ -79,7 +82,14 @@ class KairoApp extends StatelessWidget {
               context.read<TasksBloc>().add(const TasksLoadRequested());
               context.read<GoalsBloc>().add(const GoalsLoadRequested());
               context.read<PhotosCubit>().load();
+              getIt<InboxCubit>().follow();
             },
+          ),
+          BlocListener<AuthBloc, AuthState>(
+            listenWhen: (previous, current) =>
+                current.status == AuthStatus.unauthenticated &&
+                previous.status != current.status,
+            listener: (_, _) => getIt<InboxCubit>().clear(),
           ),
           // A deleted task takes its photo with it, once the undo window
           // has passed and the task is really gone.
@@ -185,7 +195,20 @@ class KairoApp extends StatelessWidget {
                     value: Theme.of(context).brightness == Brightness.dark
                         ? SystemUiOverlayStyle.light
                         : SystemUiOverlayStyle.dark,
-                    child: _WithPreferences(child: child!),
+                    child: _WithPreferences(
+                      child: InAppBannerHost(
+                        arrivals: getIt<InboxCubit>().arrivals,
+                        isQuiet: () => const {
+                          '/focus',
+                          '/notifications',
+                        }.contains(getIt<NotificationRouter>().location),
+                        onOpen: (n) {
+                          unawaited(getIt<InboxCubit>().markRead(n));
+                          unawaited(getIt<NotificationRouter>().openItem(n));
+                        },
+                        child: child!,
+                      ),
+                    ),
                   ),
             ),
           ),

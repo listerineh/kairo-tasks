@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -10,6 +13,9 @@ import '../../features/dashboard/presentation/pages/today_page.dart';
 import '../../features/focus/presentation/pages/focus_page.dart';
 import '../../features/goals/presentation/pages/goal_page.dart';
 import '../../features/goals/presentation/pages/goals_page.dart';
+import '../../features/notifications/presentation/cubit/inbox_cubit.dart';
+import '../../features/notifications/presentation/cubit/notification_settings_cubit.dart';
+import '../../features/notifications/presentation/pages/notification_settings_page.dart';
 import '../../features/notifications/presentation/pages/notifications_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/profile/presentation/pages/kairo_page.dart';
@@ -19,8 +25,10 @@ import '../../features/streak/presentation/pages/streak_page.dart';
 import '../../features/tasks/domain/entities/task_entity.dart';
 import '../../features/tasks/domain/task_filter.dart';
 import '../../features/tasks/presentation/pages/task_search_page.dart';
+import '../di/injection.dart';
 import '../gallery/gallery_page.dart';
 import '../router/shell_scaffold.dart';
+import 'notification_router.dart';
 import 'route_names.dart';
 
 class AppRouter {
@@ -67,7 +75,15 @@ class AppRouter {
         ),
         GoRoute(
           path: '/notifications',
-          builder: (context, state) => const NotificationsPage(),
+          builder: (context, state) => BlocProvider.value(
+            value: getIt<InboxCubit>(),
+            child: NotificationsPage(
+              onOpen: (n) {
+                unawaited(getIt<InboxCubit>().markRead(n));
+                unawaited(getIt<NotificationRouter>().openItem(n));
+              },
+            ),
+          ),
         ),
         GoRoute(
           path: '/focus',
@@ -133,7 +149,11 @@ class AppRouter {
                 GoRoute(
                   path: '/social',
                   name: RouteNames.social,
-                  builder: (context, state) => const SocialPage(),
+                  builder: (context, state) => SocialPage(
+                    friendRequest: FriendRequestedOpen.fromQuery(
+                      state.uri.queryParameters,
+                    ),
+                  ),
                 ),
               ],
             ),
@@ -148,6 +168,17 @@ class AppRouter {
                       path: 'kairo',
                       name: RouteNames.kairo,
                       builder: (context, state) => const KairoPage(),
+                    ),
+                    GoRoute(
+                      path: 'notifications',
+                      builder: (context, state) => BlocProvider(
+                        create: (_) {
+                          final cubit = getIt<NotificationSettingsCubit>();
+                          unawaited(cubit.load());
+                          return cubit;
+                        },
+                        child: const NotificationSettingsPage(),
+                      ),
                     ),
                   ],
                 ),

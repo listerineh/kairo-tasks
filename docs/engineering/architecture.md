@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How the app is built: layers, features, state, navigation, realtime |
 | **Audience** | Engineers working on the app |
-| **Last reviewed** | 2026-12-30, V 02.11.00 |
+| **Last reviewed** | 2026-12-31, V 02.12.00 |
 
 Kairo is a Flutter app (iOS and Android) on Supabase. Within each feature it follows Clean Architecture, the code is organized by feature, and state lives in BLoC/Cubit. The reasons for these choices are recorded in [ADR 0001](../adr/0001-clean-architecture-and-bloc.md) and [ADR 0002](../adr/0002-supabase-backend.md). Related pages:
 
@@ -53,13 +53,13 @@ lib/
 │   ├── router/               go_router, StatefulShellRoute, KairoTabBar shell
 │   ├── locale/  theme/       locale and theme persistence; tokens, typography, motion
 │   ├── gallery/              debug-only component gallery (/gallery)
-│   └── widgets/              app-level widgets (NotificationBell)
+│   └── widgets/              app-level widgets
 ├── core/
 │   ├── cache/                JsonCache (read-through cache for online-only data)
 │   ├── database/             AppDatabase (drift), prefs import from 1.x
 │   ├── network/              guardRemote, Reachability, NetworkInfo
 │   ├── errors/               Failure and exception types
-│   ├── services/             notifications, haptics, preferences, logger
+│   ├── services/             haptics, preferences, logger
 │   ├── session/              CurrentUser
 │   ├── widgets/              shared components (KairoButton, KairoCard, KairoSheet, …)
 │   └── constants/ extensions/ models/ utils/
@@ -74,7 +74,7 @@ lib/
 │   ├── social/               Juntos: friends, shared tasks, nudges
 │   ├── streak/               stored streak days, streak view, celebration, lost streak
 │   ├── focus/                focus rounds and rests
-│   ├── notifications/        in-app notification list
+│   ├── notifications/        inbox, banner, settings, push devices, local schedules
 │   └── profile/              Yo: profile, settings, Kairo's page
 └── l10n/                     ARB files (es is the template)
 ```
@@ -168,7 +168,9 @@ Constructor parameters that are not services (clocks, id generators, retry delay
 | `/calendar` | Planear (`?view=` day, week, month or list; `&show=` a list segment) |
 | `/social` | Juntos |
 | `/profile`, `/profile/kairo` | Yo, Kairo's page |
-| `/notifications` | Notification list |
+| `/notifications` | Novedades, the inbox |
+| `/profile/notifications` | Notification settings |
+| `/social?friend=<id>` | Juntos with that friend's sheet open |
 | `/focus` | Foco (optional task as `extra`) |
 | `/gallery` | Component gallery, debug builds only |
 
@@ -178,17 +180,34 @@ Constructor parameters that are not services (clocks, id generators, retry delay
 
 ## Notifications
 
-- `NotificationService` is a singleton in `lib/core/services/notification_service.dart`
-- FCM token (one per account, the last device that signed in) written to `profiles.fcm_token`, which a trigger moves to `private.push_tokens`; refresh does the same
-- Foreground messages are shown as local notifications
-- `onMessageOpenedApp` and `getInitialMessage` navigate with the app's router
-- Payload `type` values (`friend_request`, `shared_task`, `task_due`, etc.) map to routes (`/social`, `/calendar?view=list`, `/calendar`); a nudge opens `/social`
-- iOS: delivered through APNs; setup in [release](../operations/release.md)
-- Streak notifications (local, only while today is not earned and the streak is 1 or more): 23:00 "about to lose it" and 00:00:01 "lost". `streakReminderTimes` holds the times; every task change reschedules them
-- `KairoApp` shows the full-screen celebration when today is earned, and the lost-streak screen once per lost run (`LostStreakSeen`)
-- The `NotificationBell` on Hoy shows the unread badge and opens `/notifications`
-- Focus round-end notifications are scheduled locally with `zonedSchedule` (through the `FocusAlarm` port)
-- Soft persistent reminders (`scheduleSoftReminder`) are scheduled from `TaskDetailSheet` and cancelled when a new one replaces it
+The `notifications` feature. Every type is in one catalog: `NotificationType` in Dart, `private.notification_types` in SQL, and `push/templates.ts` for the words of a push.
+
+```mermaid
+flowchart LR
+  T[Triggers] --> N["private.notify"]
+  N --> I[(notifications)]
+  N -- "topic on, after quiet hours" --> Q[push queue]
+  Q --> P[push function] --> D[Every device]
+  I -- Realtime --> R[NotificationsRepository] --> C[InboxCubit]
+  C --> U["Inbox, bell, icon badge, banner"]
+```
+
+| Piece | Role |
+| --- | --- |
+| `DeviceNotifications` | The only code that touches Firebase Messaging and the local notifications plugin: permission, token, taps, schedules, icon badge, one Android channel per category (`kairo_<category>`) |
+| `NotificationSession` | Registers this phone after sign-in (`register_push_device`: token, language, time zone) and forgets it, with everything scheduled, just before sign-out |
+| `LocalScheduler` | Every notification the phone schedules itself, behind the `TaskReminders` and `FocusAlarm` ports. It follows the same settings as the server |
+| `NotificationsRepository` | Inbox and settings over the device cache; marks and settings wait there until sent |
+| `InboxCubit` | The one inbox in memory: the bell, the page, the icon badge and what the banner shows |
+| `NotificationDestination`, `NotificationRouter` | Where each type goes, and going there: the task's detail, the friend's sheet, the streak |
+| `InAppBannerHost` | Shows what arrives while the app is open, over any screen except Focus and the inbox |
+
+- In the foreground a push shows nothing by itself: the inbox row arrives through Realtime and becomes the banner. A streak milestone gets no banner, because the celebration is on screen.
+- Payloads carry a type and ids, never text. Titles and bodies are never logged.
+- Local notifications are not in the inbox. While today is not earned and the streak is 1 or more: 23:00 "about to lose it" and 00:00:01 "lost" (`streakReminderTimes`).
+- Quiet hours delay pushes on the server; on the phone, they move the morning summary and "lost". They never move what the person timed (task reminders, a focus round) nor the 23:00 warning.
+- `KairoApp` shows the full-screen celebration when today is earned, and the lost-streak screen once per lost run (`LostStreakSeen`).
+- iOS pushes are delivered through APNs; setup in [release](../operations/release.md).
 
 ## Focus
 

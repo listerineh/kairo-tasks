@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Every table, bucket and access rule on the server, and the tables on the device |
 | **Audience** | Engineers changing data, security reviewers |
-| **Last reviewed** | 2026-12-30, V 02.10.03 |
+| **Last reviewed** | 2026-12-31, V 02.12.00 |
 
 The source of truth is `supabase/migrations/` (server) and `lib/core/database/app_database.dart` (device). This page describes them; when the two disagree, the code wins and this page is wrong.
 
@@ -41,14 +41,33 @@ One row per account, created by the `handle_new_user` trigger on sign-up.
 | `color` | text | Default `#4A6741` |
 | `calendar_visibility` | text | `public` or `private` (default) |
 | `language` | text | Default `es` |
-| `fcm_token` | text | Write-only: a trigger moves it to `private.push_tokens` and stores null |
+| `fcm_token` | text | Write-only, for apps before `V 02.12.00`: a trigger moves it to `private.push_devices` and stores null |
 | `created_at`, `updated_at` | timestamptz | |
 
 Every signed-in person can read this table, so it must never hold anything private. The `profiles_hide_private_data` trigger enforces it for the two columns above, which stay because installed apps write and stream them.
 
-### `push_tokens`
+### `notifications`
 
-In the `private` schema, which the API does not expose (`V 02.10.03`). One row per account: `user_id` (PK, references `auth.users`, `on delete cascade`), `token` (the latest device) and `updated_at`. Only the `push` function reads it, through `push_token`.
+The inbox: one row per person and notification, written only by `private.notify`. In the Realtime publication; kept 90 days.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `user_id` | uuid | Who it is for |
+| `type` | text | References `private.notification_types`, which gives its category |
+| `actor_id` | uuid | Who did it; null for the streak and system |
+| `task_id` | uuid | The task it is about |
+| `data` | jsonb | `task_title` when it happened, `count` of repeats while unread, `days` of a milestone |
+| `group_key` | text | Repeats with the same key, by the same actor, join the unread row |
+| `read_at`, `created_at` | timestamptz | A repeat moves `created_at` |
+
+### `notification_preferences`
+
+One row per person; no row means the defaults. `tasks`, `social`, `streak` and `focus` hold a level: `all` (phone and inbox), `in_app` (inbox only) or `none`. Also `quiet_hours` (on), `quiet_start` (22:00), `quiet_end` (08:00) and `hide_content` (off). The time zone is that of the device used last.
+
+### `push_devices`
+
+In the `private` schema, which the API does not expose. One row per installation: person, token, platform, language, time zone, app version and last use; at most 10 per person. The app writes it only through `register_push_device` and `unregister_push_device`; only the `push` function reads it.
 
 ### `tasks`
 
@@ -183,7 +202,9 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `task_photos` | All | **Read** | — | — |
 | `task-photos` files | All | **Read** | — | — |
 | `streak_days` | Read, insert | — | — | — |
-| `private.push_tokens` | Write, through `profiles` | — | — | — |
+| `notifications` | Read, mark as read | — | — | — |
+| `notification_preferences` | Read, insert, update | — | — | — |
+| `private.push_devices` | Register and unregister, through functions | — | — | — |
 | `logs` | — | — | — | — |
 
 **Friends' calendars:** `get_public_friend_tasks()` is `SECURITY DEFINER`. It returns accepted friends' tasks with each owner's `calendar_visibility`. Title and description come back only when the calendar is public or the task is shared with the caller; otherwise they are null, and the app draws "Ocupado" (busy) blocks.
@@ -200,10 +221,13 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `private.tasks_check_goal_owner` | Trigger | `KG001` |
 | `private.task_photos_check_owner` | Trigger | `KP001` |
 | `public.nudges_rate_limit` | Trigger | `KN001` |
-| `fcm_*` | Triggers | Push for friend requests, shares, unshares, completions and nudges; `fcm_send` enqueues into `push` |
-| `public.push_read`, `push_delete`, `push_archive` | Definer, service role only | The `push` function's access to the queue |
+| `private.notify(user, type, data)` | Definer | The only way to notify: writes the inbox row, reads the settings, and queues the push for now or for the end of quiet hours |
+| `private.notify_friendship`, `notify_task_share`, `notify_task_change`, `notify_nudge`, `notify_streak_day` | Triggers | Call `private.notify` with a type and ids; never tell the person who acted |
+| `public.register_push_device`, `unregister_push_device` | Signed-in users | This phone starts or stops getting the caller's pushes |
+| `private.owns_task(task, user)` | SQL, definer | Lets the owner share a task without reading `shared_tasks` again |
+| `public.push_batch`, `push_retry`, `push_delete`, `push_archive` | Definer, service role only | The `push` function's access to the queue |
 | `private.profiles_hide_private_data` | Trigger on `profiles` | Moves the push token out and blanks the email before the row is written |
-| `public.push_token`, `push_clear_token` | Definer, service role only | The `push` function's access to the tokens |
+| `public.push_clear_token(token)` | Definer, service role only | Removes a device that Firebase rejects |
 | `public.orphan_task_photo_files(limit)` | Definer, service role only | `task-photos` files with no row, older than a day |
 | `private.are_friends(a, b)`, `private.focus_topic_owner(topic)` | SQL | The `focus:` channel policies |
 | `private.run_logs_retention`, `private.drain_push`, `private.invoke_internal` | Definer | Cron job bodies; `invoke_internal` calls an Edge Function with the Vault key |
@@ -223,11 +247,11 @@ The `private` schema is not exposed by the API, so its functions cannot be calle
 
 ## Queue and jobs
 
-`pgmq` queue `push`: one message per push (`user_id`, `title`, `body`, `data`), read with a 60-second visibility timeout, archived after 5 reads. Jobs: see [Supabase › Scheduled jobs](../operations/supabase.md#scheduled-jobs).
+`pgmq` queue `push`: one message per notification, with only its id (and the devices left, on a partial retry), read with a 60-second visibility timeout, archived after 5 reads. Jobs: see [Supabase › Scheduled jobs](../operations/supabase.md#scheduled-jobs).
 
 ## Realtime
 
-Published tables: `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos`. Each repository refetches when its table changes; see [architecture](architecture.md#realtime). Presence runs on private `focus:<user id>` channels (`RealtimeFocusPresence`).
+Published tables: `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos`, `notifications`. Each repository refetches when its table changes; see [architecture](architecture.md#realtime). Presence runs on private `focus:<user id>` channels (`RealtimeFocusPresence`).
 
 ## On the device (drift, schema v4)
 
