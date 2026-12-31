@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Every table, bucket and access rule on the server, and the tables on the device |
 | **Audience** | Engineers changing data, security reviewers |
-| **Last reviewed** | 2026-12-31, V 02.13.00 |
+| **Last reviewed** | 2026-12-31, V 02.14.00 |
 
 The source of truth is `supabase/migrations/` (server) and `lib/core/database/app_database.dart` (device). This page describes them; when the two disagree, the code wins and this page is wrong.
 
@@ -24,6 +24,7 @@ erDiagram
   profiles ||--o{ activities : does
   tasks ||--o| activities : "recorded as"
   goals ||--o| activities : "recorded as"
+  profiles ||--o{ blocks : "blocks / is blocked"
 ```
 
 `profiles.id` is `auth.users.id`. Deleting an account runs `public.delete_account` (through the `delete-account` Edge Function), and the foreign keys cascade to everything the user owns.
@@ -194,6 +195,22 @@ One row per achievement (`V 02.13.00`), written only by triggers on `tasks`, `go
 
 One row per person and day with something in it: `tasks`, `goals`, `photos`, a `published_` twin of each, and `last_published_at`. Recounted from `activities` on every change.
 
+### `blocks`
+
+Who blocked whom (`V 02.14.00`): `blocker_id`, `blocked_id`, `created_at`. The app writes it only through `block_person` and `unblock_person`. Blocking also ends the friendship or request, removes the shares between the two (each keeps their own tasks) and deletes the notifications each has from the other. Unblocking brings none of that back.
+
+### `private.reports`, `private.removed_content`, `private.moderators`
+
+Reports and their review (`V 02.14.00`). The app can send a report and read nothing back.
+
+| Table | Holds |
+| --- | --- |
+| `private.reports` | Who reports (`null` once their account is gone), whose content, `kind` (`activity`, `photo`, `profile`), `target_id`, the task and photo path if any, `seen_text` as the reporter saw it, `reason`, `note`, `status` (`open`, `removed`, `dismissed`). One per reporter and target. Closed ones are kept 90 days |
+| `private.removed_content` | Tasks and goals whose activity or photo the review took away. Checking the task again does not bring it back |
+| `private.moderators` | The accounts that hear about a new report. Rows are added by hand |
+
+The view `private.open_reports` lists what waits; see [reviewing reports](../operations/supabase.md#8-review-reports).
+
 ### `logs`
 
 Client logs, written only by the `logs` Edge Function with the service role, plus server lines (`device_os = 'server'`) from the jobs and the push queue. No client can read or write them directly. Kept 90 days (`kairo-logs-retention`).
@@ -212,7 +229,7 @@ Client logs, written only by the `logs` Edge Function with the service role, plu
 | Bucket | Public | Limits | Path | Read | Write |
 | --- | --- | --- | --- | --- | --- |
 | `avatars` | Yes | Images | `<user id>/avatar_<time>.<ext>` | Anyone with the URL | Owner's folder |
-| `task-photos` | **No** | JPEG, 1 MB | `<owner id>/<task id>/<photo id>[_thumb].jpg` | Signed URL (1 h) for whoever can see the task | Owner's folder |
+| `task-photos` | **No** | JPEG, 1 MB | `<owner id>/<task id>/<photo id>[_thumb].jpg` | Signed URL (1 h) for whoever can see the task, or a friend who sees its activity in detail; never what they reported or the review removed | Owner's folder |
 
 Photos are resized on the device and re-encoded without EXIF before upload (see [privacy](../security/privacy.md)).
 
@@ -222,16 +239,18 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 
 | Table / bucket | Owner | Shared friend | Accepted friend | Anyone signed in |
 | --- | --- | --- | --- | --- |
-| `profiles` | Read, update | Read | Read | Read |
+| `profiles` | Read, update | Read | Read | Read, unless one of the two blocked the other |
 | `tasks` | All | Read, update | Through `get_public_friend_tasks` only | — |
 | `shared_tasks` | Read, share, unshare | Read | — | — |
 | `friendships` | Read, request, answer (only who was asked), recolor, remove | — | — | — |
 | `nudges` | Send, read own | Send, read own | — | — |
 | `goals` | All | — | — | — |
 | `task_photos` | All | **Read** | — | — |
-| `task-photos` files | All | **Read** | — | — |
+| `task-photos` files | All | **Read** | Read, when they see the activity in detail | — |
 | `streak_days` | Read, insert | — | — | — |
-| `activities`, `activity_days` | Read | — | — | — |
+| `activities`, `activity_days` | Read | — | Through `get_feed` and `get_profile_activity` only | — |
+| `blocks` | Read the ones they made | — | — | — |
+| `private.reports`, `removed_content`, `moderators` | — | — | — | — |
 | `notifications` | Read, mark as read | — | — | — |
 | `notification_preferences` | Read, insert, update | — | — | — |
 | `private.push_devices` | Register and unregister, through functions | — | — | — |
@@ -239,7 +258,9 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 
 **Friends' calendars:** `get_public_friend_tasks()` is `SECURITY DEFINER`. It returns accepted friends' tasks with each owner's `calendar_visibility`. Title and description come back only when the calendar is public or the task is shared with the caller; otherwise they are null, and the app draws "Ocupado" (busy) blocks.
 
-**Friends' activity:** nobody can read it yet. `get_feed` and `get_profile_activity` are the only way, they apply `activity_visibility`, `published` and who can see a shared task, and no app role can execute them until `social-safety` grants them.
+**Friends' activity:** `get_feed` and `get_profile_activity` are the only way (open since `V 02.14.00`). They apply `activity_visibility`, `published`, who can see a shared task, blocks, and what was reported or removed. No screen uses them until the Muro.
+
+**Blocks:** `private.is_blocked(a, b)` is the only place that answers the question, in either direction. The profile and friend request policies, `private.are_friends` and `private.notify` all ask it, so calendars, "En foco", nudges, sharing and activity follow.
 
 **"En foco" channels:** on `realtime.messages`, presence on the private topic `focus:<user id>` can be tracked only by that user and listened to by that user and their accepted friends. Every other private topic is closed.
 
@@ -259,8 +280,13 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `private.log_task`, `log_goal`, `log_streak_day` | Triggers | Write `activities` |
 | `private.recount_activity_day(user, day)` | Definer | Rebuilds one row of `activity_days` |
 | `private.activity_items(viewer, actors, …)` | SQL, definer | Every rule about who sees which activity |
-| `public.get_feed`, `public.get_profile_activity` | Definer, **not granted yet** | A page of the feed; one person's activity and totals |
-| `private.can_see_activity_photo(name)` | SQL, definer, **not connected yet** | Lets friends who see an activity in detail load its photo |
+| `public.get_feed`, `public.get_profile_activity` | Signed-in users; wrappers over `private` | A page of the feed; one person's activity and totals |
+| `private.can_see_activity_photo(name)` | SQL, definer | Lets friends who see an activity in detail load its photo |
+| `public.block_person`, `unblock_person`, `blocked_people` | Signed-in users; wrappers over `private` | Block, undo it, and list who I blocked |
+| `private.is_blocked(a, b)`, `private.hidden_people()` | SQL, definer | Whether one blocked the other; everyone hidden from the caller |
+| `public.report_content(kind, target, reason, note, block)` | Signed-in users; wrapper over `private` | Reports something the caller can see now, and can block its author in the same step |
+| `private.activity_hidden`, `private.photo_hidden` | SQL, definer | What the viewer reported or the review removed |
+| `private.resolve_report(id, outcome)` | Dashboard only | Closes a report: `removed` or `dismissed` |
 | `private.notify(user, type, data)` | Definer | The only way to notify: writes the inbox row, reads the settings, and queues the push for now or for the end of quiet hours |
 | `private.notify_friendship`, `notify_task_share`, `notify_task_change`, `notify_nudge`, `notify_streak_day` | Triggers | Call `private.notify` with a type and ids; never tell the person who acted |
 | `public.register_push_device`, `unregister_push_device` | Signed-in users | This phone starts or stops getting the caller's pushes |
@@ -270,7 +296,7 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `public.push_clear_token(token)` | Definer, service role only | Removes a device that Firebase rejects |
 | `public.orphan_task_photo_files(limit)` | Definer, service role only | `task-photos` files with no row, older than a day |
 | `private.are_friends(a, b)`, `private.focus_topic_owner(topic)` | SQL | The `focus:` channel policies |
-| `private.run_logs_retention`, `private.drain_push`, `private.invoke_internal` | Definer | Cron job bodies; `invoke_internal` calls an Edge Function with the Vault key |
+| `private.run_logs_retention`, `private.run_reports_retention`, `private.drain_push`, `private.invoke_internal` | Definer | Cron job bodies; `invoke_internal` calls an Edge Function with the Vault key |
 | `public.delete_account(target)` | Definer | Removes the user and, by cascade, their data |
 
 The `private` schema is not exposed by the API, so its functions cannot be called over REST.
@@ -281,6 +307,7 @@ The `private` schema is not exposed by the API, so its functions cannot be calle
 | --- | --- | --- |
 | `KG001` | A task joins someone else's goal | Drops the goal from the task |
 | `KN001` | A nudge repeated within 30 minutes | Shows "Ya le diste un empujoncito hace poco" (`NudgeTooSoonFailure`) |
+| `KR001` | More than 20 reports in a day | Says to try again tomorrow (`TooManyReportsFailure`) |
 | `KP001` | A photo for someone else's task | Drops the upload and logs `photos.sync.dropped` |
 | `23503` | Foreign key, row not there yet | Retries (goal before task, task before photo) |
 | `23505` | Unique violation on create | Sends the create again as an update |

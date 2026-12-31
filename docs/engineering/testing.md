@@ -4,14 +4,14 @@
 | --- | --- |
 | **Purpose** | What is tested, how, and what must pass before a change lands |
 | **Audience** | Engineers |
-| **Last reviewed** | 2026-12-31, V 02.13.00 |
+| **Last reviewed** | 2026-12-31, V 02.14.00 |
 
 ## The bar
 
 A change is ready when:
 
 - `flutter analyze` reports no issues;
-- `flutter test` passes (868 tests at V 02.13.00: 682 in the `flutter` job, 186 skipped on a Mac, which are the goldens);
+- `flutter test` passes (893 tests at V 02.14.00: 698 in the `flutter` job, 195 skipped on a Mac, which are the goldens);
 - new or changed screens have reviewed goldens in light, dark and 200% text.
 
 Behavior changes come with tests in the same commit.
@@ -26,8 +26,9 @@ Behavior changes come with tests in the same commit.
 | Widget | Rendering, interaction, accessibility labels, with mocked blocs | `flutter_test`, `MockBloc` / `MockCubit` | `test/features/<feature>/presentation/` |
 | Golden | Pixel snapshots of components and screens | `goldenTest` helper | `test/goldens/` |
 | Database migration | Every drift schema upgrade | drift `SchemaVerifier` | `test/core/database/` |
+| Texts | No key is written twice in an `.arb` file (the last one would win in silence) | `flutter_test` | `test/l10n/` |
 | Docs | Every relative link and anchor in the repository's Markdown resolves | `flutter_test` | `test/docs/` |
-| Database (server) | RLS per role, friend requests, error-code triggers, jobs, notifications (settings, quiet hours, devices), streak days | pgTAP | `supabase/tests/database/` |
+| Database (server) | RLS per role, friend requests, error-code triggers, jobs, notifications (settings, quiet hours, devices), streak days, activity, blocks and reports | pgTAP | `supabase/tests/database/` |
 | Edge Functions | Queue draining and storage cleanup rules | Deno tests | `supabase/functions/*/` |
 
 No end-to-end tests run against a live backend.

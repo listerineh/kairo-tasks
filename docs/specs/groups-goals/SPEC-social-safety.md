@@ -1,6 +1,6 @@
 # Spec: `social-safety`
 
-> Module of [MAP.md](MAP.md). Status: **approved 2026-12-31** with the three recommended answers. Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), point 9.
+> Module of [MAP.md](MAP.md). Status: **approved 2026-12-31** with the three recommended answers; built the same day, `V 02.14.00`. Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), point 9.
 
 ## Objective
 
@@ -51,13 +51,13 @@ While the block lasts, **for both people**:
 
 ### 2. Reporting
 
-Table `reports`, written only by `report_content` and read by nobody in the app.
+Table `private.reports`, written only by `report_content` and read by nobody in the app.
 
 | Column | Notes |
 | --- | --- |
 | `reporter_id`, `reported_id` | Who reports, and whose content it is |
 | `kind` | `activity`, `photo` or `profile` |
-| `activity_id`, `task_id`, `photo_path` | What it points to, when it applies |
+| `target_id`, `task_id`, `photo_path` | The activity, the photo's task or the person; and the task and photo, when it applies |
 | `seen_text` | The title or name as the reporter saw it, copied by the server, because the person can rename or delete it later |
 | `reason` | `offensive`, `private`, `spam`, `other` |
 | `note` | Optional, up to 500 characters, for `other` |
@@ -71,7 +71,7 @@ Table `reports`, written only by `report_content` and read by nobody in the app.
 
 ### 3. Reviewing (the owner)
 
-- `private.moderators` lists the accounts that review. A new report sends them a notification (inbox and push) with no names or titles in it.
+- `private.moderators` lists the accounts that review. A new report sends them a notification (inbox and push) with no names or titles in it. It uses the existing `system` type, so neither the `push` function nor older apps change.
 - The review happens in the Supabase dashboard: a view, `private.open_reports`, and one function, `private.resolve_report(id, 'removed' | 'dismissed')`.
 - `removed` takes the activity and its photo out of every friend's view for good, even if the task is checked again. The task itself stays with its owner.
 - Closing an account for repeated abuse is done by hand in the dashboard; the steps go in the operations guide, with the target of answering within 24 hours.

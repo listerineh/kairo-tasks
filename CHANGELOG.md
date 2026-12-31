@@ -10,6 +10,22 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.14.00 - Block and report (unreleased)
+
+What the Muro needs before anyone sees anyone's activity.
+
+### Added in V 02.14.00
+
+- **Bloquear** a person, from their sheet, a request or a search result. Neither finds the other or gets anything of theirs again, and nobody is told. What you shared stops being shared; each keeps their own tasks.
+- **Reportar** a person or the photo of a shared task, with a reason, and block them in the same step. What you report disappears for you at once.
+- **Personas bloqueadas** (Yo › Cuenta), to undo a block.
+- Friends' activity can now be read from the server, within what each person allows. The Muro that shows it comes next.
+
+### Fixed in V 02.14.00
+
+- "Cerrar sesión" could do nothing: it waited forever for the notification settings.
+- The search for friends said "título o nota".
+
 ## V 02.13.00 - The activity log (unreleased)
 
 The base of the Muro. There is no feed to see yet.

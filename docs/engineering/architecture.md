@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How the app is built: layers, features, state, navigation, realtime |
 | **Audience** | Engineers working on the app |
-| **Last reviewed** | 2026-12-31, V 02.12.00 |
+| **Last reviewed** | 2026-12-31, V 02.14.00 |
 
 Kairo is a Flutter app (iOS and Android) on Supabase. Within each feature it follows Clean Architecture, the code is organized by feature, and state lives in BLoC/Cubit. The reasons for these choices are recorded in [ADR 0001](../adr/0001-clean-architecture-and-bloc.md) and [ADR 0002](../adr/0002-supabase-backend.md). Related pages:
 
@@ -60,7 +60,7 @@ lib/
 │   ├── network/              guardRemote, Reachability, NetworkInfo
 │   ├── errors/               Failure and exception types
 │   ├── services/             haptics, preferences, logger
-│   ├── session/              CurrentUser
+│   ├── session/              CurrentUser, PeopleChanges
 │   ├── widgets/              shared components (KairoButton, KairoCard, KairoSheet, …)
 │   └── constants/ extensions/ models/ utils/
 ├── features/
@@ -71,6 +71,7 @@ lib/
 │   ├── goals/                goals with bead progress
 │   ├── photos/               complete a task with a photo
 │   ├── calendar/             Planear: day, week, month, list
+│   ├── safety/               report and block: the sheet, the dots, blocked people
 │   ├── social/               Juntos: friends, shared tasks, nudges
 │   ├── streak/               stored streak days, streak view, celebration, lost streak
 │   ├── focus/                focus rounds and rests
@@ -110,6 +111,8 @@ abstract class GoalRepository {
 ## Realtime
 
 Repositories subscribe to Supabase Realtime streams on their tables and, on any change, refetch and store the fresh rows (see [offline sync](offline-sync.md#reading)). The published tables are listed in the [data model](data-model.md#realtime).
+
+Blocking or reporting changes what the person may see without changing a row they can read, so Realtime says nothing. `SafetyRepositoryImpl` announces it through `PeopleChanges` (`core/session/`): the friends and calendar repositories refetch when they hear it, and `PeopleChangesSync` (in `lib/app/`) reloads tasks and photos.
 
 ```mermaid
 sequenceDiagram
