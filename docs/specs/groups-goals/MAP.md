@@ -83,6 +83,10 @@ Groups go after the feed so group pages are born with a group feed instead of ge
 4. **Comments** are a later module; reactions only for now.
 5. **Tabs:** Juntos becomes Muro, and Yo becomes the person's profile with settings behind it.
 6. **Per-task "no publicar"** switch in the create sheet.
+7. **Design** (2026-12-31), drawn on the canvas board "Muro":
+   - `feed` and `reactions`: one card per achievement, in order. A tap leaves a paw; holding opens the five reactions.
+   - `social-profile`: the streak large on `ink` with the week's bars, then photos, then the activity list. This replaces the year heatmap planned above.
+   - `social-safety`: one sheet from the card's three dots, with a reason and a switch to block the person too.
 
 ## Revision: notifications (approved 2026-12-30)
 
