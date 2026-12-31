@@ -254,6 +254,12 @@ class ProfileView extends StatelessWidget {
                   )
                 : null,
           ),
+          GroupedRow(
+            leading: const Icon(CupertinoIcons.hand_raised),
+            title: l10n.blockedPeople,
+            showChevron: true,
+            onTap: () => context.push('/profile/blocked'),
+          ),
           if (prefs != null)
             ValueListenableBuilder<bool>(
               valueListenable: prefs.showFocus,

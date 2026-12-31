@@ -9,6 +9,7 @@ import 'package:kairotasks/generated/app_localizations.dart';
 
 import '../core/services/preferences_service.dart';
 import '../core/session/current_user.dart';
+import '../core/session/people_changes.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/goals/domain/goal_progress.dart';
 import '../features/goals/presentation/bloc/goals_bloc.dart';
@@ -24,6 +25,7 @@ import '../features/tasks/presentation/bloc/tasks_bloc.dart';
 import '../features/tasks/presentation/widgets/task_form_sheet.dart';
 import 'di/injection.dart';
 import 'locale/locale_service.dart';
+import 'people_changes_sync.dart';
 import 'router/notification_router.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_service.dart';
@@ -168,48 +170,51 @@ class KairoApp extends StatelessWidget {
                 unawaited(_maybeShowLost(state.streakDays)),
           ),
         ],
-        child: ValueListenableBuilder<ThemeMode>(
-          valueListenable: ThemeService.instance.themeMode,
-          builder: (context, themeMode, _) => ValueListenableBuilder<Locale>(
-            valueListenable: LocaleService.instance.locale,
-            builder: (context, locale, _) => MaterialApp.router(
-              title: 'Kairo',
-              debugShowCheckedModeBanner: false,
-              theme: AppTheme.light,
-              darkTheme: AppTheme.dark,
-              themeMode: themeMode,
-              routerConfig: router,
-              locale: locale,
-              localizationsDelegates:
-                  AppLocalizations.localizationsDelegates +
-                  [
-                    GlobalMaterialLocalizations.delegate,
-                    GlobalWidgetsLocalizations.delegate,
-                    GlobalCupertinoLocalizations.delegate,
-                  ],
-              supportedLocales: const [Locale('es'), Locale('en')],
-              // Status bar icons follow the theme; a dark screen (Focus)
-              // sets its own region on top.
-              builder: (context, child) =>
-                  AnnotatedRegion<SystemUiOverlayStyle>(
-                    value: Theme.of(context).brightness == Brightness.dark
-                        ? SystemUiOverlayStyle.light
-                        : SystemUiOverlayStyle.dark,
-                    child: _WithPreferences(
-                      child: InAppBannerHost(
-                        arrivals: getIt<InboxCubit>().arrivals,
-                        isQuiet: () => const {
-                          '/focus',
-                          '/notifications',
-                        }.contains(getIt<NotificationRouter>().location),
-                        onOpen: (n) {
-                          unawaited(getIt<InboxCubit>().markRead(n));
-                          unawaited(getIt<NotificationRouter>().openItem(n));
-                        },
-                        child: child!,
+        child: PeopleChangesSync(
+          changes: getIt<PeopleChanges>(),
+          child: ValueListenableBuilder<ThemeMode>(
+            valueListenable: ThemeService.instance.themeMode,
+            builder: (context, themeMode, _) => ValueListenableBuilder<Locale>(
+              valueListenable: LocaleService.instance.locale,
+              builder: (context, locale, _) => MaterialApp.router(
+                title: 'Kairo',
+                debugShowCheckedModeBanner: false,
+                theme: AppTheme.light,
+                darkTheme: AppTheme.dark,
+                themeMode: themeMode,
+                routerConfig: router,
+                locale: locale,
+                localizationsDelegates:
+                    AppLocalizations.localizationsDelegates +
+                    [
+                      GlobalMaterialLocalizations.delegate,
+                      GlobalWidgetsLocalizations.delegate,
+                      GlobalCupertinoLocalizations.delegate,
+                    ],
+                supportedLocales: const [Locale('es'), Locale('en')],
+                // Status bar icons follow the theme; a dark screen (Focus)
+                // sets its own region on top.
+                builder: (context, child) =>
+                    AnnotatedRegion<SystemUiOverlayStyle>(
+                      value: Theme.of(context).brightness == Brightness.dark
+                          ? SystemUiOverlayStyle.light
+                          : SystemUiOverlayStyle.dark,
+                      child: _WithPreferences(
+                        child: InAppBannerHost(
+                          arrivals: getIt<InboxCubit>().arrivals,
+                          isQuiet: () => const {
+                            '/focus',
+                            '/notifications',
+                          }.contains(getIt<NotificationRouter>().location),
+                          onOpen: (n) {
+                            unawaited(getIt<InboxCubit>().markRead(n));
+                            unawaited(getIt<NotificationRouter>().openItem(n));
+                          },
+                          child: child!,
+                        ),
                       ),
                     ),
-                  ),
+              ),
             ),
           ),
         ),

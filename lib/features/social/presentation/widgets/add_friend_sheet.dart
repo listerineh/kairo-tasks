@@ -8,6 +8,7 @@ import '../../../../core/widgets/empty_state.dart';
 import '../../../../core/widgets/kairo_button.dart';
 import '../../../../core/widgets/kairo_card.dart';
 import '../../../../core/widgets/kairo_loader.dart';
+import '../../../safety/presentation/widgets/person_safety.dart';
 import '../../domain/entities/person.dart';
 import '../bloc/social_bloc.dart';
 import 'person_avatar.dart';
@@ -189,6 +190,7 @@ class _ResultRow extends StatelessWidget {
           ),
           const SizedBox(width: AppSpacing.spacing8),
           trailing,
+          PersonSafetyButton(userId: person.id, name: person.name),
         ],
       ),
     );

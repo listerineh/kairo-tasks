@@ -21,6 +21,7 @@ import '../../core/network/network_info.dart' as _i892;
 import '../../core/services/haptics_service.dart' as _i239;
 import '../../core/services/preferences_service.dart' as _i103;
 import '../../core/session/current_user.dart' as _i369;
+import '../../core/session/people_changes.dart' as _i30;
 import '../../features/auth/data/datasources/auth_remote_datasource.dart'
     as _i161;
 import '../../features/auth/presentation/bloc/auth_bloc.dart' as _i797;
@@ -84,6 +85,14 @@ import '../../features/profile/data/repositories/profile_repository_impl.dart'
 import '../../features/profile/domain/repositories/profile_repository.dart'
     as _i894;
 import '../../features/profile/presentation/cubit/profile_cubit.dart' as _i36;
+import '../../features/safety/data/datasources/safety_remote_datasource.dart'
+    as _i286;
+import '../../features/safety/data/repositories/safety_repository_impl.dart'
+    as _i402;
+import '../../features/safety/domain/repositories/safety_repository.dart'
+    as _i1050;
+import '../../features/safety/presentation/cubit/blocked_people_cubit.dart'
+    as _i730;
 import '../../features/social/data/repositories/friends_repository_impl.dart'
     as _i880;
 import '../../features/social/data/services/realtime_focus_presence.dart'
@@ -136,13 +145,14 @@ extension GetItInjectableX on _i174.GetIt {
     final registerModule = _$RegisterModule();
     final databaseModule = _$DatabaseModule();
     final deviceNotificationsModule = _$DeviceNotificationsModule();
-    final calendarModule = _$CalendarModule();
-    final tasksModule = _$TasksModule();
     final socialModule = _$SocialModule();
+    final tasksModule = _$TasksModule();
+    final calendarModule = _$CalendarModule();
     gh.lazySingleton<_i454.SupabaseClient>(() => registerModule.supabaseClient);
     gh.lazySingleton<_i895.Connectivity>(() => registerModule.connectivity);
     gh.lazySingleton<_i50.AppDatabase>(() => databaseModule.appDatabase);
     gh.lazySingleton<_i239.HapticsService>(() => _i239.HapticsService());
+    gh.lazySingleton<_i30.PeopleChanges>(() => _i30.PeopleChanges());
     gh.lazySingleton<_i761.DeviceNotifications>(
       () => _i761.DeviceNotifications(),
     );
@@ -173,6 +183,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i836.StreakRemoteDataSource>(
       () => _i836.StreakRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
     );
+    gh.lazySingleton<_i286.SafetyRemoteDataSource>(
+      () => _i286.SafetyRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
+    );
     gh.lazySingleton<_i892.NetworkInfo>(
       () => _i892.NetworkInfoImpl(gh<_i895.Connectivity>()),
     );
@@ -197,32 +210,29 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i276.PhotoLocalStore>(
       () => _i276.DriftPhotoLocalStore(gh<_i50.AppDatabase>()),
     );
-    gh.lazySingleton<_i241.CalendarRepository>(
-      () => _i712.CalendarRepositoryImpl(
-        gh<_i454.SupabaseClient>(),
-        gh<_i369.CurrentUser>(),
-        gh<_i994.JsonCache>(),
-      ),
-    );
     gh.lazySingleton<_i319.GoalLocalStore>(
       () => _i319.DriftGoalLocalStore(gh<_i50.AppDatabase>()),
     );
-    gh.factory<_i410.LoadFriendCalendar>(
-      () => calendarModule.loadFriendCalendar(gh<_i241.CalendarRepository>()),
-    );
-    gh.factory<_i158.WatchCalendarChanges>(
-      () => calendarModule.watchCalendarChanges(gh<_i241.CalendarRepository>()),
-    );
-    gh.factory<_i131.CalendarCubit>(
-      () => _i131.CalendarCubit(
-        gh<_i410.LoadFriendCalendar>(),
-        gh<_i158.WatchCalendarChanges>(),
+    gh.lazySingleton<_i555.FriendsRepository>(
+      () => _i880.FriendsRepositoryImpl(
+        gh<_i454.SupabaseClient>(),
+        gh<_i369.CurrentUser>(),
+        gh<_i994.JsonCache>(),
+        gh<_i30.PeopleChanges>(),
       ),
     );
     gh.lazySingleton<_i14.FocusPresence>(
       () => _i893.RealtimeFocusPresence(
         gh<_i454.SupabaseClient>(),
         gh<_i369.CurrentUser>(),
+      ),
+    );
+    gh.lazySingleton<_i1050.SafetyRepository>(
+      () => _i402.SafetyRepositoryImpl(
+        gh<_i286.SafetyRemoteDataSource>(),
+        gh<_i369.CurrentUser>(),
+        gh<_i994.JsonCache>(),
+        gh<_i30.PeopleChanges>(),
       ),
     );
     gh.factory<_i355.FriendsFocusCubit>(
@@ -235,6 +245,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i892.NetworkInfo>(),
         gh<_i369.CurrentUser>(),
       ),
+    );
+    gh.factory<_i893.GetFriends>(
+      () => socialModule.getFriends(gh<_i555.FriendsRepository>()),
     );
     gh.lazySingleton<_i971.NotificationRouter>(
       () => _i971.NotificationRouter(gh<_i369.CurrentUser>()),
@@ -264,12 +277,8 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i369.CurrentUser>(),
       ),
     );
-    gh.lazySingleton<_i555.FriendsRepository>(
-      () => _i880.FriendsRepositoryImpl(
-        gh<_i454.SupabaseClient>(),
-        gh<_i369.CurrentUser>(),
-        gh<_i994.JsonCache>(),
-      ),
+    gh.factory<_i17.SocialBloc>(
+      () => _i17.SocialBloc(gh<_i555.FriendsRepository>()),
     );
     gh.lazySingleton<_i894.ProfileRepository>(
       () => _i334.ProfileRepositoryImpl(
@@ -278,6 +287,14 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i50.AppDatabase>(),
         gh<_i551.PhotoRepository>(),
         gh<_i994.JsonCache>(),
+      ),
+    );
+    gh.lazySingleton<_i241.CalendarRepository>(
+      () => _i712.CalendarRepositoryImpl(
+        gh<_i454.SupabaseClient>(),
+        gh<_i369.CurrentUser>(),
+        gh<_i994.JsonCache>(),
+        gh<_i30.PeopleChanges>(),
       ),
     );
     gh.lazySingleton<_i55.StreakRepository>(
@@ -319,11 +336,26 @@ extension GetItInjectableX on _i174.GetIt {
     gh.factory<_i580.WatchSyncStatus>(
       () => tasksModule.watchSyncStatus(gh<_i148.TaskRepository>()),
     );
+    gh.factory<_i410.LoadFriendCalendar>(
+      () => calendarModule.loadFriendCalendar(gh<_i241.CalendarRepository>()),
+    );
+    gh.factory<_i158.WatchCalendarChanges>(
+      () => calendarModule.watchCalendarChanges(gh<_i241.CalendarRepository>()),
+    );
     gh.lazySingleton<_i9.FocusAlarm>(
       () => _i295.NotificationFocusAlarm(gh<_i641.LocalScheduler>()),
     );
+    gh.factory<_i730.BlockedPeopleCubit>(
+      () => _i730.BlockedPeopleCubit(gh<_i1050.SafetyRepository>()),
+    );
     gh.lazySingleton<_i415.InboxCubit>(
       () => _i415.InboxCubit(gh<_i563.NotificationsRepository>()),
+    );
+    gh.factory<_i131.CalendarCubit>(
+      () => _i131.CalendarCubit(
+        gh<_i410.LoadFriendCalendar>(),
+        gh<_i158.WatchCalendarChanges>(),
+      ),
     );
     gh.factory<_i157.GoalsBloc>(
       () => _i157.GoalsBloc(gh<_i112.GoalRepository>()),
@@ -338,9 +370,6 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i10.FocusCubit>(
       () => _i10.FocusCubit(gh<_i9.FocusAlarm>()),
     );
-    gh.factory<_i893.GetFriends>(
-      () => socialModule.getFriends(gh<_i555.FriendsRepository>()),
-    );
     gh.lazySingleton<_i295.NotificationSession>(
       () => _i792.NotificationSessionImpl(
         gh<_i454.SupabaseClient>(),
@@ -348,9 +377,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i641.LocalScheduler>(),
         gh<_i563.NotificationsRepository>(),
       ),
-    );
-    gh.factory<_i17.SocialBloc>(
-      () => _i17.SocialBloc(gh<_i555.FriendsRepository>()),
     );
     gh.factory<_i36.ProfileCubit>(
       () => _i36.ProfileCubit(gh<_i894.ProfileRepository>()),
@@ -402,8 +428,8 @@ class _$DatabaseModule extends _i827.DatabaseModule {}
 
 class _$DeviceNotificationsModule extends _i761.DeviceNotificationsModule {}
 
-class _$CalendarModule extends _i371.CalendarModule {}
+class _$SocialModule extends _i684.SocialModule {}
 
 class _$TasksModule extends _i473.TasksModule {}
 
-class _$SocialModule extends _i684.SocialModule {}
+class _$CalendarModule extends _i371.CalendarModule {}

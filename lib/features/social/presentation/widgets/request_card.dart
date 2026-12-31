@@ -4,6 +4,7 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/kairo_card.dart';
 import '../../../../core/widgets/pressable.dart';
+import '../../../safety/presentation/widgets/person_safety.dart';
 import '../../domain/entities/person.dart';
 import 'person_avatar.dart';
 
@@ -18,6 +19,7 @@ class RequestCard extends StatelessWidget {
   });
 
   final FriendRequest request;
+
   /// Null while offline: answering needs the network.
   final VoidCallback? onAccept;
   final VoidCallback? onDecline;
@@ -29,56 +31,82 @@ class RequestCard extends StatelessWidget {
     final from = request.from;
     final username = from.username;
 
+    final who = Row(
+      children: [
+        PersonAvatar(id: from.id, name: from.name, imageUrl: from.avatarUrl),
+        const SizedBox(width: AppSpacing.spacing12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l10n.wantsToJoin(from.name),
+                style: context.typography.headline.copyWith(
+                  color: colors.onInk,
+                ),
+              ),
+              if (username != null && username.isNotEmpty)
+                Text(
+                  '@$username',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: context.typography.footnote.copyWith(
+                    color: colors.onInkSecondary,
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ],
+    );
+    final actions = [
+      PersonSafetyButton(
+        userId: from.id,
+        name: from.name,
+        color: colors.onInkSecondary,
+      ),
+      _RoundButton(
+        icon: CupertinoIcons.xmark,
+        label: l10n.declineRequestFrom(from.name),
+        background: Color.alphaBlend(
+          colors.onInk.withValues(alpha: 0.1),
+          colors.ink,
+        ),
+        foreground: colors.onInk,
+        onTap: onDecline,
+      ),
+      const SizedBox(width: AppSpacing.spacing8),
+      _RoundButton(
+        icon: CupertinoIcons.checkmark_alt,
+        label: l10n.acceptRequestFrom(from.name),
+        background: colors.lime,
+        foreground: colors.onLime,
+        onTap: onAccept,
+      ),
+    ];
+    // With large text the buttons go under the name instead of squeezing it.
+    final large = MediaQuery.textScalerOf(context).scale(1) > 1.3;
+
     return KairoCard(
       style: KairoCardStyle.ink,
       padding: const EdgeInsets.fromLTRB(16, 14, 14, 14),
-      child: Row(
-        children: [
-          PersonAvatar(id: from.id, name: from.name, imageUrl: from.avatarUrl),
-          const SizedBox(width: AppSpacing.spacing12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+      child: large
+          ? Column(
               children: [
-                Text(
-                  l10n.wantsToJoin(from.name),
-                  style: context.typography.headline.copyWith(
-                    color: colors.onInk,
-                  ),
+                who,
+                const SizedBox(height: AppSpacing.spacing8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.end,
+                  children: actions,
                 ),
-                if (username != null && username.isNotEmpty)
-                  Text(
-                    '@$username',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: context.typography.footnote.copyWith(
-                      color: colors.onInkSecondary,
-                    ),
-                  ),
+              ],
+            )
+          : Row(
+              children: [
+                Expanded(child: who),
+                ...actions,
               ],
             ),
-          ),
-          const SizedBox(width: AppSpacing.spacing8),
-          _RoundButton(
-            icon: CupertinoIcons.xmark,
-            label: l10n.declineRequestFrom(from.name),
-            background: Color.alphaBlend(
-              colors.onInk.withValues(alpha: 0.1),
-              colors.ink,
-            ),
-            foreground: colors.onInk,
-            onTap: onDecline,
-          ),
-          const SizedBox(width: AppSpacing.spacing8),
-          _RoundButton(
-            icon: CupertinoIcons.checkmark_alt,
-            label: l10n.acceptRequestFrom(from.name),
-            background: colors.lime,
-            foreground: colors.onLime,
-            onTap: onAccept,
-          ),
-        ],
-      ),
     );
   }
 }

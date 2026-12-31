@@ -233,7 +233,11 @@ class SocialBloc extends Bloc<SocialEvent, SocialState> {
       await _load(emit);
       event.done?.complete();
     });
-    on<_ServerChanged>((_, emit) => _load(emit));
+    on<_ServerChanged>((_, emit) async {
+      await _load(emit);
+      // Someone I just blocked must also leave the search results.
+      if (state.query.isNotEmpty) add(SocialSearchChanged(state.query));
+    });
     on<SocialSearchChanged>(_onSearchChanged);
     on<FriendRequestSent>(_onRequestSent);
     on<FriendRequestAnswered>(_onRequestAnswered);
@@ -258,11 +262,11 @@ class SocialBloc extends Bloc<SocialEvent, SocialState> {
     await _changes?.cancel();
     await _reconnect?.cancel();
     // Coming back online refreshes what was shown from the cache.
-    _reconnect = Reachability.instance.changes
-        .where((online) => online)
-        .listen((_) {
-          if (!isClosed) add(const _ServerChanged());
-        });
+    _reconnect = Reachability.instance.changes.where((online) => online).listen(
+      (_) {
+        if (!isClosed) add(const _ServerChanged());
+      },
+    );
     _changes = _repository.changes().listen((_) {
       _changesTimer?.cancel();
       _changesTimer = Timer(_changesWait, () {

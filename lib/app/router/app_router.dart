@@ -20,6 +20,8 @@ import '../../features/notifications/presentation/pages/notifications_page.dart'
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/profile/presentation/pages/kairo_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/safety/presentation/cubit/blocked_people_cubit.dart';
+import '../../features/safety/presentation/pages/blocked_people_page.dart';
 import '../../features/social/presentation/pages/social_page.dart';
 import '../../features/streak/presentation/pages/streak_page.dart';
 import '../../features/tasks/domain/entities/task_entity.dart';
@@ -168,6 +170,17 @@ class AppRouter {
                       path: 'kairo',
                       name: RouteNames.kairo,
                       builder: (context, state) => const KairoPage(),
+                    ),
+                    GoRoute(
+                      path: 'blocked',
+                      builder: (context, state) => BlocProvider(
+                        create: (_) {
+                          final cubit = getIt<BlockedPeopleCubit>();
+                          unawaited(cubit.load());
+                          return cubit;
+                        },
+                        child: const BlockedPeoplePage(),
+                      ),
                     ),
                     GoRoute(
                       path: 'notifications',
