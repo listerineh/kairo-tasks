@@ -1,6 +1,6 @@
 # Spec: `social-safety`
 
-> Module of [MAP.md](MAP.md). Status: **proposed 2026-12-31**, waiting for the owner. Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), point 9.
+> Module of [MAP.md](MAP.md). Status: **approved 2026-12-31** with the three recommended answers. Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), point 9.
 
 ## Objective
 
