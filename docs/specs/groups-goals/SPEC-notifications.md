@@ -139,3 +139,18 @@ deno test supabase/functions/push # templates, fan-out, stale tokens
 4. **The inbox keeps 90 days.**
 5. **Categories:** Tareas, Social, Racha, Foco and Sistema. Nudges belong to Social.
 6. **Order:** after `kairo-redesign`, before `activity-log`.
+7. **Design:** A, "Buzón".
+
+## As built (`V 02.12.00`)
+
+Where this section and the proposal disagree, this section wins.
+
+1. **Preferences are one level per category** (`all`, `in_app`, `none`) instead of two switches. Foco has no inbox, so only all or none. They are a page, not a sheet.
+2. **The time zone** comes from the device used last, not from the preferences.
+3. **The queue holds only the notification's id**, so no title waits in it.
+4. **Local notifications are not in the inbox.** Quiet hours move the morning summary and "streak lost"; task reminders, "remind me in…" and the end of a focus round keep the time the person gave them.
+5. **Inbox only, never pushed:** a shared task edited and streak milestones.
+6. **The owner hears it when a friend completes a shared task**; before, only friends did.
+7. **The inbox and settings use `JsonCache`**, not tables of their own: they are read whole and never queried.
+8. **`profiles.fcm_token` stays** for installed apps; dropping it waits for a release that registers devices.
+9. **Found on the way:** the share policy recursed since `20261229000003`, so owners could not share; fixed in `20261230000003`.

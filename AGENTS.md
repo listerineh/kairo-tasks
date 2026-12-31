@@ -147,15 +147,16 @@ These live in the handbook; this file does not repeat them.
 
 | Type | Channel | When |
 | ------ | --------- | ------ |
-| Task shared with you | Push (FCM) | Always |
-| Friend request, or request accepted | Push (FCM) | Always |
-| Shared task completed or unshared | Push (FCM) | Only if shared task |
-| Nudge | Push (FCM) | At most one per sender and task every 30 minutes |
+| Task shared with you | Push (FCM) and inbox | Always |
+| Friend request, or request accepted | Push (FCM) and inbox | Always |
+| Shared task completed or unshared | Push (FCM) and inbox | Only if shared task; never to whoever did it |
+| Shared task edited, streak milestone | Inbox only | Always |
+| Nudge | Push (FCM) and inbox | At most one per sender and task every 30 minutes |
 | Task due soon | Local notification | Based on user preference |
-| About to lose the streak | Local notification | 23:00, only if today is not earned and the streak is 1 or more |
-| Streak lost | Local notification | Right after midnight |
+| About to lose the streak | Local notification | 23:00, only if today is not earned and the streak is 1 or more; ignores quiet hours |
+| Streak lost | Local notification | Right after midnight, or when quiet hours end |
 
-The in-app banner does not exist yet; it comes with the `notifications` module.
+Server events go through `private.notify` and local ones through `LocalScheduler`; both obey the person's settings (a level per category, quiet hours). With the app open, Kairo's banner shows instead of a push.
 
 ## Finishing a module
 

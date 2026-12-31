@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What has shipped, what is built but not released, what comes next and in which order |
 | **Audience** | Everyone |
-| **Last reviewed** | 2026-12-30, V 02.11.00 |
+| **Last reviewed** | 2026-12-31, V 02.12.00 |
 
 Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md). Each module gets a spec, which the owner approves before it is built ([ADR 0007](../adr/0007-spec-driven-delivery.md)). Each module that ships is a minor version (`V 02.09.00`, `V 02.10.00`, …). Versions follow the [changelog](../../CHANGELOG.md).
 
@@ -13,8 +13,8 @@ Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md)
 | Stage | What |
 | --- | --- |
 | Released | 2.0.1 (2026-11-12), as an Android APK on GitHub Releases; not in the App Store or Google Play yet |
-| Built, waiting for a release | 2.1 to 2.11 (store readiness, the Kairo 2.2 modules, docs, CI) |
-| Next | `notifications` → Kairo social (`activity-log` → `social-safety` → `feed` → `reactions` → `social-profile`) → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot. See the [capability map](../specs/groups-goals/MAP.md#revision-kairo-social-approved-2026-12-30) and [ADR 0009](../adr/0009-social-activity-feed.md) |
+| Built, waiting for a release | 2.1 to 2.12 (store readiness, the Kairo 2.2 modules, docs, CI) |
+| Next | Kairo social (`activity-log` → `social-safety` → `feed` → `reactions` → `social-profile`) → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot. See the [capability map](../specs/groups-goals/MAP.md#revision-kairo-social-approved-2026-12-30) and [ADR 0009](../adr/0009-social-activity-feed.md) |
 | Last | The first App Store and Google Play release |
 | Later | Recap with photos, an admin panel, subtasks, widgets |
 
@@ -45,16 +45,17 @@ All of these are on `main` or in review, and pass CI. None has been released yet
 | 2.9 | Supabase platform: hardening, scheduled jobs, push queue with retries, "En foco" in Juntos, database tests in CI | [SPEC-supabase-platform](../specs/groups-goals/SPEC-supabase-platform.md) |
 | 2.10 | The streak as a moment: stored streak days, its own view, a full-screen celebration, milestones, a 23:00 warning. 2.10.1: faster CI ([SPEC-ci-speed](../specs/groups-goals/SPEC-ci-speed.md)). 2.10.2: the lost-streak screen and quick task actions | [SPEC-streak](../specs/groups-goals/SPEC-streak.md) |
 | 2.11 | Kairo redrawn: a silhouette per mood, movement with weight, more cat things, petting | [SPEC-kairo-redesign](../specs/groups-goals/SPEC-kairo-redesign.md) |
+| 2.12 | Notifications: a synced inbox, every device in its language, topics and quiet hours that work, an in-app banner, taps that open the exact screen | [SPEC-notifications](../specs/groups-goals/SPEC-notifications.md) |
 
 ## Next modules
 
-Each needs its spec approved first; `notifications` already has [one](../specs/groups-goals/SPEC-notifications.md). The Kairo social modules (`activity-log` to `social-profile`) go between `notifications` and `groups`: the [capability map](../specs/groups-goals/MAP.md) has the full build order.
+Each needs its spec approved first. The Kairo social modules (`activity-log` to `social-profile`) go before `groups`: the [capability map](../specs/groups-goals/MAP.md) has the full build order.
 
 ```mermaid
 flowchart LR
   P[supabase-platform ✓] --> S[streak ✓]
   S --> R[kairo-redesign ✓]
-  P --> N[notifications]
+  P --> N[notifications ✓]
   R -. then .-> N
   P --> G[groups]
   G --> GT[group-tasks]
@@ -65,10 +66,9 @@ flowchart LR
 
 | Order | Module | Outcome | Depends on | Version |
 | --- | --- | --- | --- | --- |
-| 1 | `notifications` | One professional system for in-app and push: a synced inbox, every device in its language, preferences and quiet hours that work, grouped pushes, an in-app banner, taps that open the exact screen | `supabase-platform` ✓ | 2.12 |
-| 2 | `groups` | Groups of up to 20 people, roles (owner, admin, member), invite by link, group settings, a Grupos section in Juntos | `supabase-platform` ✓ (Presence); adds its invite tokens | — |
-| 3 | `group-tasks` | Tasks for the whole group or some members, visibility rules per group (the strictest of group and personal privacy wins), group push | `groups` | — |
-| 4 | `group-goals` | Goals owned by a group, progress across members, each member's part | `goals`, `group-tasks` | — |
+| 1 | `groups` | Groups of up to 20 people, roles (owner, admin, member), invite by link, group settings, a Grupos section in Juntos | `supabase-platform` ✓ (Presence); adds its invite tokens | — |
+| 2 | `group-tasks` | Tasks for the whole group or some members, visibility rules per group (the strictest of group and personal privacy wins), group push | `groups` | — |
+| 3 | `group-goals` | Goals owned by a group, progress across members, each member's part | `goals`, `group-tasks` | — |
 | any | `calendar-sync` | Kairo tasks in a "Kairo" calendar on the phone (Apple Calendar and Google accounts), one-way, opt-in from Yo, ready for two-way later | — | — |
 
 Invite links need the portfolio (`listerineh.dev`) to host `apple-app-site-association` and `assetlinks.json` before `groups` ships.

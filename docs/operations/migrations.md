@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How a schema change is written, tested, approved, applied and rolled back |
 | **Audience** | Engineers changing the database, the owner applying changes |
-| **Last reviewed** | 2026-12-30, V 02.10.03 |
+| **Last reviewed** | 2026-12-31, V 02.12.00 |
 
 The production project is the live database for every user. Changes to it go through this process, with no exceptions.
 
@@ -51,7 +51,10 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-Nothing.
+| Migration | Order |
+| --- | --- |
+| `20261230000003_fix_task_sharing.sql` | Any time. Until then, sharing a task from the app fails |
+| `20261230000004_notifications.sql`, `20261230000005_notification_triggers.sql` | Together, right after deploying the new `push` function. Pushes already queued at that moment are dropped |
 
 Next, with the owner's OK: remove the old `fcm` function once the push queue has run in production for a week (after 2027-01-06).
 

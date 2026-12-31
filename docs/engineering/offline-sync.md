@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How Kairo works without a connection, and how changes reach the server |
 | **Audience** | Engineers touching repositories, data sources or the local database |
-| **Last reviewed** | 2026-12-30, V 02.10.02 |
+| **Last reviewed** | 2026-12-31, V 02.12.00 |
 
 Principle: **the device is the first copy.** Screens render from what is stored on the phone; the network refreshes it. A write is shown at once and sent later. The only actions that need a connection are those that make no sense without one (signing out, searching for people), and they say so inline ("Necesita conexión") instead of failing.
 
@@ -16,6 +16,7 @@ Principle: **the device is the first copy.** Screens render from what is stored 
 | Goals | Yes | Goal outbox |
 | Streak | Yes | Earned days are written on the device, sent later |
 | Task photos | Yes | Files on the device, then the photo outbox |
+| Notifications: read, mark, change settings | Yes | `JsonCache`; marks and settings wait there and are sent later |
 | Search, Lista, Algún día | Yes | Reads the cached tasks |
 | Profile, friends, requests, friends' calendars | Read only | `JsonCache` (last good copy) |
 | Avatars and others' photos already seen | Yes | `cached_network_image` disk cache |
@@ -92,9 +93,11 @@ Photo uploads read the bytes from the device copy, so a photo taken offline need
 
 Streak days need no outbox: rows are only added, so `streak_days` marks the unsent ones (`synced`), and the server's days are merged in on refresh. There is nothing to conflict.
 
+Notifications need no outbox either. A mark is an id and the time of what was seen, so a repeat after it stays unread. The settings are one row, sent whole; a choice not sent yet wins over the server's.
+
 ## Sign-out and account deletion
 
-Signing out keeps the rows, keyed by user, so the same account opens instantly next time; another account never reads them.
+Signing out unregisters the phone for pushes and cancels every scheduled notification. It keeps the rows, keyed by user, so the same account opens instantly next time; another account never reads them.
 
 Deleting the account calls the `delete-account` Edge Function, which removes avatar and photo files from Storage before the database cascade. On the device, `ProfileRepositoryImpl.deleteAccount` then clears everything of that account (below).
 

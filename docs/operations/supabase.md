@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Standing up the backend on a new Supabase project |
 | **Audience** | Operators |
-| **Last reviewed** | 2026-12-30, V 02.10.03 |
+| **Last reviewed** | 2026-12-31, V 02.12.00 |
 
 How to stand up Kairo's backend on a fresh Supabase project. Everything the database needs is in `supabase/migrations/`; this guide covers the parts that live outside the repo (secrets, auth providers, function deploys) and the app config that points at the project.
 
@@ -34,10 +34,10 @@ supabase db push
 
 | Area | What |
 | --- | --- |
-| Tables | `profiles`, `tasks`, `shared_tasks`, `friendships`, `nudges`, `goals`, `task_photos`, `streak_days`, `logs` (with RLS) |
-| Functions | `handle_new_user` (profile on sign-up), `update_updated_at`, `tasks_set_completed_at`, `get_public_friend_tasks` (friend calendars), `fcm_*` push triggers (they enqueue into `push`) |
+| Tables | `profiles`, `tasks`, `shared_tasks`, `friendships`, `nudges`, `goals`, `task_photos`, `streak_days`, `notifications`, `notification_preferences`, `logs` (with RLS) |
+| Functions | `handle_new_user` (profile on sign-up), `update_updated_at`, `tasks_set_completed_at`, `get_public_friend_tasks` (friend calendars), `private.notify` and its triggers (they write the inbox and enqueue into `push`) |
 | Storage | Public `avatars` bucket (2 MB, JPEG/PNG/WebP) and its policies |
-| Realtime | `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos` in `supabase_realtime`; policies on `realtime.messages` for the private `focus:<user id>` channels |
+| Realtime | `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos`, `notifications` in `supabase_realtime`; policies on `realtime.messages` for the private `focus:<user id>` channels |
 | Extensions | `pg_net`, `supabase_vault`, `pg_cron`, `pgmq` |
 | Queue | `push` (pgmq), drained by the `push` function |
 | Cron jobs | See [Scheduled jobs](#scheduled-jobs) |
@@ -47,7 +47,7 @@ supabase db push
 After applying, **Advisors → Security** should only list:
 
 - `logs`: RLS with no policies, on purpose; only the Edge Functions and the jobs write it.
-- `private.push_tokens`: RLS with no policies, on purpose; only the `push` function reads it, through `push_token`.
+- `private.push_devices`: RLS with no policies, on purpose; the app registers through functions and only the `push` function reads it.
 - `get_public_friend_tasks`: definer and callable by signed-in users, because the calendar needs it. It sends task titles only for public calendars or tasks shared with the caller.
 - `pg_net` in `public`: accepted. Moving it means dropping and recreating the extension, which breaks the push triggers.
 - Leaked-password protection, if the plan does not offer it.
@@ -69,7 +69,7 @@ To change one later: `select vault.update_secret((select id from vault.secrets w
 
 | Function | Called by | JWT verification | Role |
 | --- | --- | --- | --- |
-| `push` | The `kairo-push-drain` job through `pg_net` | Off; checks `x-fcm-internal-key` | Drains the `push` queue: sends each message through Firebase Cloud Messaging, retries failures, clears stale tokens |
+| `push` | The `kairo-push-drain` job through `pg_net` | Off; checks `x-fcm-internal-key` | Drains the `push` queue: sends each notification to every device of the person, in its language, through Firebase Cloud Messaging, retries failures, clears stale tokens |
 | `storage-cleanup` | The `kairo-orphan-photos` job through `pg_net` | Off; checks `x-fcm-internal-key` | Removes `task-photos` files with no row, through the Storage API |
 | `fcm` | Nothing since V 02.09.00 | Off; checks `x-fcm-internal-key` | The old direct sender. Kept for a week after the queue reaches production, then removed |
 | `logs` | The app (`LoggerService`) | On, plus `x-logs-key` | Writes client logs to `public.logs` with the service role |
@@ -102,6 +102,7 @@ Created by the migrations with `pg_cron`, by name, so applying again replaces th
 | Job | When (UTC) | What |
 | --- | --- | --- |
 | `kairo-logs-retention` | Daily, 03:00 | Deletes `logs` older than 90 days |
+| `kairo-notifications-retention` | Daily, 03:15 | Deletes `notifications` older than 90 days |
 | `kairo-orphan-photos` | Sunday, 04:00 | Calls `storage-cleanup`: up to 1,000 `task-photos` files with no row, older than 24 hours |
 | `kairo-push-drain` | Every 10 seconds | Calls `push` only when the queue has a message ready |
 
