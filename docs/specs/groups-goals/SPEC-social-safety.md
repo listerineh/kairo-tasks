@@ -16,7 +16,7 @@ Both stores ask for this before an app shows people content made by others: a wa
 | --- | --- | --- |
 | Profiles | Any signed-in person can read every profile and find it by username | A block must hide the profile, not only the friendship |
 | Friendship | Opens calendar, "En foco", nudges, sharing and, soon, activity | Ending it closes most doors at once |
-| Friend requests | Being fixed apart: whoever asked could accept their own request | That fix goes first; without it, being asked for consent means nothing |
+| Friend requests | Only the person who was asked can accept (fixed 2026-12-31, already in production) | A friendship is real consent, so blocking can rely on it |
 | "Quitar amigo" | Ends the friendship; tasks already shared stay shared | A block has to do more |
 | Notifications | Everything goes through `private.notify`, which knows who acted | One place to silence a blocked person |
 | Shared photos | A friend with a shared task sees its photo | They can already need to report one |
