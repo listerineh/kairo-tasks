@@ -66,7 +66,7 @@ class _AddFriendSheetState extends State<AddFriendSheet> {
               onChanged: (q) =>
                   context.read<SocialBloc>().add(SocialSearchChanged(q)),
               decoration: InputDecoration(
-                hintText: l10n.searchHint,
+                hintText: l10n.friendSearchHint,
                 prefixIcon: Icon(
                   CupertinoIcons.search,
                   color: colors.labelSecondary,
