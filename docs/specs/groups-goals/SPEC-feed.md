@@ -1,6 +1,6 @@
 # Spec: `feed` (el Muro)
 
-> Module of [MAP.md](MAP.md). Status: **draft, waiting for the owner's approval**. Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), points 3, 4, 10 and 11. Design: "Tarjetas", chosen 2026-12-31 on the canvas board "Muro".
+> Module of [MAP.md](MAP.md). Status: **approved 2026-12-31** with the three recommended answers. Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), points 3, 4, 10 and 11. Design: "Tarjetas", chosen 2026-12-31 on the canvas board "Muro".
 
 ## Objective
 
