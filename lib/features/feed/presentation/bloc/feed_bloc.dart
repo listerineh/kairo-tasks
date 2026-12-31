@@ -205,13 +205,12 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     await _load(emit, replace: event.atTop);
   }
 
-  Future<void> _stopListening() async {
-    final open = [?_news, ?_reconnect];
+  /// Lets go of both at once: opening again right away must listen anew.
+  void _stopListening() {
+    unawaited(_news?.cancel());
+    unawaited(_reconnect?.cancel());
     _news = null;
     _reconnect = null;
-    for (final subscription in open) {
-      await subscription.cancel();
-    }
   }
 
   /// Reads the first page. With [replace] it takes the place of the list;
@@ -320,7 +319,7 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
   @override
   Future<void> close() async {
     await _peopleChanges.cancel();
-    await _stopListening();
+    _stopListening();
     return super.close();
   }
 }

@@ -17,16 +17,17 @@ sealed class NotificationDestination extends Equatable {
       NotificationType.nudge ||
       NotificationType.taskShared ||
       NotificationType.taskCompleted ||
-      NotificationType.taskEdited => task ?? const PageDestination('/social'),
+      NotificationType.taskEdited =>
+        task ?? const PageDestination('/social/friends'),
       NotificationType.taskReminder =>
         task ?? const PageDestination('/dashboard'),
       NotificationType.friendAccepted when actorId != null => FriendDestination(
         actorId,
       ),
-      // The request card is the first thing on Juntos.
+      // The request card is the first thing in Amigos.
       NotificationType.friendRequest ||
       NotificationType.friendAccepted ||
-      NotificationType.taskUnshared => const PageDestination('/social'),
+      NotificationType.taskUnshared => const PageDestination('/social/friends'),
       NotificationType.streakMilestone ||
       NotificationType.streakClose ||
       NotificationType.streakLost => const PageDestination('/dashboard/streak'),
@@ -51,7 +52,7 @@ class TaskDestination extends NotificationDestination {
   List<Object?> get props => [taskId];
 }
 
-/// The friend's sheet, on Juntos.
+/// The friend's sheet, in Amigos.
 class FriendDestination extends NotificationDestination {
   const FriendDestination(this.friendId);
 

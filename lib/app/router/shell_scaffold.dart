@@ -8,7 +8,7 @@ import '../../core/extensions/context_extensions.dart';
 import '../../core/widgets/kairo_tab_bar.dart';
 import '../../features/tasks/presentation/widgets/task_form_sheet.dart';
 
-/// The app shell: four tabs (Hoy, Planear, Juntos, Yo) in the floating
+/// The app shell: four tabs (Hoy, Planear, Muro, Yo) in the floating
 /// `KairoTabBar`, with "new task" in the middle (docs/engineering/design-system.md
 /// § Navigation). Content scrolls under the bar.
 class ShellScaffold extends StatelessWidget {
@@ -45,7 +45,7 @@ class ShellScaffold extends StatelessWidget {
           KairoTabItem(
             icon: CupertinoIcons.person_2,
             activeIcon: CupertinoIcons.person_2_fill,
-            label: l10n.navTogether,
+            label: l10n.navFeed,
           ),
           KairoTabItem(
             icon: CupertinoIcons.person_crop_circle,

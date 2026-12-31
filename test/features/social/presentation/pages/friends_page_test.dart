@@ -7,7 +7,7 @@ import 'package:kairotasks/features/social/domain/entities/friend.dart';
 import 'package:kairotasks/features/social/domain/entities/person.dart';
 import 'package:kairotasks/features/social/presentation/bloc/social_bloc.dart';
 import 'package:kairotasks/features/social/presentation/cubit/friends_focus_cubit.dart';
-import 'package:kairotasks/features/social/presentation/pages/social_page.dart';
+import 'package:kairotasks/features/social/presentation/pages/friends_page.dart';
 import 'package:kairotasks/features/tasks/domain/entities/task_entity.dart';
 import 'package:kairotasks/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:kairotasks/generated/app_localizations.dart';
@@ -65,7 +65,7 @@ void main() {
               BlocProvider<SocialBloc>.value(value: social),
               BlocProvider(create: (_) => FriendsFocusCubit(NoFocusPresence())),
             ],
-            child: const SocialView(),
+            child: const FriendsView(),
           ),
         ),
       ),

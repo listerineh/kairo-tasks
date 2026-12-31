@@ -41,7 +41,7 @@ class NotificationRouter {
       case FriendDestination(:final friendId):
         // The time makes a second tap on the same friend a new request.
         router.go(
-          '/social?friend=$friendId'
+          '/social/friends?friend=$friendId'
           '&at=${DateTime.now().millisecondsSinceEpoch}',
         );
       case TaskDestination(:final taskId):
@@ -59,7 +59,7 @@ class NotificationRouter {
     final task = await findTask(bloc.stream, bloc.state, taskId, _taskWait);
     if (!context.mounted) return;
     if (task != null) return showTaskDetail(context, task);
-    router.go('/social');
+    router.go('/social/friends');
     showTaskGone(context);
   }
 

@@ -5,7 +5,7 @@ import 'package:kairotasks/features/social/domain/entities/friend.dart';
 import 'package:kairotasks/features/social/domain/entities/person.dart';
 import 'package:kairotasks/features/social/presentation/bloc/social_bloc.dart';
 import 'package:kairotasks/features/social/presentation/cubit/friends_focus_cubit.dart';
-import 'package:kairotasks/features/social/presentation/pages/social_page.dart';
+import 'package:kairotasks/features/social/presentation/pages/friends_page.dart';
 import 'package:kairotasks/features/tasks/domain/entities/task_entity.dart';
 import 'package:kairotasks/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:mocktail/mocktail.dart';
@@ -78,13 +78,13 @@ void main() {
             ),
           ),
         ],
-        child: SocialView(now: now),
+        child: FriendsView(now: now),
       ),
     );
   }
 
   goldenTest(
-    'social_page',
+    'friends_page',
     size: const Size(390, 900),
     builder: (context) => page(
       context,
@@ -98,7 +98,7 @@ void main() {
   );
 
   goldenTest(
-    'social_page_empty',
+    'friends_page_empty',
     size: const Size(390, 520),
     builder: (context) =>
         page(context, const SocialState(status: SocialStatus.ready)),
