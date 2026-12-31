@@ -27,7 +27,7 @@ Behavior changes come with tests in the same commit.
 | Golden | Pixel snapshots of components and screens | `goldenTest` helper | `test/goldens/` |
 | Database migration | Every drift schema upgrade | drift `SchemaVerifier` | `test/core/database/` |
 | Docs | Every relative link and anchor in the repository's Markdown resolves | `flutter_test` | `test/docs/` |
-| Database (server) | RLS per role, error-code triggers, jobs, notifications (settings, quiet hours, devices), streak days | pgTAP | `supabase/tests/database/` |
+| Database (server) | RLS per role, friend requests, error-code triggers, jobs, notifications (settings, quiet hours, devices), streak days | pgTAP | `supabase/tests/database/` |
 | Edge Functions | Queue draining and storage cleanup rules | Deno tests | `supabase/functions/*/` |
 
 No end-to-end tests run against a live backend.
