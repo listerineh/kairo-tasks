@@ -23,8 +23,8 @@ begin
   execute 'set local role authenticated';
 end $$;
 
--- This person's session for the reading functions, which the app may not
--- call yet: the claims without the role.
+-- This person's session for the reading functions, without the role, so the
+-- helpers below can keep using the test's own tables.
 create function pg_temp.view_as(uid uuid) returns void
 language plpgsql as $$
 begin
@@ -157,14 +157,12 @@ select throws_ok($$delete from public.activities$$, '42501', null,
   'nobody can delete an activity');
 select throws_ok($$update public.activity_days set tasks = 99$$, '42501', null,
   'nobody can change their counts');
-select throws_ok($$select * from public.get_feed()$$, '42501', null,
-  'the feed is closed to the app until people can be blocked');
+select lives_ok($$select * from public.get_feed()$$, 'the app can read the feed');
+select isnt(public.get_profile_activity((select ana from ids)), null,
+  'and the activity of a profile');
 select throws_ok(
-  $$select public.get_profile_activity((select ana from ids))$$, '42501', null,
-  'and so is the activity of a profile');
-select throws_ok(
-  $$select private.can_see_activity_photo('a/b/c.jpg')$$, '42501', null,
-  'and so is the rule for photos');
+  $$select * from private.activity_items((select leo from ids), array[(select ana from ids)], null, null, 9)$$,
+  '42501', null, 'but not choose who is looking');
 select is((select count(*) from public.activities)::int, 3, 'I see my activities');
 reset role;
 
