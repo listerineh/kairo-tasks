@@ -51,9 +51,7 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-| Migration | Order |
-| --- | --- |
-| `20261230000004_notifications.sql`, `20261230000005_notification_triggers.sql` | Together, right after deploying the new `push` function. Pushes already queued at that moment are dropped |
+Nothing.
 
 Next, with the owner's OK: remove the old `fcm` function once the push queue has run in production for a week (after 2027-01-06).
 
@@ -70,3 +68,5 @@ The last ones applied to production:
 | `20261230000001_streak_days.sql` | 2026-12-30 |
 | `20261230000002_profile_private_data.sql` | 2026-12-30, with the new `push` deployed first |
 | `20261230000003_fix_task_sharing.sql` | 2026-12-31 |
+| `20261230000004_notifications.sql` | 2026-12-31, with `push` v3 deployed first |
+| `20261230000005_notification_triggers.sql` | 2026-12-31 |
