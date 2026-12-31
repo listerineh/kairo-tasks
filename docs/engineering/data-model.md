@@ -113,6 +113,8 @@ Unique on `(task_id, shared_with_id)`.
 | `requester_color`, `addressee_color` | text | Each side's color for the other, default `#6B8FA3` |
 | `created_at` | timestamptz | |
 
+- A request always starts as `pending`, and only the addressee can change `status`. The app can write only `status` and the colors, so who asked whom never changes.
+
 ### `nudges`
 
 A gentle push about a shared task.
@@ -223,7 +225,7 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `profiles` | Read, update | Read | Read | Read |
 | `tasks` | All | Read, update | Through `get_public_friend_tasks` only | — |
 | `shared_tasks` | Read, share, unshare | Read | — | — |
-| `friendships` | Read, request, answer, recolor, remove | — | — | — |
+| `friendships` | Read, request, answer (only who was asked), recolor, remove | — | — | — |
 | `nudges` | Send, read own | Send, read own | — | — |
 | `goals` | All | — | — | — |
 | `task_photos` | All | **Read** | — | — |
@@ -253,6 +255,7 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `public.nudges_rate_limit` | Trigger | `KN001` |
 | `public.tasks_set_completed_at`, `private.goals_set_completed_day` | Triggers | Check the time and day of a completion |
 | `private.tasks_keep_owner_choices` | Trigger on `tasks` | Only the owner changes `owner_id` and `published` |
+| `private.friendships_check_answer` | Trigger on `friendships` | Only who was asked changes `status` |
 | `private.log_task`, `log_goal`, `log_streak_day` | Triggers | Write `activities` |
 | `private.recount_activity_day(user, day)` | Definer | Rebuilds one row of `activity_days` |
 | `private.activity_items(viewer, actors, …)` | SQL, definer | Every rule about who sees which activity |

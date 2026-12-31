@@ -51,6 +51,8 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
+`20261231000003_friend_requests_consent.sql` closes a hole that is open in production: whoever sent a friend request could accept it themselves. It works with every app version and does not depend on the two below, so it can go first. Rollback: in its header.
+
 Apply these **before** releasing `V 02.13.00`: that app sends `completed_day` and `published`, and an old database rejects those writes, which the outbox then drops.
 
 | Migration | What it does |

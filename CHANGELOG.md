@@ -27,6 +27,7 @@ The base of the Muro. There is no feed to see yet.
 ### Security in V 02.13.00
 
 - A friend with a shared task could make it theirs. Now only its owner stays its owner.
+- Whoever sent a friend request could accept it themselves by writing to the server directly. Now only the person who was asked can.
 
 ## V 02.12.00 - Notifications (unreleased)
 
