@@ -1,4 +1,5 @@
 import 'package:dartz/dartz.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -97,6 +98,49 @@ void main() {
       const TaskCreateRequested(title: 'Buy milk', sharedWith: []),
     );
     expect(find.byType(TaskFormSheet), findsNothing);
+  });
+
+  group("Don't publish", () {
+    final toggle = find.byType(CupertinoSwitch);
+
+    TaskEntity task({String owner = 'me', bool published = true}) => TaskEntity(
+      id: 't1',
+      ownerId: owner,
+      title: 'Doctor',
+      published: published,
+      createdAt: DateTime(2026),
+    );
+
+    testWidgets('is off for a new task and creates it private', (tester) async {
+      await open(tester);
+      expect(tester.widget<CupertinoSwitch>(toggle).value, isFalse);
+      await tester.enterText(find.byType(TextField).first, 'Doctor');
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+      expect((lastEvent() as TaskCreateRequested).published, isFalse);
+    });
+
+    testWidgets('an edit sends it only when it changed', (tester) async {
+      await open(tester, task: task(published: false));
+      expect(tester.widget<CupertinoSwitch>(toggle).value, isTrue);
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+      expect((lastEvent() as TaskEdited).draft.published, isNull);
+
+      await open(tester, task: task(published: false));
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      await tester.tap(saveButton());
+      await tester.pumpAndSettle();
+      expect((lastEvent() as TaskEdited).draft.published, isTrue);
+    });
+
+    testWidgets("is not offered on someone else's task", (tester) async {
+      await open(tester, task: task(owner: 'ana'));
+      expect(toggle, findsNothing);
+    });
   });
 
   testWidgets('Add is disabled until there is a title', (tester) async {

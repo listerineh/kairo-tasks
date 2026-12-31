@@ -655,5 +655,17 @@
   "notifBlockedHint": "El teléfono no deja que Kairo te avise. Si no aparece la pregunta, actívalas en los ajustes del teléfono.",
   "notifPrivacy": "Privacidad",
   "notifOfflineTitle": "Sin conexión",
-  "notifOfflineBody": "Tus novedades aparecerán aquí cuando vuelva."
+  "notifOfflineBody": "Tus novedades aparecerán aquí cuando vuelva.",
+  "activityVisibility": "Quién ve tu actividad",
+  "activityDetails": "Todo",
+  "activityDetailsHint": "Título, meta y foto de lo que completas",
+  "activityDetailsExample": "Regar las plantas",
+  "activityCounts": "Solo cuántas",
+  "activityCountsHint": "Un número por día, sin decir qué",
+  "activityCountsExample": "5 tareas hoy",
+  "activityNone": "Nada",
+  "activityNoneHint": "Tus amigos solo ven tus totales",
+  "activityFriendsOnly": "Solo tus amigos. Nadie más puede verla.",
+  "taskDontPublish": "No publicar",
+  "taskDontPublishHint": "Tus amigos no la ven ni la cuentan"
 }

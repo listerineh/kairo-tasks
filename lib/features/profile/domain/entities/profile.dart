@@ -1,5 +1,17 @@
 import 'package:equatable/equatable.dart';
 
+/// What friends receive of my activity.
+enum ActivityVisibility {
+  /// Each achievement, with its title, goal and photo.
+  details,
+
+  /// One line per day with how many.
+  counts,
+
+  /// Nothing; the profile keeps the totals.
+  none,
+}
+
 /// The signed-in user's profile.
 class Profile extends Equatable {
   const Profile({
@@ -10,6 +22,7 @@ class Profile extends Equatable {
     this.avatarUrl,
     this.color,
     this.calendarPublic = false,
+    this.activityVisibility = ActivityVisibility.counts,
     this.memberSince,
   });
 
@@ -25,9 +38,15 @@ class Profile extends Equatable {
   /// Whether accepted friends see my dated tasks in their calendar.
   final bool calendarPublic;
 
+  final ActivityVisibility activityVisibility;
+
   final DateTime? memberSince;
 
-  Profile copyWith({String? color, bool? calendarPublic}) => Profile(
+  Profile copyWith({
+    String? color,
+    bool? calendarPublic,
+    ActivityVisibility? activityVisibility,
+  }) => Profile(
     id: id,
     displayName: displayName,
     username: username,
@@ -35,6 +54,7 @@ class Profile extends Equatable {
     avatarUrl: avatarUrl,
     color: color ?? this.color,
     calendarPublic: calendarPublic ?? this.calendarPublic,
+    activityVisibility: activityVisibility ?? this.activityVisibility,
     memberSince: memberSince,
   );
 
@@ -47,6 +67,7 @@ class Profile extends Equatable {
     avatarUrl,
     color,
     calendarPublic,
+    activityVisibility,
     memberSince,
   ];
 }

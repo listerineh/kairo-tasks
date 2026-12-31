@@ -165,7 +165,10 @@ class GoalRepositoryImpl implements GoalRepository {
 
   @override
   Future<Either<Failure, Unit>> setCompletedAt(String id, DateTime? at) =>
-      _write(id, {'completed_at': at == null ? null : GoalModel.time(at)});
+      _write(id, {
+        'completed_at': at == null ? null : GoalModel.time(at),
+        'completed_day': at == null ? null : GoalModel.day(at.toLocal()),
+      });
 
   @override
   Future<Either<Failure, Unit>> setArchived(

@@ -11,6 +11,7 @@ import 'package:kairotasks/features/tasks/data/sync/pending_op.dart';
 import 'package:kairotasks/features/tasks/domain/entities/task_draft.dart';
 import 'package:kairotasks/features/tasks/domain/entities/task_entity.dart';
 import 'package:kairotasks/features/tasks/domain/entities/task_sync_status.dart';
+import 'package:kairotasks/features/tasks/domain/streak.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/mocks.dart';
@@ -235,11 +236,56 @@ void main() {
   });
 
   group('sending', () {
-    test('completing sends only the status column', () async {
+    test('completing sends when it happened and its local day', () async {
       when(() => remote.fetchTasks()).thenAnswer((_) async => [row('t1')]);
       await repository.setCompleted('t1', completed: true);
       await pumpEventQueue();
-      verify(() => remote.updateTask('t1', {'status': 'completed'})).called(1);
+      verify(
+        () => remote.updateTask('t1', {
+          'status': 'completed',
+          'completed_at': now.toIso8601String(),
+          'completed_day': Streak.dayKey(now.toLocal()),
+        }),
+      ).called(1);
+    });
+
+    test('unchecking clears both', () async {
+      when(() => remote.fetchTasks()).thenAnswer((_) async => [row('t1')]);
+      await repository.setCompleted('t1', completed: false);
+      await pumpEventQueue();
+      verify(
+        () => remote.updateTask('t1', {
+          'status': 'pending',
+          'completed_at': null,
+          'completed_day': null,
+        }),
+      ).called(1);
+    });
+
+    test('a completion synced days later keeps the day it happened', () async {
+      var clock = now;
+      final late = TaskRepositoryImpl(
+        remote,
+        store,
+        network,
+        FakeCurrentUser(),
+        clock: () => clock,
+      );
+      when(() => remote.fetchTasks()).thenThrow(offline);
+      await late.setCompleted('t1', completed: true);
+      await pumpEventQueue();
+
+      clock = now.add(const Duration(days: 2));
+      when(() => remote.fetchTasks()).thenAnswer((_) async => [row('t1')]);
+      network.changes.add(true);
+      late.watchTasks().listen((_) {});
+      await pumpEventQueue();
+
+      final sent =
+          verify(() => remote.updateTask('t1', captureAny())).captured.single
+              as Map<String, dynamic>;
+      expect(sent['completed_at'], now.toIso8601String());
+      expect(sent['completed_day'], Streak.dayKey(now.toLocal()));
     });
 
     test('an edit older than the server row loses (last-write-wins)', () async {

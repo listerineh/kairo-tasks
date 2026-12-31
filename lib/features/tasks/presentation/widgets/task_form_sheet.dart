@@ -145,6 +145,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
   late bool _showShare;
   late bool _showGoal;
   String? _goalId;
+  late bool _published;
 
   /// Set when the date came from the goal, to say so under the chips.
   bool _dateFromGoal = false;
@@ -179,6 +180,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
       if (widget.initialFriendId case final id?) id,
     };
     _goalId = task?.goalId ?? widget.initialGoalId;
+    _published = task?.published ?? true;
     _initDates(task);
     if (task == null && _day == null) _inheritGoalDate();
 
@@ -257,6 +259,10 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
       goal: _goalId == widget.task?.goalId && _editing
           ? null
           : GoalLink(_goalId),
+      // Sent only when it says something new.
+      published: _published == (widget.task?.published ?? true)
+          ? null
+          : _published,
     );
   }
 
@@ -299,6 +305,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
           dueDate: draft.dueDate,
           sharedWith: draft.sharedWithIds,
           goalId: _goalId,
+          published: draft.published,
         ),
       );
     } else {
@@ -348,6 +355,7 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
               if (_showGoal && widget.goals.isNotEmpty)
                 _gap(_goalSection(context)),
               _gap(_revealButtons(context)),
+              if (_canShare) _gap(_publishSection(context)),
             ],
           ),
         ),
@@ -655,6 +663,23 @@ class _TaskFormSheetState extends State<TaskFormSheet> {
       ],
     );
   }
+
+  /// "No publicar": only its owner decides.
+  Widget _publishSection(BuildContext context) => GroupedSection(
+    margin: 0,
+    children: [
+      GroupedRow(
+        leading: const Icon(CupertinoIcons.eye_slash),
+        title: context.l10n.taskDontPublish,
+        subtitle: context.l10n.taskDontPublishHint,
+        trailing: CupertinoSwitch(
+          value: !_published,
+          activeTrackColor: context.appColors.tint,
+          onChanged: (v) => setState(() => _published = !v),
+        ),
+      ),
+    ],
+  );
 
   /// Chips that unfold the optional sections still hidden.
   Widget _revealButtons(BuildContext context) {

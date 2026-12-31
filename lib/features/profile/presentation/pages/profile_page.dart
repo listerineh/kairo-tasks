@@ -37,6 +37,7 @@ import '../../../tasks/presentation/bloc/tasks_bloc.dart';
 import '../../../tasks/presentation/widgets/sync_status_pill.dart';
 import '../../domain/entities/profile.dart';
 import '../cubit/profile_cubit.dart';
+import '../widgets/activity_visibility_sheet.dart';
 import '../widgets/edit_profile_sheet.dart';
 import '../widgets/kairo_lines.dart';
 import '../widgets/text_size_sheet.dart';
@@ -235,6 +236,24 @@ class ProfileView extends StatelessWidget {
                   ? (v) => cubit.setCalendarPublic(value: v)
                   : null,
             ),
+          ),
+          GroupedRow(
+            leading: const Icon(CupertinoIcons.person_2),
+            title: l10n.activityVisibility,
+            subtitle: offlineNote,
+            trailing: Text(
+              activityVisibilityLabel(l10n, profile.activityVisibility),
+            ),
+            showChevron: online,
+            onTap: online
+                ? () => _openSheet(
+                    context,
+                    (controller) => BlocProvider.value(
+                      value: cubit,
+                      child: ActivityVisibilitySheet(controller: controller),
+                    ),
+                  )
+                : null,
           ),
           if (prefs != null)
             ValueListenableBuilder<bool>(

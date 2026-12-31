@@ -8,6 +8,7 @@ import 'package:kairotasks/features/profile/domain/entities/profile.dart';
 import 'package:kairotasks/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:kairotasks/features/profile/presentation/pages/kairo_page.dart';
 import 'package:kairotasks/features/profile/presentation/pages/profile_page.dart';
+import 'package:kairotasks/features/profile/presentation/widgets/activity_visibility_sheet.dart';
 import 'package:kairotasks/features/tasks/domain/entities/task_entity.dart';
 import 'package:kairotasks/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:mocktail/mocktail.dart';
@@ -84,6 +85,26 @@ void main() {
             preferences: PreferencesService(HapticsService()),
             userId: 'me',
             now: now,
+          ),
+        ),
+      );
+    },
+  );
+
+  goldenTest(
+    'activity_visibility_sheet',
+    size: const Size(390, 480),
+    builder: (context) {
+      final cubit = MockProfileCubit();
+      when(() => cubit.state).thenReturn(
+        const ProfileState(status: ProfileStatus.ready, profile: profile),
+      );
+      return wrap(
+        context,
+        BlocProvider<ProfileCubit>.value(
+          value: cubit,
+          child: Scaffold(
+            body: ActivityVisibilitySheet(controller: ScrollController()),
           ),
         ),
       );

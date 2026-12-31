@@ -6,6 +6,7 @@ import 'package:kairotasks/core/errors/exceptions.dart';
 import 'package:kairotasks/core/network/network_info.dart';
 import 'package:kairotasks/features/goals/data/datasources/goal_local_store.dart';
 import 'package:kairotasks/features/goals/data/datasources/goal_remote_datasource.dart';
+import 'package:kairotasks/features/goals/data/models/goal_model.dart';
 import 'package:kairotasks/features/goals/data/repositories/goal_repository_impl.dart';
 import 'package:kairotasks/features/goals/domain/entities/goal.dart';
 import 'package:mocktail/mocktail.dart';
@@ -130,6 +131,18 @@ void main() {
     await repository.setCompletedAt('s1', now);
     await pumpEventQueue();
     verifyNever(() => remote.updateGoal(any(), any()));
+  });
+
+  test('finishing a goal sends its local day; reopening clears it', () async {
+    await repository.setCompletedAt('s1', now);
+    await pumpEventQueue();
+    await repository.setCompletedAt('s1', null);
+    await pumpEventQueue();
+    final sent = verify(() => remote.updateGoal('s1', captureAny())).captured
+        .cast<Map<String, dynamic>>();
+    expect(sent.first['completed_at'], now.toIso8601String());
+    expect(sent.first['completed_day'], GoalModel.day(now.toLocal()));
+    expect(sent.last, {'completed_at': null, 'completed_day': null});
   });
 
   test('archive and delete are queued and sent', () async {

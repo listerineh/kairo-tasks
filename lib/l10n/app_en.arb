@@ -581,5 +581,17 @@
   "notifBlockedHint": "Your phone does not let Kairo notify you. If you are not asked, turn them on in the phone settings.",
   "notifPrivacy": "Privacy",
   "notifOfflineTitle": "No connection",
-  "notifOfflineBody": "Your news will show up here when it is back."
+  "notifOfflineBody": "Your news will show up here when it is back.",
+  "activityVisibility": "Who sees your activity",
+  "activityDetails": "Everything",
+  "activityDetailsHint": "Title, goal and photo of what you complete",
+  "activityDetailsExample": "Water the plants",
+  "activityCounts": "Only how many",
+  "activityCountsHint": "One number a day, without saying what",
+  "activityCountsExample": "5 tasks today",
+  "activityNone": "Nothing",
+  "activityNoneHint": "Friends only see your totals",
+  "activityFriendsOnly": "Only your friends. Nobody else can see it.",
+  "taskDontPublish": "Don't publish",
+  "taskDontPublishHint": "Friends won't see it or count it"
 }

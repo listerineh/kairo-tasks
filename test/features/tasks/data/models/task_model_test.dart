@@ -94,6 +94,25 @@ void main() {
     expect(TaskModel.statusName(TaskStatus.inProgress), 'in_progress');
   });
 
+  group('published', () {
+    test('rows without the column are published', () {
+      expect(TaskModel.fromJson(row(), 'me').published, isTrue);
+      expect(
+        TaskModel.fromJson({...row(), 'published': false}, 'me').published,
+        isFalse,
+      );
+    });
+
+    test('is sent only when the draft says so', () {
+      const plain = TaskDraft(title: 'x');
+      const secret = TaskDraft(title: 'x', published: false);
+      expect(TaskModel.insertJson(plain, 'me'), isNot(contains('published')));
+      expect(TaskModel.updateJson(plain), isNot(contains('published')));
+      expect(TaskModel.insertJson(secret, 'me')['published'], isFalse);
+      expect(TaskModel.updateJson(secret)['published'], isFalse);
+    });
+  });
+
   group('goal', () {
     test('update leaves the goal alone unless the draft names one', () {
       expect(

@@ -26,6 +26,7 @@ class CreateTask {
         dueDate: draft.dueDate,
         sharedWithIds: draft.sharedWithIds,
         goal: draft.goal,
+        published: draft.published,
       ),
     );
   }
