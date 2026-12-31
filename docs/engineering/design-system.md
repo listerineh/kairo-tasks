@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Tokens, typography, motion, components and the character Kairo |
 | **Audience** | Anyone building UI |
-| **Last reviewed** | 2026-12-31, V 02.13.00 |
+| **Last reviewed** | 2026-12-31, V 02.14.00 |
 
 > Kairo 2.0 direction: **"Calma viva, con carácter"**. Mature and elegant, but alive.
 > This page describes the code as it is. The record of how the 2.0 direction was chosen is [the 2.0 redesign plan](../history/redesign-plan-2.0.md).
@@ -229,10 +229,11 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
 
 ### Juntos
 - **Header:** the number of people above the large title "Juntos", and a round outline button to add a friend.
-- **Requests:** each pending request is an `ink` card ("Mateo quiere unirse", @username) with decline (raised ink) and accept (lime) buttons.
-- **Friends:** a white card with a horizontal row of avatars. Initials sit on the friend's calendar tone (`PersonAvatar`; a friend without a color gets a tone from their id). Tapping one opens their sheet: pick one of the five tones, "Crear tarea juntos", or "Eliminar amigo" (with a confirmation).
+- **Requests:** each pending request is an `ink` card ("Mateo quiere unirse", @username) with three dots (report or block), decline (raised ink) and accept (lime) buttons. With large text the buttons go under the name.
+- **Friends:** a white card with a horizontal row of avatars. Initials sit on the friend's calendar tone (`PersonAvatar`; a friend without a color gets a tone from their id). Tapping one opens their sheet: pick one of the five tones, "Crear tarea juntos", "Eliminar amigo" (with a confirmation), or "Reportar" and "Bloquear".
 - **"Haciendo juntos":** one card per unfinished shared task, soonest first, undated last. Each card has a progress ring (no steps yet, so it follows the status: 0, ½, done), when it is and with whom, and stacked faces. Its buttons are **Empujoncito** (outline; "Enviado" once sent) and **Enfocarnos** (`ink`, opens Focus on the task). Below 1.3× text the buttons sit side by side, above it they stack.
-- **Add friend:** a sheet that searches by username (debounced 300 ms). Each result shows its relation: add, pending, accept, or already friends.
+- **Add friend:** a sheet that searches by username (debounced 300 ms). Each result shows its relation: add, pending, accept, or already friends, and the same three dots.
+- **Report sheet:** one sheet for a profile, a photo and, later, an activity: a question as the title, four reasons as radio rows (a note only for "Otra cosa"), a switch to block the person too, and "Enviar reporte". The answer is a snackbar; if the sheet underneath stays open, an alert on top of it.
 - **Nudges:** a nudge inserts one `nudges` row per other person on the task. A trigger notifies them, in the language of each device. The database allows one per sender, recipient and task every 30 minutes; a repeat comes back as "Ya le diste un empujoncito hace poco".
 - **Data:** `SocialBloc` (friends, requests, search, nudges) talks to `FriendsRepository`. Writes are optimistic and roll back with a snackbar; realtime changes to `friendships` reload the page (debounced).
 
@@ -243,7 +244,7 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
 ### Yo
 - **Header and top cards:** the large title "Yo". A hero card shows the avatar, name, @username and email, and opens the edit sheet. A Kairo row shows a small Kairo in today's mood and his line, and opens his page.
 - **Grouped sections (iOS Settings style):**
-  - **Cuenta:** edit profile, my color (the five calendar tones), the calendar visibility switch, and who sees your activity: a sheet with three options (Todo, Solo cuántas, Nada), where the first two show an example of what friends get.
+  - **Cuenta:** edit profile, my color (the five calendar tones), the calendar visibility switch, and who sees your activity: a sheet with three options (Todo, Solo cuántas, Nada), where the first two show an example of what friends get. "Personas bloqueadas" opens a page with each person and "Desbloquear".
   - **Preferencias:** appearance and language as segmented controls, and notifications in a page of their own: a row per topic with its level (Todo, Solo en la app, Nada), quiet hours, and hidden content.
   - **Accesibilidad:** reduce motion, haptics, and text size.
   - **Acerca de:** version, source code, author.

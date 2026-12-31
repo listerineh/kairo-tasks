@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How a schema change is written, tested, approved, applied and rolled back |
 | **Audience** | Engineers changing the database, the owner applying changes |
-| **Last reviewed** | 2026-12-31, V 02.13.00 |
+| **Last reviewed** | 2026-12-31, V 02.14.00 |
 
 The production project is the live database for every user. Changes to it go through this process, with no exceptions.
 
@@ -51,16 +51,21 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-`20261231000003_friend_requests_consent.sql` closes a hole that is open in production: whoever sent a friend request could accept it themselves. It works with every app version and does not depend on the two below, so it can go first. Rollback: in its header.
-
-Apply these **before** releasing `V 02.13.00`: that app sends `completed_day` and `published`, and an old database rejects those writes, which the outbox then drops.
+Apply these, in order, **before** releasing or installing `V 02.13.00` or later: that app sends `completed_day` and `published`, and an old database rejects those writes, which the outbox then drops.
 
 | Migration | What it does |
 | --- | --- |
 | `20261231000001_activity_log.sql` | The activity tables, their triggers and the backfill |
 | `20261231000002_activity_reading.sql` | The reading functions, not granted to anyone |
+| `20261231000004_blocks.sql` | `blocks`, and every rule that keeps two people apart |
+| `20261231000005_reports.sql` | Reports, their review and the daily cleanup |
+| `20261231000006_open_activity.sql` | Lets signed-in people read their friends' activity. Always last: never open it without the two above |
 
-Rollback: a new migration that drops both tables, their triggers and the new functions, and restores `tasks_set_completed_at` from `20261021000002` and `notify_streak_day` from `20261230000005`. The new columns can stay: older apps ignore them.
+Afterwards, add the account that reviews to `private.moderators` ([how](supabase.md#8-review-reports)). No Edge Function changes.
+
+Rollback of the last three: a new migration that revokes `get_feed` and `get_profile_activity` and restores the `task-photos` read policy; the tables can stay. What a block removed does not come back.
+
+Rollback of the first two: a new migration that drops both tables, their triggers and the new functions, and restores `tasks_set_completed_at` from `20261021000002` and `notify_streak_day` from `20261230000005`. The new columns can stay: older apps ignore them.
 
 Next, with the owner's OK: remove the old `fcm` function once the push queue has run in production for a week (after 2027-01-06).
 
@@ -79,3 +84,4 @@ The last ones applied to production:
 | `20261230000003_fix_task_sharing.sql` | 2026-12-31 |
 | `20261230000004_notifications.sql` | 2026-12-31, with `push` v3 deployed first |
 | `20261230000005_notification_triggers.sql` | 2026-12-31 |
+| `20261231000003_friend_requests_consent.sql` | 2026-12-31, before the two pending ones, which do not depend on it |

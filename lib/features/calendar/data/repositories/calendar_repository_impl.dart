@@ -8,6 +8,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../../../core/cache/json_cache.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/session/current_user.dart';
+import '../../../../core/session/people_changes.dart';
 import '../../../tasks/data/models/task_model.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
 import '../../domain/entities/calendar_palette.dart';
@@ -16,10 +17,11 @@ import '../../domain/repositories/calendar_repository.dart';
 
 @LazySingleton(as: CalendarRepository)
 class CalendarRepositoryImpl implements CalendarRepository {
-  CalendarRepositoryImpl(this._client, this._user, this._cache);
+  CalendarRepositoryImpl(this._client, this._user, this._cache, this._people);
 
   final SupabaseClient _client;
   final CurrentUser _user;
+  final PeopleChanges _people;
 
   /// Last friends' calendar seen, shown offline.
   final JsonCache _cache;
@@ -49,16 +51,13 @@ class CalendarRepositoryImpl implements CalendarRepository {
         final tasks = await _client.rpc<List<dynamic>>(
           'get_public_friend_tasks',
         );
-        return {
-          'profile': profile,
-          'friendships': friendships,
-          'tasks': tasks,
-        };
+        return {'profile': profile, 'friendships': friendships, 'tasks': tasks};
       },
       build: (raw) {
         final data = Map<String, dynamic>.from(raw! as Map);
         List<Map<String, dynamic>> rows(String key) => [
-          for (final r in data[key] as List) Map<String, dynamic>.from(r as Map),
+          for (final r in data[key] as List)
+            Map<String, dynamic>.from(r as Map),
         ];
         return FriendCalendar(
           palette: paletteFrom(
@@ -71,7 +70,6 @@ class CalendarRepositoryImpl implements CalendarRepository {
       },
     );
   }
-
 
   /// My color, plus the color I chose for each friend (stored on my side
   /// of the friendship row).
@@ -135,6 +133,7 @@ class CalendarRepositoryImpl implements CalendarRepository {
       onListen: () {
         void ping(Object? _) => out.add(null);
         subs
+          ..add(_people.stream.listen(ping))
           ..add(
             _client
                 .from('profiles')

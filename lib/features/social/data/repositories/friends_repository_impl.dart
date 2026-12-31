@@ -9,16 +9,18 @@ import '../../../../core/errors/exceptions.dart';
 import '../../../../core/errors/failures.dart';
 import '../../../../core/network/guard_remote.dart';
 import '../../../../core/session/current_user.dart';
+import '../../../../core/session/people_changes.dart';
 import '../../domain/entities/friend.dart';
 import '../../domain/entities/person.dart';
 import '../../domain/repositories/friends_repository.dart';
 
 @LazySingleton(as: FriendsRepository)
 class FriendsRepositoryImpl implements FriendsRepository {
-  FriendsRepositoryImpl(this._client, this._user, this._cache);
+  FriendsRepositoryImpl(this._client, this._user, this._cache, this._people);
 
   final SupabaseClient _client;
   final CurrentUser _user;
+  final PeopleChanges _people;
 
   /// Last friends and requests seen, shown offline.
   final JsonCache _cache;
@@ -45,33 +47,31 @@ class FriendsRepositoryImpl implements FriendsRepository {
         ''')
         .or('requester_id.eq.$me,addressee_id.eq.$me')
         .eq('status', 'accepted'),
-    (rows, me) => [
-      for (final row in rows) _friendFrom(row, me),
-    ]..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
+    (rows, me) => [for (final row in rows) _friendFrom(row, me)]
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase())),
   );
 
   @override
-  Future<Either<Failure, List<FriendRequest>>> getIncomingRequests() =>
-      _cached(
-        'friend_requests_in',
-        (me) => _client
-            .from('friendships')
-            .select('id, requester:profiles!requester_id($_profile)')
-            .eq('addressee_id', me)
-            .eq('status', 'pending')
-            .order('created_at', ascending: false),
-        (rows, me) => [
-          for (final row in rows)
-            if (row['requester'] != null)
-              FriendRequest(
-                id: row['id'] as String,
-                from: _personFrom(
-                  row['requester'] as Map<String, dynamic>,
-                  Relation.incoming,
-                ),
-              ),
-        ],
-      );
+  Future<Either<Failure, List<FriendRequest>>> getIncomingRequests() => _cached(
+    'friend_requests_in',
+    (me) => _client
+        .from('friendships')
+        .select('id, requester:profiles!requester_id($_profile)')
+        .eq('addressee_id', me)
+        .eq('status', 'pending')
+        .order('created_at', ascending: false),
+    (rows, me) => [
+      for (final row in rows)
+        if (row['requester'] != null)
+          FriendRequest(
+            id: row['id'] as String,
+            from: _personFrom(
+              row['requester'] as Map<String, dynamic>,
+              Relation.incoming,
+            ),
+          ),
+    ],
+  );
 
   @override
   Future<Either<Failure, Set<String>>> getSentRequestIds() => _cached(
@@ -166,6 +166,7 @@ class FriendsRepositoryImpl implements FriendsRepository {
     out = StreamController<void>(
       onListen: () {
         void ping(Object? _) => out.add(null);
+        subs.add(_people.stream.listen(ping));
         for (final column in ['requester_id', 'addressee_id']) {
           subs.add(
             _client
@@ -198,10 +199,9 @@ class FriendsRepositoryImpl implements FriendsRepository {
       userId: me,
       key: key,
       fetch: () => fetch(me!),
-      build: (raw) => build(
-        [for (final r in raw! as List) Map<String, dynamic>.from(r as Map)],
-        me!,
-      ),
+      build: (raw) => build([
+        for (final r in raw! as List) Map<String, dynamic>.from(r as Map),
+      ], me!),
     );
   }
 

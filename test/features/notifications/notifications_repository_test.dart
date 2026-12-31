@@ -127,4 +127,13 @@ void main() {
       expect(remote.settings!['user_id'], 'me');
     },
   );
+
+  // Signing out waits for this; it used to wait forever.
+  test('following can be stopped while nothing happens', () async {
+    for (final stream in [repo.watchSettings(), repo.watch()]) {
+      final sub = stream.listen((_) {});
+      await settle();
+      await sub.cancel().timeout(const Duration(seconds: 1));
+    }
+  });
 }

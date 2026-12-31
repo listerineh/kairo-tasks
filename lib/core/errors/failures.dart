@@ -34,6 +34,11 @@ class UsernameTakenFailure extends Failure {
   const UsernameTakenFailure({super.message = 'Username taken'});
 }
 
+/// More reports in a day than the server takes.
+class TooManyReportsFailure extends Failure {
+  const TooManyReportsFailure({super.message = 'Too many reports'});
+}
+
 /// A nudge for the same person and task went out less than 30 minutes ago.
 class NudgeTooSoonFailure extends Failure {
   const NudgeTooSoonFailure({super.message = 'Nudged recently'});

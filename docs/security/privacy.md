@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What personal data Kairo keeps, where, who can read it, and how it is deleted |
 | **Audience** | Security and privacy reviewers, store submissions, engineers adding data |
-| **Last reviewed** | 2026-12-31, V 02.13.00 |
+| **Last reviewed** | 2026-12-31, V 02.14.00 |
 
 The public policy is at listerineh.dev/kairo/privacy. This page is the engineering view behind it. When a feature adds data, update this page, `ios/Runner/PrivacyInfo.xcprivacy` and the store answers in [store listing](../product/store-listing.md) in the same change.
 
@@ -12,12 +12,14 @@ The public policy is at listerineh.dev/kairo/privacy. This page is the engineeri
 
 | Data | Where | Who can read it | Purpose |
 | --- | --- | --- | --- |
-| Email, name, username | Email: `auth.users`. Name and username: `profiles` | Name and username: any signed-in user (to find friends). Email: the user | Account, friend search |
-| Avatar | `avatars` bucket (public URL) | Anyone with the URL | Profile |
+| Email, name, username | Email: `auth.users`. Name and username: `profiles` | Name and username: any signed-in user (to find friends), except between two people when one blocked the other. Email: the user | Account, friend search |
+| Avatar | `avatars` bucket (public URL) | Anyone with the URL, a blocked person included | Profile |
 | Tasks, goals | `tasks`, `goals` | The owner; a task also its shared friends | The product |
-| Task photos | `task-photos` bucket (private), `task_photos` | The owner and the task's shared friends, through 1-hour signed URLs | Completing a task with a photo |
+| Task photos | `task-photos` bucket (private), `task_photos` | The owner, the task's shared friends and friends who see its activity in detail, through 1-hour signed URLs | Completing a task with a photo |
 | Streak days | `streak_days` | The owner | The streak |
-| Activity | `activities` (ids, time and day; no text), `activity_days` (counts) | The person. Friends: nobody yet; from the Muro on, what `activity_visibility` allows | The activity log and its totals |
+| Activity | `activities` (ids, time and day; no text), `activity_days` (counts) | The person. Friends: what `activity_visibility` allows (the server is open since `V 02.14.00`; no screen shows it until the Muro) | The activity log and its totals |
+| Blocks | `blocks` | The person who blocked. The other is never told | Keeping two people apart |
+| Reports | `private.reports`: who, about whom, the title or name as seen, the reason and a note | Whoever reviews, in the Supabase dashboard. The reported person never learns who it was | Moderation; closed reports are deleted after 90 days |
 | "En foco" presence | Realtime only, never stored | Accepted friends, while a focus round runs and the setting is on | Showing who is focusing |
 | Friendships, nudges | `friendships`, `nudges` | The two people involved | Social features |
 | Notifications | `notifications` (task title included), `notification_preferences` | The person they are for | The inbox and its settings; notifications are deleted after 90 days |
@@ -35,6 +37,8 @@ The public policy is at listerineh.dev/kairo/privacy. This page is the engineeri
 - **Photos leave no metadata.** Photos are resized on the device and re-encoded as JPEG without EXIF before upload, so no GPS position, device model or capture time leaves the phone. Only the compressed copy is uploaded.
 - **Friendship needs both people.** What friends see (calendar, focus, activity) opens only when the person who was asked accepts; the server enforces it, not only the app.
 - **Activity starts closed.** Friends get only how many (`counts`) until the person chooses otherwise, "No publicar" keeps a task out even of that number, and nothing completed before `V 02.13.00` is ever shown to them. The choice itself (`activity_visibility`) is in `profiles`, so any signed-in person could read it. The server decides all of it; the app never receives what it must hide.
+- **Blocking works on the server, both ways.** Neither person finds the other or gets anything of theirs through any table, function, file or channel, with pgTAP tests for each place. Nobody is told they were blocked.
+- **Reporting hides at once, for whoever reported.** The rest keep seeing it until it is reviewed, so one person cannot silence another. The notice to the reviewer carries no names or titles.
 - **Private calendars stay private.** A friend's private calendar shows "Ocupado" (busy) blocks only.
 - **Secrets stay out of the app and the repository.** The app holds only the Supabase anon key and a logs key. Service-role keys, the Firebase service account and signing keys live in Supabase secrets and GitHub secrets.
 - **Transport:** HTTPS to Supabase and Firebase only. The app uses standard encryption and nothing beyond it (the export compliance answer).
@@ -45,12 +49,13 @@ The public policy is at listerineh.dev/kairo/privacy. This page is the engineeri
 | --- | --- | --- |
 | Delete a task | The row is deleted; shares, its photo row and its activity cascade | Its photo files are removed after the undo window |
 | Remove a photo | The row and both files are deleted | The local copies are deleted |
+| Block someone | The friendship, the shares between the two and the notifications about each other are deleted | Friends, calendar, tasks and photos are fetched again, so nothing of theirs stays |
 | Sign out | This phone is unregistered for pushes | Scheduled notifications and the icon badge go; cached rows stay for that account |
-| Delete the account (Yo) | `delete-account` removes avatar and photo files, then `delete_account` removes the auth user, which cascades to every row they own, and deletes their logs | Every cached table of that account, its outboxes and its photo files are removed |
+| Delete the account (Yo) | `delete-account` removes avatar and photo files, then `delete_account` removes the auth user, which cascades to every row they own, and deletes their logs. Reports about them go too; reports they sent stay without their name | Every cached table of that account, its outboxes and its photo files are removed |
 
 Task photo files left by a failed delete are removed by the weekly `kairo-orphan-photos` job ([scheduled jobs](../operations/supabase.md#scheduled-jobs)).
 
-**Known gaps:** signing out with no connection cannot unregister the phone, so it can keep getting that account's pushes until someone signs in on it again. The lost-streak marker (`streak_lost_seen`: user id and a date) stays on the phone.
+**Known gaps:** a photo link already issued keeps working for up to 1 hour after a block or a removal. signing out with no connection cannot unregister the phone, so it can keep getting that account's pushes until someone signs in on it again. The lost-streak marker (`streak_lost_seen`: user id and a date) stays on the phone.
 
 ## Store declarations
 

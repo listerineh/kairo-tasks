@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Copy and answers for App Store Connect and the Play Console |
 | **Audience** | The owner, marketing |
-| **Last reviewed** | 2026-12-30, V 02.11.00 |
+| **Last reviewed** | 2026-12-31, V 02.14.00 |
 
 Everything to paste into App Store Connect and the Play Console for Kairo 2.1. Spanish (Latin America) is the primary language; English is the second localization. Character limits are noted next to each field; every text below fits.
 
@@ -122,7 +122,7 @@ Not collected: location, contacts, browsing history, financial info, health, pur
 
 ### Age rating
 
-Answer **None** to every content question. "Unrestricted web access": No. "User-generated content shared with other users": Yes, limited to accepted friends (tasks and nudges). Expected rating: **4+**.
+Answer **None** to every content question. "Unrestricted web access": No. "User-generated content shared with other users": Yes, limited to accepted friends (tasks, task photos and nudges), with report and block. Expected rating: **4+**.
 
 ### App Review information
 
@@ -136,7 +136,7 @@ Demo account (email and password in the fields above) has sample tasks, a friend
 
 Sign in options: Sign in with Apple, Google, or email. Account deletion: Yo (Me) tab → Delete account; it removes the account and all its data immediately. Privacy policy: Yo → Privacy policy, and on the sign-in screen.
 
-Social features: users only see content from friends whose request they accepted. A friend can be removed at any time from the Juntos (Together) tab, which stops all sharing with them.
+Social features: users only see content from friends whose request they accepted. Anyone can be reported or blocked: from a friend's sheet, a friend request or a search result in the Juntos (Together) tab, and a shared task's photo has "Report photo". Blocking takes effect at once for both people; Yo → Blocked people undoes it. Reports are reviewed within 24 hours.
 
 Push notifications are used for friend requests, shared tasks, nudges and optional reminders. Permission is asked after sign-in.
 ```
@@ -181,7 +181,7 @@ None of it is processed ephemerally only, and none is used for ads or analytics.
 
 ### Content rating (IARC questionnaire)
 
-Category **Utility, Productivity, Communication or Other**. Violence, sexuality, language, controlled substances, gambling: **No**. Users can interact or exchange content: **Yes** (friends only, no public content). Shares user location: **No**. Expected rating: **Everyone / PEGI 3**.
+Category **Utility, Productivity, Communication or Other**. Violence, sexuality, language, controlled substances, gambling: **No**. Users can interact or exchange content: **Yes** (friends only, no public content), with a way to report content and block people. Shares user location: **No**. Expected rating: **Everyone / PEGI 3**.
 
 ### App content declarations
 

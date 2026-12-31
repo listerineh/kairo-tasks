@@ -4,7 +4,7 @@
 | --- | --- |
 | **Status** | Accepted (2026-12-30) |
 | **Date** | 2026-12 (built from V 02.13 onwards) |
-| **Last reviewed** | 2026-12-31, V 02.13.00 |
+| **Last reviewed** | 2026-12-31, V 02.14.00 |
 
 ## Context
 
@@ -44,6 +44,11 @@ Building it changed three points; the [spec](../specs/groups-goals/SPEC-activity
 - **No `snapshot` (points 1 and 13).** Activities hold ids only. Titles, goal names and photos are read from their own tables, so a rename shows everywhere, and deleting a task leaves nothing behind.
 - **The phone says when (point 1).** It sends the time and local day of each completion, and the server accepts them within limits.
 - **Reading waits for safety (points 4 and 9).** `get_feed`, `get_profile_activity` and the photo rule exist, but the app cannot call them until `social-safety` ships blocking.
+
+## Revised 2026-12-31 (`social-safety`)
+
+- **Reading is open (points 4 and 9).** Blocking and reporting are built, and their last migration grants both functions. The [spec](../specs/groups-goals/SPEC-social-safety.md) has the detail.
+- **Reports live in `private`,** with the review in the Supabase dashboard; the app can only send them.
 
 ## Consequences
 

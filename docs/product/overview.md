@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What Kairo is, who it serves, and what it does today |
 | **Audience** | Anyone new to the product: engineers, reviewers, partners |
-| **Last reviewed** | 2026-12-31, V 02.13.00 |
+| **Last reviewed** | 2026-12-31, V 02.14.00 |
 
 ## What Kairo is
 
@@ -54,6 +54,7 @@ Four tabs and a create button in a floating bar: **Hoy · Planear · ＋ · Junt
 | | "En foco": which friends are focusing right now | 2.9 |
 | **Yo** | Profile, appearance, language, accessibility, notifications, Kairo's page | 2.0 |
 | | Who sees your activity (Todo, Solo cuántas, Nada), and "No publicar" on a task; there is no feed yet | 2.13 |
+| **Safety** | Report a person or a photo; block someone, both ways and without telling them; Personas bloqueadas in Yo | 2.14 |
 | **Notifications** | Novedades, an inbox shared by every device; pushes for shares, requests, nudges and completions; a banner while the app is open; topics, quiet hours and hidden content; a streak warning at 23:00 while the day is not earned; soft reminders | 2.0, 2.12 |
 | **Offline** | Tasks, goals and photos fully; everything else read-only from cache | 2.3 – 2.8 |
 | **Sign in** | Email, Google and Apple | 2.1 |

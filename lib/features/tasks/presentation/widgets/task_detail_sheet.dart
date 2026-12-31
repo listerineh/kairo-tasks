@@ -10,12 +10,15 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/session/current_user.dart';
 import '../../../../core/widgets/kairo_button.dart';
+import '../../../../core/widgets/online_builder.dart';
 import '../../../notifications/data/services/local_scheduler.dart';
 import '../../../photos/presentation/cubit/photos_cubit.dart';
 import '../../../photos/presentation/widgets/complete_with_photo.dart';
 import '../../../photos/presentation/widgets/photo_viewer.dart';
 import '../../../photos/presentation/widgets/task_photo_image.dart';
 import '../../../photos/presentation/widgets/task_photo_thumb.dart';
+import '../../../safety/domain/entities/report.dart';
+import '../../../safety/presentation/widgets/report_sheet.dart';
 import '../../domain/entities/task_entity.dart';
 import 'task_quick_actions.dart';
 
@@ -175,12 +178,40 @@ class _PhotoSection extends StatelessWidget {
                                 unawaited(confirmRemovePhoto(context, task.id)),
                     ),
                   ],
+                )
+              else
+                OnlineBuilder(
+                  builder: (context, online) => KairoButton(
+                    label: online ? l10n.reportPhoto : l10n.needsConnection,
+                    variant: KairoButtonVariant.plain,
+                    onPressed: online
+                        ? () => unawaited(_report(context))
+                        : null,
+                  ),
                 ),
             ],
           ),
         );
       },
     );
+  }
+
+  /// Blocking its owner takes the task away, so its sheet closes too.
+  Future<void> _report(BuildContext context) async {
+    final navigator = Navigator.of(context);
+    final owner = task.sharedWith
+        .where((p) => p['id'] == task.ownerId)
+        .firstOrNull;
+    final name = owner?['display_name'] ?? owner?['username'];
+    final blocked = await showReportSheet(
+      context,
+      ReportTarget(
+        kind: ReportKind.photo,
+        id: task.id,
+        personName: name as String? ?? '',
+      ),
+    );
+    if (blocked && navigator.mounted) navigator.pop();
   }
 }
 

@@ -8,6 +8,7 @@ import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/kairo_button.dart';
 import '../../../../core/widgets/online_builder.dart';
 import '../../../calendar/presentation/widgets/tone_picker.dart';
+import '../../../safety/presentation/widgets/person_safety.dart';
 import '../../domain/entities/friend.dart';
 import '../bloc/social_bloc.dart';
 import 'person_avatar.dart';
@@ -114,10 +115,49 @@ class FriendSheet extends StatelessWidget {
                     : null,
               ),
             ),
+            OnlineBuilder(
+              builder: (context, online) => online
+                  ? Wrap(
+                      alignment: WrapAlignment.center,
+                      children: [
+                        KairoButton(
+                          label: l10n.report,
+                          variant: KairoButtonVariant.plain,
+                          destructive: true,
+                          onPressed: () =>
+                              unawaited(_safety(context, friend, reportPerson)),
+                        ),
+                        KairoButton(
+                          label: l10n.block,
+                          variant: KairoButtonVariant.plain,
+                          destructive: true,
+                          onPressed: () =>
+                              unawaited(_safety(context, friend, confirmBlock)),
+                        ),
+                      ],
+                    )
+                  : const SizedBox.shrink(),
+            ),
           ],
         );
       },
     );
+  }
+
+  /// Reports or blocks, and closes the sheet once they are blocked.
+  static Future<void> _safety(
+    BuildContext context,
+    Friend friend,
+    Future<bool> Function(
+      BuildContext, {
+      required String userId,
+      required String name,
+    })
+    action,
+  ) async {
+    final navigator = Navigator.of(context);
+    final blocked = await action(context, userId: friend.id, name: friend.name);
+    if (blocked && navigator.mounted) navigator.pop();
   }
 
   Future<void> _confirmRemove(BuildContext context, Friend friend) async {
