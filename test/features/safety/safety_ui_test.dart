@@ -136,6 +136,50 @@ void main() {
     );
   });
 
+  // A snack bar would stay behind the sheet, where nobody sees it.
+  testWidgets('from a sheet that stays open, the answer is on top', (
+    tester,
+  ) async {
+    await pump(
+      tester,
+      Scaffold(
+        body: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => showModalBottomSheet<void>(
+              context: context,
+              isScrollControlled: true,
+              builder: (_) => const SizedBox(height: 880, child: dots),
+            ),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('open'));
+    await tester.pumpAndSettle();
+    await choose(tester, 'Report');
+    await tester.tap(find.text("It's spam or advertising"));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Send report'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("Thanks for telling us. We'll look into it.").hitTestable(),
+      findsOneWidget,
+    );
+    await tester.tap(find.text('Close'));
+    await tester.pumpAndSettle();
+
+    when(() => repo.block(any()))
+        .thenAnswer((_) async => const Left(ServerFailure()));
+    await choose(tester, 'Block');
+    await tester.tap(find.text('Block'));
+    await tester.pumpAndSettle();
+    expect(
+      find.text("That didn't work. Try again.").hitTestable(),
+      findsOneWidget,
+    );
+  });
+
   testWidgets('a note for another reason is not sent', (tester) async {
     await pump(tester, dots);
     await choose(tester, 'Report');

@@ -10,6 +10,7 @@ import '../../../../core/widgets/online_builder.dart';
 import '../../domain/entities/report.dart';
 import '../../domain/repositories/safety_repository.dart';
 import 'report_sheet.dart';
+import 'safety_notice.dart';
 
 /// Asks once and blocks. True when the person is now blocked.
 Future<bool> confirmBlock(
@@ -18,7 +19,7 @@ Future<bool> confirmBlock(
   required String name,
 }) async {
   final l10n = context.l10n;
-  final messenger = ScaffoldMessenger.of(context);
+  final notice = SafetyNotice.of(context);
   final yes = await showCupertinoDialog<bool>(
     context: context,
     builder: (context) => CupertinoAlertDialog(
@@ -39,17 +40,12 @@ Future<bool> confirmBlock(
   );
   if (!(yes ?? false)) return false;
   final result = await getIt<SafetyRepository>().block(userId);
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(
-        content: Text(
-          result.isRight() ? l10n.blockDone(name) : l10n.socialActionFailed,
-        ),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
-  return result.isRight();
+  final blocked = result.isRight();
+  notice.show(
+    blocked ? l10n.blockDone(name) : l10n.socialActionFailed,
+    stays: !blocked,
+  );
+  return blocked;
 }
 
 /// Reports a person. True when they were blocked too.

@@ -14,11 +14,12 @@ import '../../../../core/widgets/online_builder.dart';
 import '../../domain/entities/report.dart';
 import '../../domain/repositories/safety_repository.dart';
 import '../cubit/report_cubit.dart';
+import 'safety_notice.dart';
 
 /// Opens the report sheet and thanks the person when it is sent. True when
 /// they also blocked who made it.
 Future<bool> showReportSheet(BuildContext context, ReportTarget target) async {
-  final messenger = ScaffoldMessenger.of(context);
+  final notice = SafetyNotice.of(context);
   final thanks = context.l10n.reportThanks;
   final blocked = await showKairoSheet<bool>(
     context: context,
@@ -29,11 +30,7 @@ Future<bool> showReportSheet(BuildContext context, ReportTarget target) async {
     ),
   );
   if (blocked == null) return false;
-  messenger
-    ..hideCurrentSnackBar()
-    ..showSnackBar(
-      SnackBar(content: Text(thanks), behavior: SnackBarBehavior.floating),
-    );
+  notice.show(thanks, stays: !blocked);
   return blocked;
 }
 
