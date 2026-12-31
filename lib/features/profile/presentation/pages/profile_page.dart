@@ -240,10 +240,9 @@ class ProfileView extends StatelessWidget {
           GroupedRow(
             leading: const Icon(CupertinoIcons.person_2),
             title: l10n.activityVisibility,
-            subtitle: offlineNote,
-            trailing: Text(
-              activityVisibilityLabel(l10n, profile.activityVisibility),
-            ),
+            subtitle:
+                offlineNote ??
+                activityVisibilityLabel(l10n, profile.activityVisibility),
             showChevron: online,
             onTap: online
                 ? () => _openSheet(
