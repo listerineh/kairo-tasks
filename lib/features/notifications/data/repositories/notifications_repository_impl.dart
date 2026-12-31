@@ -184,9 +184,8 @@ class NotificationsRepositoryImpl implements NotificationsRepository {
     final userId = _user.id;
     if (userId == null) return;
     unawaited(_refreshSettings(userId));
-    await for (final _ in _settingsChanged.stream) {
-      yield await settings();
-    }
+    // Not `await for`: cancelling would wait for the next change, forever.
+    yield* _settingsChanged.stream.asyncMap((_) => settings());
   }
 
   Future<void> _refreshSettings(String userId) async {
