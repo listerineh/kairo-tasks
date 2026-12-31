@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Standing up the backend on a new Supabase project |
 | **Audience** | Operators |
-| **Last reviewed** | 2026-12-31, V 02.12.00 |
+| **Last reviewed** | 2026-12-31, V 02.13.00 |
 
 How to stand up Kairo's backend on a fresh Supabase project. Everything the database needs is in `supabase/migrations/`; this guide covers the parts that live outside the repo (secrets, auth providers, function deploys) and the app config that points at the project.
 
@@ -34,8 +34,8 @@ supabase db push
 
 | Area | What |
 | --- | --- |
-| Tables | `profiles`, `tasks`, `shared_tasks`, `friendships`, `nudges`, `goals`, `task_photos`, `streak_days`, `notifications`, `notification_preferences`, `logs` (with RLS) |
-| Functions | `handle_new_user` (profile on sign-up), `update_updated_at`, `tasks_set_completed_at`, `get_public_friend_tasks` (friend calendars), `private.notify` and its triggers (they write the inbox and enqueue into `push`) |
+| Tables | `profiles`, `tasks`, `shared_tasks`, `friendships`, `nudges`, `goals`, `task_photos`, `streak_days`, `activities`, `activity_days`, `notifications`, `notification_preferences`, `logs` (with RLS) |
+| Functions | `handle_new_user` (profile on sign-up), `update_updated_at`, `tasks_set_completed_at`, `get_public_friend_tasks` (friend calendars), `private.notify` and its triggers (they write the inbox and enqueue into `push`), the activity log's triggers, and `get_feed` / `get_profile_activity` (not granted yet) |
 | Storage | Public `avatars` bucket (2 MB, JPEG/PNG/WebP) and its policies |
 | Realtime | `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos`, `notifications` in `supabase_realtime`; policies on `realtime.messages` for the private `focus:<user id>` channels |
 | Extensions | `pg_net`, `supabase_vault`, `pg_cron`, `pgmq` |

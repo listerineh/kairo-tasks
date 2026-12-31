@@ -3,8 +3,8 @@
 | | |
 | --- | --- |
 | **Status** | Accepted (2026-12-30) |
-| **Date** | 2026-12 (built from V 02.12 onwards) |
-| **Last reviewed** | 2026-12-30, V 02.10.00 |
+| **Date** | 2026-12 (built from V 02.13 onwards) |
+| **Last reviewed** | 2026-12-31, V 02.13.00 |
 
 ## Context
 
@@ -36,6 +36,14 @@ V 02.09.00 fixed a leak where hidden task titles reached friends' phones and the
 11. **Offline.** The last page of the feed and my own profile are cached in drift; reactions go through an outbox like other writes. Reading friends' activity needs the network, so it shows the cached page with a quiet "sin conexión" state.
 12. **Notifications.** A reaction to my activity is a push through the existing `pgmq` queue, collapsed per activity ("A Ana y 3 más les gustó…") and limited per hour. Friends' new activities are never pushed one by one.
 13. **Storage budget.** Activities store a small snapshot (title, goal name, photo path), about 300 bytes each, so 1 million activities fit in about 300 MB. Retracted activities and rollups older than a configurable age can be pruned by a `pg_cron` job if the database nears its limit.
+
+## Revised 2026-12-31 (`activity-log`)
+
+Building it changed three points; the [spec](../specs/groups-goals/SPEC-activity-log.md) has the detail.
+
+- **No `snapshot` (points 1 and 13).** Activities hold ids only. Titles, goal names and photos are read from their own tables, so a rename shows everywhere, and deleting a task leaves nothing behind.
+- **The phone says when (point 1).** It sends the time and local day of each completion, and the server accepts them within limits.
+- **Reading waits for safety (points 4 and 9).** `get_feed`, `get_profile_activity` and the photo rule exist, but the app cannot call them until `social-safety` ships blocking.
 
 ## Consequences
 

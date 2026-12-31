@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Tokens, typography, motion, components and the character Kairo |
 | **Audience** | Anyone building UI |
-| **Last reviewed** | 2026-12-31, V 02.12.00 |
+| **Last reviewed** | 2026-12-31, V 02.13.00 |
 
 > Kairo 2.0 direction: **"Calma viva, con carácter"**. Mature and elegant, but alive.
 > This page describes the code as it is. The record of how the 2.0 direction was chosen is [the 2.0 redesign plan](../history/redesign-plan-2.0.md).
@@ -207,6 +207,8 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
 - Radius 30 top, grabber, background dimmed to 50%.
 
 ### Task form
+
+- **"No publicar":** a switch under the optional sections, off by default, only on your own tasks.
 - `TaskFormSheet`: Cancel and title on top; a large title field with Kairo's head peeking over its line (watching while you type, happy once there is a title); optional sections as chips (Cuándo, Prioridad, Con alguien); a full-width `ink` button at the bottom that names what it creates ("Crear tarea · Mañana 9:00"), or says what is missing. Kairo peeks over the top edge and reacts to typing.
 
 ### Task rows and detail
@@ -241,13 +243,13 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
 ### Yo
 - **Header and top cards:** the large title "Yo". A hero card shows the avatar, name, @username and email, and opens the edit sheet. A Kairo row shows a small Kairo in today's mood and his line, and opens his page.
 - **Grouped sections (iOS Settings style):**
-  - **Cuenta:** edit profile, my color (the five calendar tones), and the calendar visibility switch.
+  - **Cuenta:** edit profile, my color (the five calendar tones), the calendar visibility switch, and who sees your activity: a sheet with three options (Todo, Solo cuántas, Nada), where the first two show an example of what friends get.
   - **Preferencias:** appearance and language as segmented controls, and notifications in a page of their own: a row per topic with its level (Todo, Solo en la app, Nada), quiet hours, and hidden content.
   - **Accesibilidad:** reduce motion, haptics, and text size.
   - **Acerca de:** version, source code, author.
   - **Cerrar sesión:** in red.
 - **Accessibility preferences:** `PreferencesService` stores them on the device and `KairoApp` applies them over the system ones. In-app reduce motion adds to the OS setting (it never turns it off). A chosen text size, from 85% to 200%, replaces the system scale. Haptics reuse `HapticsService.enabled`.
-- **Data:** `ProfileCubit` talks to `ProfileRepository` (profile, edits with photo upload, color, visibility). Color and visibility apply at once and roll back if the server fails. Saving the edit sheet checks the name and, only when it changed, the username (3–30 characters: `a-z 0-9 . _ -`), and reports a taken username inline.
+- **Data:** `ProfileCubit` talks to `ProfileRepository` (profile, edits with photo upload, color, visibility of the calendar and the activity). Color and visibility apply at once and roll back if the server fails. Saving the edit sheet checks the name and, only when it changed, the username (3–30 characters: `a-z 0-9 . _ -`), and reports a taken username inline.
 - **Kairo (`/profile/kairo`):** a large Kairo in today's mood; tapping him changes his line and long-pressing starts Focus. Below are buttons for twelve of his cat things (from standing up to showing his belly) and a "Qué hace y cuándo" list.
 
 ### Login and onboarding

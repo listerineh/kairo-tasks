@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How Kairo works without a connection, and how changes reach the server |
 | **Audience** | Engineers touching repositories, data sources or the local database |
-| **Last reviewed** | 2026-12-31, V 02.12.00 |
+| **Last reviewed** | 2026-12-31, V 02.13.00 |
 
 Principle: **the device is the first copy.** Screens render from what is stored on the phone; the network refreshes it. A write is shown at once and sent later. The only actions that need a connection are those that make no sense without one (signing out, searching for people), and they say so inline ("Necesita conexión") instead of failing.
 
@@ -12,7 +12,7 @@ Principle: **the device is the first copy.** Screens render from what is stored 
 
 | Area | Offline | How |
 | --- | --- | --- |
-| Tasks: create, edit, complete, delete, share | Yes | Task outbox |
+| Tasks: create, edit, complete, delete, share, "No publicar" | Yes | Task outbox |
 | Goals | Yes | Goal outbox |
 | Streak | Yes | Earned days are written on the device, sent later |
 | Task photos | Yes | Files on the device, then the photo outbox |
@@ -20,7 +20,7 @@ Principle: **the device is the first copy.** Screens render from what is stored 
 | Search, Lista, Algún día | Yes | Reads the cached tasks |
 | Profile, friends, requests, friends' calendars | Read only | `JsonCache` (last good copy) |
 | Avatars and others' photos already seen | Yes | `cached_network_image` disk cache |
-| Edit profile, friend requests, nudges, colors, visibility, delete account | No | Disabled with an inline note |
+| Edit profile, friend requests, nudges, colors, who sees the calendar and the activity, delete account | No | Disabled with an inline note |
 
 ## Building blocks
 
@@ -61,6 +61,8 @@ sequenceDiagram
 1. The repository builds the change: the whole row for a create, the changed columns for an update, or a delete. Ids are created on the device (UUID v4).
 2. Under a lock, `enqueue` merges it with a waiting change for the same row. A change made while that row is in flight is appended instead, so it is never lost.
 3. The outbox is written to drift, the UI is told, and a sync is kicked.
+
+A completion carries its own time and local day (`completed_at`, `completed_day`), so a task checked offline on Monday counts for Monday even if it is sent on Wednesday. The server accepts them up to 30 days back.
 
 The repository returns `Right` as soon as the change is stored. The user never waits on the network to see their change.
 

@@ -1,6 +1,6 @@
 # Spec: `activity-log`
 
-> Module of [MAP.md](MAP.md). Status: **draft, waiting for the owner's approval** (2026-12-31). Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md).
+> Module of [MAP.md](MAP.md). Status: **approved 2026-12-31** with the three recommended answers; built 2026-12-31, `V 02.13.00`. Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md).
 
 ## Objective
 
@@ -61,14 +61,16 @@ New column `profiles.activity_visibility`:
 | --- | --- | --- |
 | `details` | Todo | Each activity: title, goal and photo |
 | `counts` (default, also for current users) | Solo cuántas | One line per day: "5 tareas, 1 meta" |
-| `none` | Nada | Nothing in the feed; the profile keeps the totals |
+| `none` | Nada | Nothing in the feed; the profile keeps the totals and the streak, without saying which days |
 
 Rules, strictest first:
 
 1. Not friends: nothing.
-2. The task says "No publicar" (`tasks.published = false`): only its actor sees it, and friends' counts leave it out. Only the owner can change this switch; a trigger keeps it as it was when anyone else updates the task.
+2. The task says "No publicar" (`tasks.published = false`): only its actor sees it, and friends' counts leave it out. Only the owner can change this switch; a trigger keeps it as it was when anyone else updates the task. The same trigger keeps the task's owner: until now a friend could make a shared task theirs, and so publish it.
 3. The actor's `activity_visibility`.
 4. Someone else's task: the title and photo go only to viewers who can already see that task. Everyone else gets it as part of the count.
+
+Streak milestones reach only friends of someone at `details`.
 
 In a `counts` line, the time is rounded to the hour, so it does not reveal when someone was awake or working to the minute.
 
@@ -85,13 +87,13 @@ RLS lets a person read only their own rows of both tables, and nobody can write 
 
 ### 6. Photos
 
-`private.can_see_task_photo_file` also accepts friends who may see that activity in detail. The same signed URLs (1 hour) are used.
+`private.can_see_activity_photo` accepts friends who may see that activity in detail. It is written and tested, but **not connected** to the storage policy yet: `social-safety` connects it together with the grants of section 5, so no friend can load a photo before they can be blocked. The same signed URLs (1 hour) will be used.
 
 ### 7. In the app
 
 - Yo › Cuenta: **"Quién ve tu actividad"** (Todo, Solo cuántas, Nada), next to the calendar's setting, with one line on what friends will see.
 - Create and edit task: **"No publicar"** under the other options, off by default. Hidden on tasks that are not mine.
-- Both work offline through the paths that already exist for the profile and tasks.
+- The switch works offline, through the task outbox. The setting needs a connection, like every other profile setting, and says so inline.
 
 ### 8. History
 
@@ -133,7 +135,7 @@ grant select on public.activities to authenticated;
 ## Testing strategy
 
 - **pgTAP:** a matrix of viewer (me, friend, friend the task is shared with, stranger, pending request) by setting (`details`, `counts`, `none`) by "No publicar", checking the exact columns returned. Also: unchecking and checking again, deleting, renaming, a friend completing my task, a friend trying to publish my task, dates outside the limits, milestones, the backfill, and deleting an account.
-- **Dart:** the outbox sends the time and day of the completion, not of the sync; the setting and the switch, online and offline.
+- **Dart:** the outbox sends the time and day of the completion, not of the sync; the switch offline, and the setting with its rollback when saving fails.
 - **Widgets and goldens:** the row in Yo with its options, and the switch in the task form.
 
 ## Boundaries
@@ -159,9 +161,9 @@ grant select on public.activities to authenticated;
 
 The Muro, its live "new activity" notice and its cache (`feed`); blocking and reporting (`social-safety`); reactions; the profile screen; focus rounds as an activity.
 
-## Open questions
+## Decisions on the open questions (owner, 2026-12-31)
 
-| # | Question | Recommended |
+| # | Question | Decision |
 | --- | --- | --- |
 | 1 | A friend completes a task I shared with them. Whose achievement is it? | Theirs: the person who checked it |
 | 2 | Does a "No publicar" task count in the number my friends see? | No. It counts only in my own stats |
