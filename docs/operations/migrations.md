@@ -53,7 +53,6 @@ There is no automatic down migration. The spec for each schema change names its 
 
 | Migration | Order |
 | --- | --- |
-| `20261230000003_fix_task_sharing.sql` | Any time. Until then, sharing a task from the app fails |
 | `20261230000004_notifications.sql`, `20261230000005_notification_triggers.sql` | Together, right after deploying the new `push` function. Pushes already queued at that moment are dropped |
 
 Next, with the owner's OK: remove the old `fcm` function once the push queue has run in production for a week (after 2027-01-06).
@@ -70,3 +69,4 @@ The last ones applied to production:
 | `20261229000006_focus_presence.sql` | 2026-12-30 |
 | `20261230000001_streak_days.sql` | 2026-12-30 |
 | `20261230000002_profile_private_data.sql` | 2026-12-30, with the new `push` deployed first |
+| `20261230000003_fix_task_sharing.sql` | 2026-12-31 |
