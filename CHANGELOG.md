@@ -10,6 +10,24 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.13.00 - The activity log (unreleased)
+
+The base of the Muro. There is no feed to see yet.
+
+### Added in V 02.13.00
+
+- **Quién ve tu actividad** (Yo › Cuenta): Todo, Solo cuántas or Nada. Everyone starts at Solo cuántas.
+- **No publicar**, on each task: friends will not see it or count it.
+- The server records what each person achieves (tasks, goals, streak milestones) and how many per day.
+
+### Fixed in V 02.13.00
+
+- A task completed offline counts for the day it was completed, not the day it was sent.
+
+### Security in V 02.13.00
+
+- A friend with a shared task could make it theirs. Now only its owner stays its owner.
+
 ## V 02.12.00 - Notifications (unreleased)
 
 ### Added in V 02.12.00

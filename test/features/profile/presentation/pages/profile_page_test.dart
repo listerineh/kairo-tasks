@@ -32,6 +32,8 @@ void main() {
 
   setUpAll(() => registerFallbackValue(const AuthSignOutRequested()));
 
+  setUpAll(() => registerFallbackValue(ActivityVisibility.counts));
+
   setUp(() {
     SharedPreferences.setMockInitialValues({});
     cubit = MockProfileCubit();
@@ -40,6 +42,7 @@ void main() {
     when(() => auth.state).thenReturn(const AuthState());
     when(() => cubit.setCalendarPublic(value: any(named: 'value')))
         .thenAnswer((_) async {});
+    when(() => cubit.setActivityVisibility(any())).thenAnswer((_) async {});
   });
 
   Future<void> pump(WidgetTester tester, ProfileState state) async {
@@ -84,6 +87,20 @@ void main() {
     await pump(tester, ready);
     await tester.tap(find.byType(CupertinoSwitch).at(0));
     verify(() => cubit.setCalendarPublic(value: true)).called(1);
+  });
+
+  testWidgets('who sees my activity is picked in its sheet', (tester) async {
+    await pump(tester, ready);
+    expect(find.text('Only how many'), findsOneWidget);
+    await tester.tap(find.text('Who sees your activity'));
+    await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.text('5 tasks today')),
+      isSemantics(isSelected: true, isChecked: true),
+    );
+    await tester.tap(find.text('Everything'));
+    verify(() => cubit.setActivityVisibility(ActivityVisibility.details))
+        .called(1);
   });
 
   testWidgets('reduce motion is stored in preferences', (tester) async {

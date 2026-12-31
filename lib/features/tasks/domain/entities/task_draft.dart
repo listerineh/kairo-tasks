@@ -12,6 +12,7 @@ class TaskDraft extends Equatable {
     this.dueDate,
     this.sharedWithIds,
     this.goal,
+    this.published,
   });
 
   final String title;
@@ -28,6 +29,10 @@ class TaskDraft extends Equatable {
   /// `GoalLink(null)` takes the task out of its goal.
   final GoalLink? goal;
 
+  /// Whether friends may know about it once completed. Null leaves it as it
+  /// is on update, and published on create.
+  final bool? published;
+
   @override
   List<Object?> get props => [
     title,
@@ -37,6 +42,7 @@ class TaskDraft extends Equatable {
     dueDate,
     sharedWithIds,
     goal,
+    published,
   ];
 }
 

@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Every table, bucket and access rule on the server, and the tables on the device |
 | **Audience** | Engineers changing data, security reviewers |
-| **Last reviewed** | 2026-12-31, V 02.12.00 |
+| **Last reviewed** | 2026-12-31, V 02.13.00 |
 
 The source of truth is `supabase/migrations/` (server) and `lib/core/database/app_database.dart` (device). This page describes them; when the two disagree, the code wins and this page is wrong.
 
@@ -21,6 +21,9 @@ erDiagram
   tasks ||--o| task_photos : "completed with"
   tasks ||--o{ nudges : about
   profiles ||--o{ nudges : "sends / gets"
+  profiles ||--o{ activities : does
+  tasks ||--o| activities : "recorded as"
+  goals ||--o| activities : "recorded as"
 ```
 
 `profiles.id` is `auth.users.id`. Deleting an account runs `public.delete_account` (through the `delete-account` Edge Function), and the foreign keys cascade to everything the user owns.
@@ -40,6 +43,7 @@ One row per account, created by the `handle_new_user` trigger on sign-up.
 | `avatar_url` | text | Public URL in the `avatars` bucket |
 | `color` | text | Default `#4A6741` |
 | `calendar_visibility` | text | `public` or `private` (default) |
+| `activity_visibility` | text | What friends receive of the activity: `details`, `counts` (default) or `none` |
 | `language` | text | Default `es` |
 | `fcm_token` | text | Write-only, for apps before `V 02.12.00`: a trigger moves it to `private.push_devices` and stores null |
 | `created_at`, `updated_at` | timestamptz | |
@@ -80,11 +84,13 @@ In the `private` schema, which the API does not expose. One row per installation
 | `priority` | text | `urgent`, `high`, `medium` (default), `low` |
 | `status` | text | `pending` (default), `in_progress`, `completed` |
 | `start_date`, `due_date` | timestamptz | Both null means "Algún día" (someday) |
-| `completed_at` | timestamptz | Set and cleared by a trigger when `status` changes; streaks count this day |
+| `completed_at` | timestamptz | When it was checked, sent by the phone. `tasks_set_completed_at` accepts it up to 30 days back and never in the future; otherwise it is the server's time. Cleared when unchecked |
+| `completed_day` | date | The phone's local date of that moment, at most one day from the UTC date; without one, the date in the time zone of the device used last |
+| `published` | boolean | Default true. False is "No publicar": friends never learn about it, not even in a count |
 | `goal_id` | uuid | References `goals`, `on delete set null` |
 | `created_at`, `updated_at` | timestamptz | `updated_at` drives last-write-wins |
 
-Trigger `tasks_check_goal_owner` rejects a goal that belongs to someone else with `KG001`.
+Trigger `tasks_check_goal_owner` rejects a goal that belongs to someone else with `KG001`. Trigger `tasks_keep_owner_choices` keeps `owner_id` and `published` as they were when anyone but the owner updates the task.
 
 ### `shared_tasks`
 
@@ -132,7 +138,8 @@ A gentle push about a shared task.
 | `description` | text | |
 | `due_date` | date | |
 | `tone` | text | `sage` (default), `blue`, `clay`, `iris`, `sand` |
-| `completed_at`, `archived_at` | timestamptz | |
+| `completed_at`, `archived_at` | timestamptz | `completed_at` has the same limits as a task's |
+| `completed_day` | date | As in `tasks` |
 | `created_at`, `updated_at` | timestamptz | |
 
 Progress is not stored. The device computes it from the tasks with that `goal_id`.
@@ -164,6 +171,26 @@ One row per day a user earned their streak (`V 02.10.00`). Written the first tim
 | `earned_at` | timestamptz | The first completion that day |
 
 Users can select and insert only their own rows, and only up to tomorrow in UTC (a phone ahead of UTC). There is no update or delete grant.
+
+### `activities`
+
+One row per achievement (`V 02.13.00`), written only by triggers on `tasks`, `goals` and `streak_days`. It copies no text: titles are read from their own tables.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `actor_id` | uuid | Who did it: whoever checked the task, not always its owner |
+| `kind` | text | `task`, `goal`, `streak` |
+| `task_id`, `goal_id` | uuid | Unique, `on delete cascade` |
+| `streak_days` | int | 7, 30, 100 or 365, for `streak` |
+| `shared_task` | boolean | The task belongs to someone else |
+| `occurred_at`, `day` | timestamptz, date | When, and on which local day |
+| `published` | boolean | False for "No publicar" and for everything completed before this table existed |
+| `hidden_at` | timestamptz | Set when it is unchecked |
+
+### `activity_days`
+
+One row per person and day with something in it: `tasks`, `goals`, `photos`, a `published_` twin of each, and `last_published_at`. Recounted from `activities` on every change.
 
 ### `logs`
 
@@ -202,12 +229,15 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `task_photos` | All | **Read** | — | — |
 | `task-photos` files | All | **Read** | — | — |
 | `streak_days` | Read, insert | — | — | — |
+| `activities`, `activity_days` | Read | — | — | — |
 | `notifications` | Read, mark as read | — | — | — |
 | `notification_preferences` | Read, insert, update | — | — | — |
 | `private.push_devices` | Register and unregister, through functions | — | — | — |
 | `logs` | — | — | — | — |
 
 **Friends' calendars:** `get_public_friend_tasks()` is `SECURITY DEFINER`. It returns accepted friends' tasks with each owner's `calendar_visibility`. Title and description come back only when the calendar is public or the task is shared with the caller; otherwise they are null, and the app draws "Ocupado" (busy) blocks.
+
+**Friends' activity:** nobody can read it yet. `get_feed` and `get_profile_activity` are the only way, they apply `activity_visibility`, `published` and who can see a shared task, and no app role can execute them until `social-safety` grants them.
 
 **"En foco" channels:** on `realtime.messages`, presence on the private topic `focus:<user id>` can be tracked only by that user and listened to by that user and their accepted friends. Every other private topic is closed.
 
@@ -221,6 +251,13 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `private.tasks_check_goal_owner` | Trigger | `KG001` |
 | `private.task_photos_check_owner` | Trigger | `KP001` |
 | `public.nudges_rate_limit` | Trigger | `KN001` |
+| `public.tasks_set_completed_at`, `private.goals_set_completed_day` | Triggers | Check the time and day of a completion |
+| `private.tasks_keep_owner_choices` | Trigger on `tasks` | Only the owner changes `owner_id` and `published` |
+| `private.log_task`, `log_goal`, `log_streak_day` | Triggers | Write `activities` |
+| `private.recount_activity_day(user, day)` | Definer | Rebuilds one row of `activity_days` |
+| `private.activity_items(viewer, actors, …)` | SQL, definer | Every rule about who sees which activity |
+| `public.get_feed`, `public.get_profile_activity` | Definer, **not granted yet** | A page of the feed; one person's activity and totals |
+| `private.can_see_activity_photo(name)` | SQL, definer, **not connected yet** | Lets friends who see an activity in detail load its photo |
 | `private.notify(user, type, data)` | Definer | The only way to notify: writes the inbox row, reads the settings, and queues the push for now or for the end of quiet hours |
 | `private.notify_friendship`, `notify_task_share`, `notify_task_change`, `notify_nudge`, `notify_streak_day` | Triggers | Call `private.notify` with a type and ids; never tell the person who acted |
 | `public.register_push_device`, `unregister_push_device` | Signed-in users | This phone starts or stops getting the caller's pushes |

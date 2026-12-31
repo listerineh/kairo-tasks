@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What has shipped, what is built but not released, what comes next and in which order |
 | **Audience** | Everyone |
-| **Last reviewed** | 2026-12-31, V 02.12.00 |
+| **Last reviewed** | 2026-12-31, V 02.13.00 |
 
 Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md). Each module gets a spec, which the owner approves before it is built ([ADR 0007](../adr/0007-spec-driven-delivery.md)). Each module that ships is a minor version (`V 02.09.00`, `V 02.10.00`, …). Versions follow the [changelog](../../CHANGELOG.md).
 
@@ -13,8 +13,8 @@ Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md)
 | Stage | What |
 | --- | --- |
 | Released | 2.0.1 (2026-11-12), as an Android APK on GitHub Releases; not in the App Store or Google Play yet |
-| Built, waiting for a release | 2.1 to 2.12 (store readiness, the Kairo 2.2 modules, docs, CI) |
-| Next | Kairo social (`activity-log` → `social-safety` → `feed` → `reactions` → `social-profile`) → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot. See the [capability map](../specs/groups-goals/MAP.md#revision-kairo-social-approved-2026-12-30) and [ADR 0009](../adr/0009-social-activity-feed.md) |
+| Built, waiting for a release | 2.1 to 2.13 (store readiness, the Kairo 2.2 modules, docs, CI) |
+| Next | Kairo social (`social-safety` → `feed` → `reactions` → `social-profile`) → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot. See the [capability map](../specs/groups-goals/MAP.md#revision-kairo-social-approved-2026-12-30) and [ADR 0009](../adr/0009-social-activity-feed.md) |
 | Last | The first App Store and Google Play release |
 | Later | Recap with photos, an admin panel, subtasks, widgets |
 
@@ -46,10 +46,11 @@ All of these are on `main` or in review, and pass CI. None has been released yet
 | 2.10 | The streak as a moment: stored streak days, its own view, a full-screen celebration, milestones, a 23:00 warning. 2.10.1: faster CI ([SPEC-ci-speed](../specs/groups-goals/SPEC-ci-speed.md)). 2.10.2: the lost-streak screen and quick task actions | [SPEC-streak](../specs/groups-goals/SPEC-streak.md) |
 | 2.11 | Kairo redrawn: a silhouette per mood, movement with weight, more cat things, petting | [SPEC-kairo-redesign](../specs/groups-goals/SPEC-kairo-redesign.md) |
 | 2.12 | Notifications: a synced inbox, every device in its language, topics and quiet hours that work, an in-app banner, taps that open the exact screen | [SPEC-notifications](../specs/groups-goals/SPEC-notifications.md) |
+| 2.13 | Activity log: what each person achieves, who may see it, and "No publicar" | [SPEC-activity-log](../specs/groups-goals/SPEC-activity-log.md) |
 
 ## Next modules
 
-Each needs its spec approved first. The Kairo social modules (`activity-log` to `social-profile`) go before `groups`: the [capability map](../specs/groups-goals/MAP.md) has the full build order.
+Each needs its spec approved first. The Kairo social modules (`social-safety` to `social-profile`) go before `groups`: the [capability map](../specs/groups-goals/MAP.md) has the full build order.
 
 ```mermaid
 flowchart LR

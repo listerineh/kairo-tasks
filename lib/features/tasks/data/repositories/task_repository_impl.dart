@@ -13,6 +13,7 @@ import '../../domain/entities/task_draft.dart';
 import '../../domain/entities/task_entity.dart';
 import '../../domain/entities/task_sync_status.dart';
 import '../../domain/repositories/task_repository.dart';
+import '../../domain/streak.dart';
 import '../datasources/task_local_store.dart';
 import '../datasources/task_remote_datasource.dart';
 import '../models/task_model.dart';
@@ -51,12 +52,7 @@ class TaskRepositoryImpl implements TaskRepository {
   static const _signedOut = AuthFailure(message: 'Not signed in');
 
   /// Columns only the device fills in; the server sets its own.
-  static const _localOnly = {
-    'created_at',
-    'updated_at',
-    'completed_at',
-    'shared_tasks',
-  };
+  static const _localOnly = {'created_at', 'updated_at', 'shared_tasks'};
 
   /// Local writes and finished syncs, so open watchers re-emit or refetch.
   final _events = StreamController<_Event>.broadcast();
@@ -254,8 +250,9 @@ class TaskRepositoryImpl implements TaskRepository {
       'status': TaskModel.statusName(
         completed ? TaskStatus.completed : TaskStatus.pending,
       ),
-      // Shown locally right away; the server's trigger sets its own.
+      // When it happened, not when it syncs; the server checks the limits.
       'completed_at': completed ? _iso(now) : null,
+      'completed_day': completed ? Streak.dayKey(now.toLocal()) : null,
       'updated_at': _iso(now),
     },
   );

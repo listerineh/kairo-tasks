@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How a schema change is written, tested, approved, applied and rolled back |
 | **Audience** | Engineers changing the database, the owner applying changes |
-| **Last reviewed** | 2026-12-31, V 02.12.00 |
+| **Last reviewed** | 2026-12-31, V 02.13.00 |
 
 The production project is the live database for every user. Changes to it go through this process, with no exceptions.
 
@@ -51,7 +51,14 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-Nothing.
+Apply these **before** releasing `V 02.13.00`: that app sends `completed_day` and `published`, and an old database rejects those writes, which the outbox then drops.
+
+| Migration | What it does |
+| --- | --- |
+| `20261231000001_activity_log.sql` | The activity tables, their triggers and the backfill |
+| `20261231000002_activity_reading.sql` | The reading functions, not granted to anyone |
+
+Rollback: a new migration that drops both tables, their triggers and the new functions, and restores `tasks_set_completed_at` from `20261021000002` and `notify_streak_day` from `20261230000005`. The new columns can stay: older apps ignore them.
 
 Next, with the owner's OK: remove the old `fcm` function once the push queue has run in production for a week (after 2027-01-06).
 

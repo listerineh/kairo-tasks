@@ -20,6 +20,7 @@ class TaskEntity extends Equatable {
     this.sharedWith = const [],
     this.color,
     this.goalId,
+    this.published = true,
   });
 
   final String id;
@@ -39,6 +40,9 @@ class TaskEntity extends Equatable {
   /// The goal this task belongs to, if any.
   final String? goalId;
 
+  /// False when its owner chose "No publicar".
+  final bool published;
+
   bool get isShared => sharedWith.isNotEmpty;
 
   TaskEntity copyWith({
@@ -56,23 +60,24 @@ class TaskEntity extends Equatable {
     List<Map<String, dynamic>>? sharedWith,
     String? color,
     String? goalId,
-  }) =>
-      TaskEntity(
-        id: id ?? this.id,
-        ownerId: ownerId ?? this.ownerId,
-        title: title ?? this.title,
-        description: description ?? this.description,
-        priority: priority ?? this.priority,
-        status: status ?? this.status,
-        startDate: startDate ?? this.startDate,
-        dueDate: dueDate ?? this.dueDate,
-        createdAt: createdAt ?? this.createdAt,
-        updatedAt: updatedAt ?? this.updatedAt,
-        completedAt: completedAt ?? this.completedAt,
-        sharedWith: sharedWith ?? this.sharedWith,
-        color: color ?? this.color,
-        goalId: goalId ?? this.goalId,
-      );
+    bool? published,
+  }) => TaskEntity(
+    id: id ?? this.id,
+    ownerId: ownerId ?? this.ownerId,
+    title: title ?? this.title,
+    description: description ?? this.description,
+    priority: priority ?? this.priority,
+    status: status ?? this.status,
+    startDate: startDate ?? this.startDate,
+    dueDate: dueDate ?? this.dueDate,
+    createdAt: createdAt ?? this.createdAt,
+    updatedAt: updatedAt ?? this.updatedAt,
+    completedAt: completedAt ?? this.completedAt,
+    sharedWith: sharedWith ?? this.sharedWith,
+    color: color ?? this.color,
+    goalId: goalId ?? this.goalId,
+    published: published ?? this.published,
+  );
 
   bool get isOverdue =>
       dueDate != null &&
@@ -82,26 +87,26 @@ class TaskEntity extends Equatable {
   bool get hasDueDate => dueDate != null;
 
   /// Duration of the task (startDate to dueDate).
-  Duration? get duration =>
-      startDate != null && dueDate != null
-          ? dueDate!.difference(startDate!)
-          : null;
+  Duration? get duration => startDate != null && dueDate != null
+      ? dueDate!.difference(startDate!)
+      : null;
 
   @override
   List<Object?> get props => [
-        id,
-        ownerId,
-        title,
-        description,
-        priority,
-        status,
-        startDate,
-        dueDate,
-        createdAt,
-        updatedAt,
-        completedAt,
-        sharedWith,
-        color,
-        goalId,
-      ];
+    id,
+    ownerId,
+    title,
+    description,
+    priority,
+    status,
+    startDate,
+    dueDate,
+    createdAt,
+    updatedAt,
+    completedAt,
+    sharedWith,
+    color,
+    goalId,
+    published,
+  ];
 }

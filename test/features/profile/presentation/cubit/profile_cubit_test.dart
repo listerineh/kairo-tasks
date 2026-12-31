@@ -168,6 +168,22 @@ void main() {
     expect: () => [ready.copyWith(profile: me.copyWith(calendarPublic: true))],
   );
 
+  blocTest<ProfileCubit, ProfileState>(
+    'who sees my activity changes at once and rolls back on failure',
+    setUp: () =>
+        when(() => repo.setActivityVisibility(ActivityVisibility.details))
+            .thenAnswer((_) async => const Left(ServerFailure())),
+    build: build,
+    seed: () => ready,
+    act: (cubit) => cubit.setActivityVisibility(ActivityVisibility.details),
+    expect: () => [
+      ready.copyWith(
+        profile: me.copyWith(activityVisibility: ActivityVisibility.details),
+      ),
+      ready.copyWith(profile: me, updateFailed: 1),
+    ],
+  );
+
   group('deleteAccount', () {
     blocTest<ProfileCubit, ProfileState>(
       'goes from deleting to deleted',

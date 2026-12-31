@@ -51,7 +51,8 @@ class ProfileRepositoryImpl implements ProfileRepository {
     final row = await _client
         .from('profiles')
         .select(
-          'id, username, display_name, avatar_url, color, calendar_visibility',
+          'id, username, display_name, avatar_url, color, '
+          'calendar_visibility, activity_visibility',
         )
         .eq('id', me)
         .single();
@@ -96,7 +97,7 @@ class ProfileRepositoryImpl implements ProfileRepository {
             .from('profiles')
             .select(
               'id, username, display_name, avatar_url, color, '
-              'calendar_visibility',
+              'calendar_visibility, activity_visibility',
             )
             .eq('id', me)
             .single();
@@ -132,6 +133,21 @@ class ProfileRepositoryImpl implements ProfileRepository {
         });
         return unit;
       });
+
+  @override
+  Future<Either<Failure, Unit>> setActivityVisibility(
+    ActivityVisibility value,
+  ) => _run((me) async {
+    await _client
+        .from('profiles')
+        .update({
+          'activity_visibility': value.name,
+          'updated_at': DateTime.now().toUtc().toIso8601String(),
+        })
+        .eq('id', me);
+    await _patchCache(me, {'activity_visibility': value.name});
+    return unit;
+  });
 
   @override
   Future<Either<Failure, Unit>> deleteAccount() => _run((me) async {
@@ -175,6 +191,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
       avatarUrl: row['avatar_url'] as String?,
       color: row['color'] as String?,
       calendarPublic: row['calendar_visibility'] == 'public',
+      activityVisibility:
+          ActivityVisibility.values.asNameMap()[row['activity_visibility']] ??
+          ActivityVisibility.counts,
       memberSince: DateTime.tryParse(auth?.createdAt ?? '')?.toLocal(),
     );
   }

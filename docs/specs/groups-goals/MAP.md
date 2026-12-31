@@ -49,7 +49,7 @@ The owner asked to make Kairo a social network for productivity, like Strava: an
 | Module id | Responsibility | Depends on |
 | --- | --- | --- |
 | `ci-speed` | Faster pipelines (built 2026-12-30, `V 02.10.01`, [spec](SPEC-ci-speed.md)). Measured 2026-12-30: CI takes 5 to 15 min, the macOS job 6.7 min (Flutter setup 89 s, cache save 52 s, code generation 43 s, tests 170 s) and the rest is waiting for a macOS runner. Plan: analyze and non-golden tests on Linux; goldens on macOS only when UI files change (or made platform-independent and moved to Linux); path filters so docs-only changes skip Flutter and app-only changes skip the database job; cache pub, build_runner outputs and the Supabase images; shard the tests. Target: under 4 min for a typical PR | — |
-| `activity-log` | Server side of the feed: `activities` and `activity_days` filled by triggers on tasks, goals, streak days and photos; `profiles.activity_visibility` (`details` / `counts` / `none`) and a per-task "no publicar" switch; `get_feed` and `get_profile_activity` as the only read path, with redaction on the server; retraction on uncheck; pgTAP tests for every viewer and visibility | `streak` ✓, `task-photos` ✓ |
+| `activity-log` | (Built 2026-12-31, `V 02.13.00`, [spec](SPEC-activity-log.md); the reading functions wait for `social-safety` to be granted.) Server side of the feed: `activities` and `activity_days` filled by triggers on tasks, goals, streak days and photos; `profiles.activity_visibility` (`details` / `counts` / `none`) and a per-task "no publicar" switch; `get_feed` and `get_profile_activity` as the only read path, with redaction on the server; retraction on uncheck; pgTAP tests for every viewer and visibility | `streak` ✓, `task-photos` ✓ |
 | `social-safety` | Block and report: `blocks` hides two people from each other everywhere, `reports` for activities, photos and profiles, reviewed by the owner. Required by both stores before others can see user content | `activity-log` |
 | `feed` | The Muro: Juntos becomes Muro with the feed first (activity cards with photo, title or counts, Kairo's touch), "new activity" pill from a Broadcast ping, pagination, drift cache, friends and "En foco" inside it | `activity-log`, `social-safety` |
 | `reactions` | Kairo-style reactions on activities and daily rollups, offline through an outbox, collapsed and rate-limited push through the `pgmq` queue | `feed` |
@@ -83,6 +83,10 @@ Groups go after the feed so group pages are born with a group feed instead of ge
 4. **Comments** are a later module; reactions only for now.
 5. **Tabs:** Juntos becomes Muro, and Yo becomes the person's profile with settings behind it.
 6. **Per-task "no publicar"** switch in the create sheet.
+7. **Design** (2026-12-31), drawn on the canvas board "Muro":
+   - `feed` and `reactions`: one card per achievement, in order. A tap leaves a paw; holding opens the five reactions.
+   - `social-profile`: the streak large on `ink` with the week's bars, then photos, then the activity list. This replaces the year heatmap planned above.
+   - `social-safety`: one sheet from the card's three dots, with a reason and a switch to block the person too.
 
 ## Revision: notifications (approved 2026-12-30)
 
@@ -92,7 +96,7 @@ The owner asked for a professional notification system, in-app and push. Spec: [
 | --- | --- | --- |
 | `notifications` | (Built 2026-12-31, `V 02.12.00`, direction A "Buzón".) One catalog of every notification; a server inbox (`notifications`, Realtime, drift cache) instead of `SharedPreferences`; `private.notify` as the only way to send, honouring per-category preferences, quiet hours and rate limits; pushes to every device (`push_devices`) in its language; grouped pushes and one Android channel per category; an in-app banner in the foreground; taps that open the exact screen; `NotificationService` split into the `notifications` feature | `supabase-platform` ✓ |
 
-Build order: `ci-speed` ✓ → `kairo-redesign` ✓ → `notifications` ✓ → `activity-log` → … (the rest unchanged; this replaces the order in the Kairo social revision). `reactions` and `groups` send through it.
+Build order: `ci-speed` ✓ → `kairo-redesign` ✓ → `notifications` ✓ → `activity-log` ✓ → … (the rest unchanged; this replaces the order in the Kairo social revision). `reactions` and `groups` send through it.
 
 ## Assumptions (correct now or they stand)
 

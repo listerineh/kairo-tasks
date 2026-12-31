@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What Kairo is, who it serves, and what it does today |
 | **Audience** | Anyone new to the product: engineers, reviewers, partners |
-| **Last reviewed** | 2026-12-31, V 02.12.00 |
+| **Last reviewed** | 2026-12-31, V 02.13.00 |
 
 ## What Kairo is
 
@@ -25,7 +25,7 @@ The name comes from the Greek *kairos*, the opportune moment.
 | One thing at a time | Hoy instead of a backlog; Foco for a single task |
 | Accessible by default | 44 pt targets, 200% text, reduced motion, haptics that can be turned off, labels on every control |
 | Works anywhere | Offline first: everything you see is on the phone, and changes sync later |
-| Private by default | Calendars are private unless you open them; photos are stripped of location |
+| Private by default | Calendars are private unless you open them; friends get how many tasks you finish, not which, unless you choose otherwise; photos are stripped of location |
 
 ## Navigation
 
@@ -53,6 +53,7 @@ Four tabs and a create button in a floating bar: **Hoy · Planear · ＋ · Junt
 | **Juntos** | Friends and requests, shared tasks with progress, nudges, a tone per friend | 2.0 |
 | | "En foco": which friends are focusing right now | 2.9 |
 | **Yo** | Profile, appearance, language, accessibility, notifications, Kairo's page | 2.0 |
+| | Who sees your activity (Todo, Solo cuántas, Nada), and "No publicar" on a task; there is no feed yet | 2.13 |
 | **Notifications** | Novedades, an inbox shared by every device; pushes for shares, requests, nudges and completions; a banner while the app is open; topics, quiet hours and hidden content; a streak warning at 23:00 while the day is not earned; soft reminders | 2.0, 2.12 |
 | **Offline** | Tasks, goals and photos fully; everything else read-only from cache | 2.3 – 2.8 |
 | **Sign in** | Email, Google and Apple | 2.1 |

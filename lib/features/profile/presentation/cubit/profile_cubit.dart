@@ -172,6 +172,11 @@ class ProfileCubit extends Cubit<ProfileState> {
     () => _repository.setCalendarPublic(value: value),
   );
 
+  Future<void> setActivityVisibility(ActivityVisibility value) => _quick(
+    (p) => p.copyWith(activityVisibility: value),
+    () => _repository.setActivityVisibility(value),
+  );
+
   /// Deletes the account for good. Only call it after the user confirmed.
   Future<void> deleteAccount() async {
     if (state.deletion == AccountDeletion.deleting ||
