@@ -194,7 +194,15 @@ declare r text;
 begin
   perform pg_temp.act_as(viewer);
   select string_agg(coalesce(f.title, f.goal_title), ',' order by coalesce(f.title, f.goal_title))
-  into r from public.get_feed() f
+  into r from (
+    select f.title, f.goal_title, f.task_id, f.kind, f.actor_id
+    from public.get_feed() f where f.actor_id <> viewer
+    union all
+    -- Mine, from my profile: it keeps my complete record.
+    select p.title, p.goal_title, p.task_id, p.kind, p.actor_id
+    from jsonb_to_recordset(public.get_profile_activity(viewer) -> 'items')
+      as p(title text, goal_title text, task_id uuid, kind text, actor_id uuid)
+  ) f
   where f.actor_id = (select ana from ids) and f.kind <> 'day'
     -- Cal's task, which ana finished.
     and f.task_id is distinct from (select party from ids);
