@@ -129,6 +129,7 @@ class FriendsRepositoryImpl implements FriendsRepository {
   Future<Either<Failure, Unit>> removeFriend(String friendshipId) =>
       _run((_) async {
         await _client.from('friendships').delete().eq('id', friendshipId);
+        _people.notify();
         return unit;
       });
 

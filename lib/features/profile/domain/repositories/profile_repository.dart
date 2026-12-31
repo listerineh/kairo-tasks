@@ -10,6 +10,10 @@ abstract class ProfileRepository {
 
   Future<Either<Failure, Profile>> getProfile();
 
+  /// The profile each time it changes on this device, so the screens that
+  /// show it agree.
+  Stream<Profile> get changes;
+
   /// Saves name, username and (when [ProfileDraft.avatarPath] is set) a new
   /// photo. A [UsernameTakenFailure] means someone else has the username.
   Future<Either<Failure, Profile>> updateProfile(ProfileDraft draft);

@@ -25,6 +25,13 @@ abstract class PhotoRemoteDataSource {
   /// A URL valid for [expiresIn] seconds.
   Future<String> signedUrl(String path, {int expiresIn = 3600});
 
+  /// The same for many files at once, by path. A file that cannot be signed
+  /// is left out.
+  Future<Map<String, String>> signedUrls(
+    List<String> paths, {
+    int expiresIn = 3600,
+  });
+
   /// Fires whenever a photo I can see changes remotely.
   Stream<void> changes();
 }
@@ -71,6 +78,18 @@ class PhotoRemoteDataSourceImpl implements PhotoRemoteDataSource {
   @override
   Future<String> signedUrl(String path, {int expiresIn = 3600}) =>
       guardRemote(() => _files.createSignedUrl(path, expiresIn));
+
+  @override
+  Future<Map<String, String>> signedUrls(
+    List<String> paths, {
+    int expiresIn = 3600,
+  }) => guardRemote(() async {
+    final results = await _files.createSignedUrlsResult(paths, expiresIn);
+    return {
+      for (final r in results)
+        if (r is SignedUrlSuccess) r.path: r.signedUrl,
+    };
+  });
 
   @override
   Stream<void> changes() =>

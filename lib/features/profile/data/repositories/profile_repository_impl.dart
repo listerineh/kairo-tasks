@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:dartz/dartz.dart';
@@ -37,6 +38,12 @@ class ProfileRepositoryImpl implements ProfileRepository {
 
   /// Removes this account's photo files from the device.
   final PhotoRepository _photos;
+
+  // Lives as long as the repository (a singleton).
+  final _changes = StreamController<Profile>.broadcast();
+
+  @override
+  Stream<Profile> get changes => _changes.stream;
 
   @override
   Future<Profile?> cachedProfile() async {
@@ -102,7 +109,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
             .eq('id', me)
             .single();
         await _cache.write(me, _cacheKey, row);
-        return _profileFrom(row);
+        final profile = _profileFrom(row);
+        _changes.add(profile);
+        return profile;
       }, timeout: const Duration(seconds: 60));
 
   @override
@@ -201,7 +210,9 @@ class ProfileRepositoryImpl implements ProfileRepository {
   Future<void> _patchCache(String me, Map<String, dynamic> changes) async {
     final row = await _cache.read(me, _cacheKey);
     if (row is! Map) return;
-    await _cache.write(me, _cacheKey, {...row, ...changes});
+    final patched = Map<String, dynamic>.from({...row, ...changes});
+    await _cache.write(me, _cacheKey, patched);
+    _changes.add(_profileFrom(patched));
   }
 
   Future<Either<Failure, T>> _run<T>(

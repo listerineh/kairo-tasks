@@ -85,10 +85,15 @@ class ProfileCubit extends Cubit<ProfileState> {
     _reconnect = Reachability.instance.changes
         .where((online) => online)
         .listen((_) => unawaited(load()));
+    // The same setting changed from another screen (the Muro).
+    _changes = _repository.changes.listen((profile) {
+      if (state.profile != null) emit(state.copyWith(profile: profile));
+    });
   }
 
   final ProfileRepository _repository;
   late final StreamSubscription<bool> _reconnect;
+  late final StreamSubscription<Profile> _changes;
 
   /// Shows the cached profile at once, then the server's.
   Future<void> load() async {
@@ -118,6 +123,7 @@ class ProfileCubit extends Cubit<ProfileState> {
   @override
   Future<void> close() async {
     await _reconnect.cancel();
+    await _changes.cancel();
     return super.close();
   }
 
