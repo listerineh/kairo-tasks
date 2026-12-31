@@ -94,6 +94,10 @@ void main() {
     expect(find.text('Only how many'), findsOneWidget);
     await tester.tap(find.text('Who sees your activity'));
     await tester.pumpAndSettle();
+    expect(
+      tester.getSemantics(find.text('5 tasks today')),
+      isSemantics(isSelected: true, isChecked: true),
+    );
     await tester.tap(find.text('Everything'));
     verify(() => cubit.setActivityVisibility(ActivityVisibility.details))
         .called(1);

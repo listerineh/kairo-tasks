@@ -49,9 +49,19 @@ class ActivityVisibilitySheet extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.spacing16),
+          Padding(
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.screenMargin,
+            ),
+            child: Text(
+              l10n.activityFriendsOnly,
+              style: context.typography.footnote.copyWith(
+                color: context.appColors.labelSecondary,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.spacing12),
           GroupedSection(
-            footer: l10n.activityFriendsOnly,
             children: [
               for (final value in ActivityVisibility.values)
                 _Option(
@@ -100,11 +110,16 @@ class _Option extends StatelessWidget {
     return Semantics(
       inMutuallyExclusiveGroup: true,
       checked: selected,
+      // VoiceOver does not announce `checked` on a radio row.
+      selected: selected,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(AppSpacing.spacing16),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.spacing16,
+            vertical: AppSpacing.spacing12,
+          ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
