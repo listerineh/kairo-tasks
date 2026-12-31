@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What Kairo is, who it serves, and what it does today |
 | **Audience** | Anyone new to the product: engineers, reviewers, partners |
-| **Last reviewed** | 2026-12-31, V 02.14.00 |
+| **Last reviewed** | 2026-12-31, V 02.15.00 |
 
 ## What Kairo is
 
@@ -29,7 +29,7 @@ The name comes from the Greek *kairos*, the opportune moment.
 
 ## Navigation
 
-Four tabs and a create button in a floating bar: **Hoy · Planear · ＋ · Juntos · Yo**.
+Four tabs and a create button in a floating bar: **Hoy · Planear · ＋ · Muro · Yo**.
 
 ## Capabilities
 
@@ -50,10 +50,11 @@ Four tabs and a create button in a floating bar: **Hoy · Planear · ＋ · Junt
 | | Friends' tasks in their tone; private calendars show "Ocupado" (busy) | 2.0 |
 | **Goals** | Goals that group tasks, with bead progress, due dates and tones | 2.6 |
 | **Foco** | Four 25-minute rounds with rests, +5 minutes, survives backgrounding | 2.0 |
-| **Juntos** | Friends and requests, shared tasks with progress, nudges, a tone per friend | 2.0 |
+| **Muro** | What friends achieve, one card each (tasks, goals, streaks, or only how many), within what each person shares; "Hay novedades" when there is more | 2.15 |
+| | Amigos, one tap away: friends and requests, shared tasks with progress, nudges, a tone per friend | 2.0 |
 | | "En foco": which friends are focusing right now | 2.9 |
 | **Yo** | Profile, appearance, language, accessibility, notifications, Kairo's page | 2.0 |
-| | Who sees your activity (Todo, Solo cuántas, Nada), and "No publicar" on a task; there is no feed yet | 2.13 |
+| | Who sees your activity (Todo, Solo cuántas, Nada), and "No publicar" on a task | 2.13 |
 | **Safety** | Report a person or a photo; block someone, both ways and without telling them; Personas bloqueadas in Yo | 2.14 |
 | **Notifications** | Novedades, an inbox shared by every device; pushes for shares, requests, nudges and completions; a banner while the app is open; topics, quiet hours and hidden content; a streak warning at 23:00 while the day is not earned; soft reminders | 2.0, 2.12 |
 | **Offline** | Tasks, goals and photos fully; everything else read-only from cache | 2.3 – 2.8 |

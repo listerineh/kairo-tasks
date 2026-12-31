@@ -10,6 +10,23 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.15.00 - The Muro (unreleased)
+
+Juntos is now the **Muro**: what your friends achieve, one card at a time.
+
+### Added in V 02.15.00
+
+- A card for each task, goal and streak milestone of your friends, with its photo. From whoever shares only how many, one card a day with the number.
+- **Hay novedades**, when a friend publishes something while you look. The list never moves by itself.
+- Your own cards, exactly as your friends see them.
+- **Reportar esta actividad** and **Bloquear**, on every card from someone else.
+- A card, once, that offers to share which tasks you complete and not only how many. Nothing changes unless you choose it.
+- The last page stays on the phone and shows without a connection, photos already seen included.
+
+### Changed in V 02.15.00
+
+- Friends, requests and "Haciendo juntos" move to **Amigos**, one tap from the Muro. Notifications about them open there.
+
 ## V 02.14.00 - Block and report (unreleased)
 
 What the Muro needs before anyone sees anyone's activity.

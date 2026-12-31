@@ -1,6 +1,6 @@
 # Spec: `feed` (el Muro)
 
-> Module of [MAP.md](MAP.md). Status: **approved 2026-12-31** with the three recommended answers. Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), points 3, 4, 10 and 11. Design: "Tarjetas", chosen 2026-12-31 on the canvas board "Muro".
+> Module of [MAP.md](MAP.md). Status: **built 2026-12-31, `V 02.15.00`**; approved the same day with the three recommended answers. Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), points 3, 4, 10 and 11. Design: "Tarjetas", chosen 2026-12-31 on the canvas board "Muro".
 
 ## Objective
 
@@ -45,7 +45,7 @@ One difference stays: a task someone else shared with me shows its title to me, 
 | Task | Who and when, the title, its goal, and the photo if there is one |
 | Goal | The same, with the goal's name and Kairo celebrating |
 | Streak | The dark card: "Marta lleva 30 días seguidos" and the number in lime |
-| Day | A large number: "5 tareas completadas", and "Luis solo comparte cuántas" |
+| Day | A large number: "5 tareas completadas", and "Solo se ve cuántas" (on mine, "Tus amigos no ven cuáles"). It does not say that the person chose it: a day also counts shared tasks that the reader cannot see |
 
 - Tapping the photo opens it full screen. Tapping the person opens their sheet, until their profile exists. Tapping a task that I can open opens it.
 - The three dots, on other people's cards: "Reportar esta actividad" and "Bloquear". A day card holds nothing to report by itself, so there it reports the profile.

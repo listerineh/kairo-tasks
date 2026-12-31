@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How the app is built: layers, features, state, navigation, realtime |
 | **Audience** | Engineers working on the app |
-| **Last reviewed** | 2026-12-31, V 02.14.00 |
+| **Last reviewed** | 2026-12-31, V 02.15.00 |
 
 Kairo is a Flutter app (iOS and Android) on Supabase. Within each feature it follows Clean Architecture, the code is organized by feature, and state lives in BLoC/Cubit. The reasons for these choices are recorded in [ADR 0001](../adr/0001-clean-architecture-and-bloc.md) and [ADR 0002](../adr/0002-supabase-backend.md). Related pages:
 
@@ -72,7 +72,8 @@ lib/
 │   ├── photos/               complete a task with a photo
 │   ├── calendar/             Planear: day, week, month, list
 │   ├── safety/               report and block: the sheet, the dots, blocked people
-│   ├── social/               Juntos: friends, shared tasks, nudges
+│   ├── feed/                 the Muro: cards, pages, "Hay novedades"
+│   ├── social/               Amigos: friends, shared tasks, nudges
 │   ├── streak/               stored streak days, streak view, celebration, lost streak
 │   ├── focus/                focus rounds and rests
 │   ├── notifications/        inbox, banner, settings, push devices, local schedules
@@ -129,7 +130,9 @@ sequenceDiagram
   F-->>B: push, when the event is one that notifies
 ```
 
-"En foco" uses Realtime Presence on private channels, `focus:<user id>`. `FocusPresenceSync` (in `lib/app/`) shares a running focus round through the `FocusPresence` service, and `FriendsFocusCubit` shows the friends who are focusing in Juntos. The policies on `realtime.messages` decide who may track and listen ([data model](data-model.md#access-matrix)).
+"En foco" uses Realtime Presence on private channels, `focus:<user id>`. `FocusPresenceSync` (in `lib/app/`) shares a running focus round through the `FocusPresence` service, and `FriendsFocusCubit` shows the friends who are focusing, in the Muro and in Amigos. The policies on `realtime.messages` decide who may track and listen ([data model](data-model.md#access-matrix)).
+
+"Hay novedades" uses Realtime Broadcast on a private channel per person, `feed:<user id>`. A trigger on `activities` sends an empty message, and `FeedBloc` listens only while the Muro is on screen; the list changes when the person asks for it. What it may show comes only from `get_feed`.
 
 ## Localization
 
@@ -169,14 +172,16 @@ Constructor parameters that are not services (clocks, id generators, retry delay
 | `/dashboard/goals`, `/dashboard/goals/:id` | Goals, goal page |
 | `/dashboard/streak` | Racha |
 | `/calendar` | Planear (`?view=` day, week, month or list; `&show=` a list segment) |
-| `/social` | Juntos |
+| `/social` | The Muro |
+| `/social/friends` | Amigos |
 | `/profile`, `/profile/kairo` | Yo, Kairo's page |
 | `/notifications` | Novedades, the inbox |
 | `/profile/notifications` | Notification settings |
-| `/social?friend=<id>` | Juntos with that friend's sheet open |
+| `/social/friends?friend=<id>` | Amigos with that friend's sheet open |
 | `/focus` | Foco (optional task as `extra`) |
 | `/gallery` | Component gallery, debug builds only |
 
+- `/social` and `/social/friends` sit in a `ShellRoute` with `SocialScope`, so both share one `SocialBloc` and one `FriendsFocusCubit`: two would join the same Realtime channels twice.
 - Old links `/tasks` and `/dashboard/tasks?show=` redirect to Planear → Lista.
 - Tasks and goals are created and edited in sheets, not routes.
 - `main` computes the initial route once. A redirect keeps signed-out users on `/login` and signed-in users away from it.

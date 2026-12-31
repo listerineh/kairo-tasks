@@ -24,7 +24,7 @@
 
 ## Overview
 
-Kairo is a mobile task manager for iOS and Android built around **today** rather than a backlog. Hoy shows what matters now, Foco runs one task at a time, and Juntos lets friends share tasks and nudge each other. Kairo, a calico cat drawn in code, reacts to the day and suggests what to do next.
+Kairo is a mobile task manager for iOS and Android built around **today** rather than a backlog. Hoy shows what matters now, Foco runs one task at a time, and the Muro shows what your friends achieve, with shared tasks and nudges one tap away. Kairo, a calico cat drawn in code, reacts to the day and suggests what to do next.
 
 It is designed for people who find long lists overwhelming, including people with ADHD or autism. It is accessible by default and works fully offline. The name comes from the Greek *kairos*, the opportune moment.
 

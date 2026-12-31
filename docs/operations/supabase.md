@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Standing up the backend on a new Supabase project |
 | **Audience** | Operators |
-| **Last reviewed** | 2026-12-31, V 02.14.00 |
+| **Last reviewed** | 2026-12-31, V 02.15.00 |
 
 How to stand up Kairo's backend on a fresh Supabase project. Everything the database needs is in `supabase/migrations/`; this guide covers the parts that live outside the repo (secrets, auth providers, function deploys) and the app config that points at the project.
 
@@ -105,6 +105,7 @@ Created by the migrations with `pg_cron`, by name, so applying again replaces th
 | `kairo-logs-retention` | Daily, 03:00 | Deletes `logs` older than 90 days |
 | `kairo-notifications-retention` | Daily, 03:15 | Deletes `notifications` older than 90 days |
 | `kairo-reports-retention` | Daily, 03:25 | Deletes reports closed more than 90 days ago, and removals of what no longer exists |
+| `kairo-feed-pings-retention` | Daily, 03:35 | Deletes the pairs that limit the "Hay novedades" messages, older than an hour |
 | `kairo-orphan-photos` | Sunday, 04:00 | Calls `storage-cleanup`: up to 1,000 `task-photos` files with no row, older than 24 hours |
 | `kairo-push-drain` | Every 10 seconds | Calls `push` only when the queue has a message ready |
 
@@ -135,7 +136,7 @@ com.kairotasks.kairotasks://login-callback
 2. Create a task: it appears in the task list without a refresh (realtime).
 3. Upload an avatar from the profile screen, and complete a task with a photo: an object appears under `task-photos/<user id>/`.
 4. From a second account, send a friend request and share a task: the first device gets a push within about 15 seconds. If not, check `select * from pgmq.q_push;`, **Edge Functions → push → Logs**, and that both vault secrets exist (`select name from vault.secrets;`).
-5. Start a focus round on one account: the other account sees "En foco" on the friend in Juntos.
+5. Start a focus round on one account: the other account sees "Leo está en foco" in the Muro and on the friend in Amigos.
 6. The `flutter run` console stops printing `LoggerService flush failed`.
 
 ## 8. Review reports

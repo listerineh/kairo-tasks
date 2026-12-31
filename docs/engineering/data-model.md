@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Every table, bucket and access rule on the server, and the tables on the device |
 | **Audience** | Engineers changing data, security reviewers |
-| **Last reviewed** | 2026-12-31, V 02.14.00 |
+| **Last reviewed** | 2026-12-31, V 02.15.00 |
 
 The source of truth is `supabase/migrations/` (server) and `lib/core/database/app_database.dart` (device). This page describes them; when the two disagree, the code wins and this page is wrong.
 
@@ -199,6 +199,10 @@ One row per person and day with something in it: `tasks`, `goals`, `photos`, a `
 
 Who blocked whom (`V 02.14.00`): `blocker_id`, `blocked_id`, `created_at`. The app writes it only through `block_person` and `unblock_person`. Blocking also ends the friendship or request, removes the shares between the two (each keeps their own tasks) and deletes the notifications each has from the other. Unblocking brings none of that back.
 
+### `private.feed_pings`
+
+When each friend was last told that someone published something (`V 02.15.00`): `actor_id`, `friend_id`, `sent_at`. It limits the messages to one a minute per pair, and rows older than an hour are deleted daily.
+
 ### `private.reports`, `private.removed_content`, `private.moderators`
 
 Reports and their review (`V 02.14.00`). The app can send a report and read nothing back.
@@ -258,11 +262,13 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 
 **Friends' calendars:** `get_public_friend_tasks()` is `SECURITY DEFINER`. It returns accepted friends' tasks with each owner's `calendar_visibility`. Title and description come back only when the calendar is public or the task is shared with the caller; otherwise they are null, and the app draws "Ocupado" (busy) blocks.
 
-**Friends' activity:** `get_feed` and `get_profile_activity` are the only way (open since `V 02.14.00`). They apply `activity_visibility`, `published`, who can see a shared task, blocks, and what was reported or removed. No screen uses them until the Muro.
+**Friends' activity:** `get_feed` and `get_profile_activity` are the only way (open since `V 02.14.00`). They apply `activity_visibility`, `published`, who can see a shared task, blocks, and what was reported or removed. `get_feed` returns the caller's own activity as their friends see it; the whole record comes from `get_profile_activity`.
 
 **Blocks:** `private.is_blocked(a, b)` is the only place that answers the question, in either direction. The profile and friend request policies, `private.are_friends` and `private.notify` all ask it, so calendars, "En foco", nudges, sharing and activity follow.
 
-**"En foco" channels:** on `realtime.messages`, presence on the private topic `focus:<user id>` can be tracked only by that user and listened to by that user and their accepted friends. Every other private topic is closed.
+**"En foco" channels:** on `realtime.messages`, presence on the private topic `focus:<user id>` can be tracked only by that user and listened to by that user and their accepted friends.
+
+**"Hay novedades" channels:** broadcast on `feed:<user id>` can be listened to only by that user, and nobody can write to it: only `private.tell_friends` sends, with an empty message. Every other private topic is closed.
 
 ## Server functions and triggers
 
@@ -281,6 +287,7 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `private.recount_activity_day(user, day)` | Definer | Rebuilds one row of `activity_days` |
 | `private.activity_items(viewer, actors, …)` | SQL, definer | Every rule about who sees which activity |
 | `public.get_feed`, `public.get_profile_activity` | Signed-in users; wrappers over `private` | A page of the feed; one person's activity and totals |
+| `private.tell_friends()` | Trigger on `activities` | Tells the friends who will see the card in full that there is something new. Someone at "Solo cuántas" tells nobody. If it fails, the task is saved all the same |
 | `private.can_see_activity_photo(name)` | SQL, definer | Lets friends who see an activity in detail load its photo |
 | `public.block_person`, `unblock_person`, `blocked_people` | Signed-in users; wrappers over `private` | Block, undo it, and list who I blocked |
 | `private.is_blocked(a, b)`, `private.hidden_people()` | SQL, definer | Whether one blocked the other; everyone hidden from the caller |
@@ -318,7 +325,7 @@ The `private` schema is not exposed by the API, so its functions cannot be calle
 
 ## Realtime
 
-Published tables: `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos`, `notifications`. Each repository refetches when its table changes; see [architecture](architecture.md#realtime). Presence runs on private `focus:<user id>` channels (`RealtimeFocusPresence`).
+Published tables: `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos`, `notifications`. Each repository refetches when its table changes; see [architecture](architecture.md#realtime). Presence runs on private `focus:<user id>` channels (`RealtimeFocusPresence`), and Broadcast on private `feed:<user id>` channels.
 
 ## On the device (drift, schema v4)
 

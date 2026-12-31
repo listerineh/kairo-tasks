@@ -4,7 +4,7 @@
 | --- | --- |
 | **Status** | Accepted (2026-12-30) |
 | **Date** | 2026-12 (built from V 02.13 onwards) |
-| **Last reviewed** | 2026-12-31, V 02.14.00 |
+| **Last reviewed** | 2026-12-31, V 02.15.00 |
 
 ## Context
 
@@ -49,6 +49,12 @@ Building it changed three points; the [spec](../specs/groups-goals/SPEC-activity
 
 - **Reading is open (points 4 and 9).** Blocking and reporting are built, and their last migration grants both functions. The [spec](../specs/groups-goals/SPEC-social-safety.md) has the detail.
 - **Reports live in `private`,** with the review in the Supabase dashboard; the app can only send them.
+
+## Revised 2026-12-31 (`feed`)
+
+- **The ping is quieter (point 10).** It goes only to friends who will see the card in full, at most once a minute per pair, and never from someone at `counts`.
+- **My own rows (point 4).** `get_feed` gives me what my friends get; my whole record is in `get_profile_activity`.
+- **The page is kept in `JsonCache` (point 11),** which is stored in drift, instead of a table of its own.
 
 ## Consequences
 

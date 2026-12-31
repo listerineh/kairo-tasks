@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How a schema change is written, tested, approved, applied and rolled back |
 | **Audience** | Engineers changing the database, the owner applying changes |
-| **Last reviewed** | 2026-12-31, V 02.14.00 |
+| **Last reviewed** | 2026-12-31, V 02.15.00 |
 
 The production project is the live database for every user. Changes to it go through this process, with no exceptions.
 
@@ -59,11 +59,14 @@ Apply these, in order, **before** releasing or installing `V 02.13.00` or later:
 | `20261231000002_activity_reading.sql` | The reading functions, not granted to anyone |
 | `20261231000004_blocks.sql` | `blocks`, and every rule that keeps two people apart |
 | `20261231000005_reports.sql` | Reports, their review and the daily cleanup |
-| `20261231000006_open_activity.sql` | Lets signed-in people read their friends' activity. Always last: never open it without the two above |
+| `20261231000006_open_activity.sql` | Lets signed-in people read their friends' activity. Never open it without the two above |
+| `20261231000007_feed.sql` | My own activity as my friends see it, and the "Hay novedades" message. Before `V 02.15.00` |
 
 Afterwards, add the account that reviews to `private.moderators` ([how](supabase.md#8-review-reports)). No Edge Function changes.
 
-Rollback of the last three: a new migration that revokes `get_feed` and `get_profile_activity` and restores the `task-photos` read policy; the tables can stay. What a block removed does not come back.
+Rollback of `20261231000007`: a new migration that drops the trigger, `private.tell_friends`, `private.feed_pings`, its cron job and the "feed" policy, and restores `private.get_feed` and `private.activity_items` as `20261231000005` and earlier left them.
+
+Rollback of the three before it: a new migration that revokes `get_feed` and `get_profile_activity` and restores the `task-photos` read policy; the tables can stay. What a block removed does not come back.
 
 Rollback of the first two: a new migration that drops both tables, their triggers and the new functions, and restores `tasks_set_completed_at` from `20261021000002` and `notify_streak_day` from `20261230000005`. The new columns can stay: older apps ignore them.
 

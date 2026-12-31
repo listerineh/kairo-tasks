@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Copy and answers for App Store Connect and the Play Console |
 | **Audience** | The owner, marketing |
-| **Last reviewed** | 2026-12-31, V 02.14.00 |
+| **Last reviewed** | 2026-12-31, V 02.15.00 |
 
 Everything to paste into App Store Connect and the Play Console for Kairo 2.1. Spanish (Latin America) is the primary language; English is the second localization. Character limits are noted next to each field; every text below fits.
 
@@ -136,7 +136,7 @@ Demo account (email and password in the fields above) has sample tasks, a friend
 
 Sign in options: Sign in with Apple, Google, or email. Account deletion: Yo (Me) tab → Delete account; it removes the account and all its data immediately. Privacy policy: Yo → Privacy policy, and on the sign-in screen.
 
-Social features: users only see content from friends whose request they accepted. Anyone can be reported or blocked: from a friend's sheet, a friend request or a search result in the Juntos (Together) tab, and a shared task's photo has "Report photo". Blocking takes effect at once for both people; Yo → Blocked people undoes it. Reports are reviewed within 24 hours.
+Social features: users only see content from friends whose request they accepted. Anyone can be reported or blocked: from a friend's sheet, a friend request or a search result in Muro (Feed) → Amigos (Friends), and from the three dots on any card of the Muro, and a shared task's photo has "Report photo". Blocking takes effect at once for both people; Yo → Blocked people undoes it. Reports are reviewed within 24 hours.
 
 Push notifications are used for friend requests, shared tasks, nudges and optional reminders. Permission is asked after sign-in.
 ```
@@ -215,4 +215,4 @@ New personal Play developer accounts must run a **closed test with at least 12 t
 | Google Play | Feature graphic | 1024 × 500 |
 | Google Play | App icon | 512 × 512 (`assets/icons/app_icon_1024.png` scaled) |
 
-Suggested set, with the demo account: Hoy, Foco, Planear (semana), Juntos, Crear tarea, Kairo.
+Suggested set, with the demo account: Hoy, Foco, Planear (semana), Muro, Amigos, Crear tarea, Kairo.
