@@ -30,6 +30,10 @@ class FakeNetwork implements NetworkInfo {
 /// Files in memory.
 class MemoryPhotoFiles implements PhotoFiles {
   final files = <String, List<int>>{};
+  final seenBefore = <String, String>{};
+
+  @override
+  Future<String?> seen(String key) async => seenBefore[key];
 
   @override
   Future<String> write(String name, List<int> bytes) async {
@@ -62,6 +66,17 @@ void main() {
     thumb: [4],
     width: 1280,
     height: 960,
+  );
+
+  final someonesPhoto = TaskPhoto(
+    id: 'a',
+    taskId: 'a',
+    ownerId: 'friend',
+    path: 'a.jpg',
+    thumbPath: 'a_thumb.jpg',
+    width: 10,
+    height: 10,
+    takenAt: now,
   );
 
   Map<String, dynamic> serverRow(String taskId, {String owner = 'me'}) => {
@@ -100,9 +115,8 @@ void main() {
     when(() => remote.upsertPhoto(any())).thenAnswer((_) async {});
     when(() => remote.deletePhoto(any())).thenAnswer((_) async {});
     when(() => remote.removeFiles(any())).thenAnswer((_) async {});
-    when(
-      () => remote.signedUrl(any(), expiresIn: any(named: 'expiresIn')),
-    ).thenAnswer((i) async => 'https://signed/${i.positionalArguments[0]}');
+    when(() => remote.signedUrl(any(), expiresIn: any(named: 'expiresIn')))
+        .thenAnswer((i) async => 'https://signed/${i.positionalArguments[0]}');
   });
 
   tearDown(() async {
@@ -152,22 +166,22 @@ void main() {
     verifyNever(() => remote.upsertPhoto(any()));
   });
 
-  test('a task not on the server yet (23503) keeps the upload queued',
-      () async {
-    when(
-      () => remote.upsertPhoto(any()),
-    ).thenThrow(const ServerException(message: 'fk', code: '23503'));
+  test(
+    'a task not on the server yet (23503) keeps the upload queued',
+    () async {
+      when(() => remote.upsertPhoto(any()))
+          .thenThrow(const ServerException(message: 'fk', code: '23503'));
 
-    await repository.attach('t1', photo);
-    await pumpEventQueue();
+      await repository.attach('t1', photo);
+      await pumpEventQueue();
 
-    expect(await store.readOutbox('me'), hasLength(1));
-  });
+      expect(await store.readOutbox('me'), hasLength(1));
+    },
+  );
 
   test('a task of someone else (KP001) drops the upload', () async {
-    when(
-      () => remote.upsertPhoto(any()),
-    ).thenThrow(const ServerException(message: 'not yours', code: 'KP001'));
+    when(() => remote.upsertPhoto(any()))
+        .thenThrow(const ServerException(message: 'not yours', code: 'KP001'));
 
     await repository.attach('t1', photo);
     await pumpEventQueue();
@@ -186,54 +200,98 @@ void main() {
       '/photos/local-2_thumb.jpg',
     ]);
     verify(
-      () => remote.removeFiles(['me/t1/local-1.jpg', 'me/t1/local-1_thumb.jpg']),
+      () =>
+          remote.removeFiles(['me/t1/local-1.jpg', 'me/t1/local-1_thumb.jpg']),
     ).called(1);
   });
 
-  test('remove deletes the row, the bucket files and the local copies',
-      () async {
-    await repository.attach('t1', photo);
-    await pumpEventQueue();
+  test(
+    'remove deletes the row, the bucket files and the local copies',
+    () async {
+      await repository.attach('t1', photo);
+      await pumpEventQueue();
 
-    await repository.remove('t1');
-    await pumpEventQueue();
+      await repository.remove('t1');
+      await pumpEventQueue();
 
-    verify(() => remote.deletePhoto('t1')).called(1);
-    verify(
-      () => remote.removeFiles(['me/t1/local-1.jpg', 'me/t1/local-1_thumb.jpg']),
-    ).called(1);
-    expect(files.files, isEmpty);
-    expect(await latest(), isNot(contains('t1')));
-  });
+      verify(() => remote.deletePhoto('t1')).called(1);
+      verify(
+        () => remote.removeFiles([
+          'me/t1/local-1.jpg',
+          'me/t1/local-1_thumb.jpg',
+        ]),
+      ).called(1);
+      expect(files.files, isEmpty);
+      expect(await latest(), isNot(contains('t1')));
+    },
+  );
 
-  test("a friend's photo comes from the server and reads by signed URL",
-      () async {
-    when(
-      () => remote.fetchPhotos(),
-    ).thenAnswer((_) async => [serverRow('shared', owner: 'friend')]);
+  test(
+    "a friend's photo comes from the server and reads by signed URL",
+    () async {
+      when(() => remote.fetchPhotos())
+          .thenAnswer((_) async => [serverRow('shared', owner: 'friend')]);
 
-    final photos = await latest();
-    final shared = photos['shared']!;
-    expect(shared.ownerId, 'friend');
-    expect(shared.localPath, isNull);
+      final photos = await latest();
+      final shared = photos['shared']!;
+      expect(shared.ownerId, 'friend');
+      expect(shared.localPath, isNull);
 
-    final source = await repository.source(shared, thumb: true);
-    expect(source, isA<RemotePhotoSource>());
-    final remoteSource = source! as RemotePhotoSource;
-    expect(remoteSource.url, 'https://signed/friend/shared/p-shared_thumb.jpg');
-    expect(remoteSource.cacheKey, 'friend/shared/p-shared_thumb.jpg');
+      final source = await repository.source(shared, thumb: true);
+      expect(source, isA<RemotePhotoSource>());
+      final remoteSource = source! as RemotePhotoSource;
+      expect(
+        remoteSource.url,
+        'https://signed/friend/shared/p-shared_thumb.jpg',
+      );
+      expect(remoteSource.cacheKey, 'friend/shared/p-shared_thumb.jpg');
 
-    // The signed URL is reused, not requested again.
-    await repository.source(shared, thumb: true);
-    verify(
+      // The signed URL is reused, not requested again.
+      await repository.source(shared, thumb: true);
+      verify(() => remote.signedUrl(any(), expiresIn: any(named: 'expiresIn')))
+          .called(1);
+    },
+  );
+
+  test('the links of a page are asked for once, together', () async {
+    when(() => remote.signedUrls(any(), expiresIn: any(named: 'expiresIn')))
+        .thenAnswer(
+          (i) async => {
+            for (final p in i.positionalArguments[0] as List<String>)
+              p: 'https://signed/$p',
+          },
+        );
+    await repository.prepareSources(['a.jpg', 'b.jpg', 'a.jpg']);
+    await repository.prepareSources(['a.jpg']);
+    await repository.prepareSources([]);
+    final asked = verify(
+      () => remote.signedUrls(captureAny(), expiresIn: any(named: 'expiresIn')),
+    ).captured;
+    expect(asked, [
+      ['a.jpg', 'b.jpg'],
+    ]);
+    final source = await repository.source(someonesPhoto, thumb: false);
+    expect((source! as RemotePhotoSource).url, 'https://signed/a.jpg');
+    verifyNever(
       () => remote.signedUrl(any(), expiresIn: any(named: 'expiresIn')),
-    ).called(1);
+    );
+  });
+
+  test('offline, a photo already seen still shows', () async {
+    when(() => remote.signedUrl(any(), expiresIn: any(named: 'expiresIn')))
+        .thenThrow(offline);
+    expect(await repository.source(someonesPhoto, thumb: false), isNull);
+
+    files.seenBefore['a.jpg'] = '/cache/a.jpg';
+    final source = await repository.source(someonesPhoto, thumb: false);
+    expect((source! as LocalPhotoSource).path, '/cache/a.jpg');
   });
 
   test('my own photo reads from the device copy', () async {
-    final kept = (await repository.attach('t1', photo)).getOrElse(
-      () => throw StateError('failed'),
-    );
+    final kept = (await repository.attach(
+      't1',
+      photo,
+    )).getOrElse(() => throw StateError('failed'));
     final source = await repository.source(kept, thumb: false);
     expect(source, isA<LocalPhotoSource>());
     expect((source! as LocalPhotoSource).path, '/photos/local-1.jpg');
@@ -257,20 +315,22 @@ void main() {
     expect(photos['t1']?.localPath, '/photos/local-1.jpg');
   });
 
-  test('forgetLocal deletes the files, rows and outbox of that account only',
-      () async {
-    // One photo uploaded, one waiting offline.
-    await repository.attach('t1', photo);
-    when(() => remote.uploadFile(any(), any())).thenThrow(offline);
-    await repository.attach('t2', photo);
-    await store.putRow('other', serverRow('t9', owner: 'other'));
-    expect(files.files, hasLength(4));
+  test(
+    'forgetLocal deletes the files, rows and outbox of that account only',
+    () async {
+      // One photo uploaded, one waiting offline.
+      await repository.attach('t1', photo);
+      when(() => remote.uploadFile(any(), any())).thenThrow(offline);
+      await repository.attach('t2', photo);
+      await store.putRow('other', serverRow('t9', owner: 'other'));
+      expect(files.files, hasLength(4));
 
-    await repository.forgetLocal('me');
+      await repository.forgetLocal('me');
 
-    expect(files.files, isEmpty);
-    expect(await store.readRows('me'), isEmpty);
-    expect(await store.readOutbox('me'), isEmpty);
-    expect(await store.readRows('other'), hasLength(1));
-  });
+      expect(files.files, isEmpty);
+      expect(await store.readRows('me'), isEmpty);
+      expect(await store.readOutbox('me'), isEmpty);
+      expect(await store.readRows('other'), hasLength(1));
+    },
+  );
 }

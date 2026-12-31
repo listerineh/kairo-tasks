@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Tokens, typography, motion, components and the character Kairo |
 | **Audience** | Anyone building UI |
-| **Last reviewed** | 2026-12-31, V 02.14.00 |
+| **Last reviewed** | 2026-12-31, V 02.15.00 |
 
 > Kairo 2.0 direction: **"Calma viva, con carácter"**. Mature and elegant, but alive.
 > This page describes the code as it is. The record of how the 2.0 direction was chosen is [the 2.0 redesign plan](../history/redesign-plan-2.0.md).
@@ -163,9 +163,9 @@ Minimum 44 × 44 for everything tappable, including icon buttons and check circl
 
 ## Navigation
 
-`ShellScaffold` uses `KairoTabBar`: Hoy (`/dashboard`), Planear (`/calendar`), Juntos (`/social`) and Yo (`/profile`), with ＋ opening the task form. The full task list is Planear → Lista (old `/tasks` and `/dashboard/tasks` links redirect there). A floating `ink` capsule (64 px high, 18 px from the sides, 26 px from the bottom). Five slots:
+`ShellScaffold` uses `KairoTabBar`: Hoy (`/dashboard`), Planear (`/calendar`), Muro (`/social`) and Yo (`/profile`), with ＋ opening the task form. The full task list is Planear → Lista (old `/tasks` and `/dashboard/tasks` links redirect there). A floating `ink` capsule (64 px high, 18 px from the sides, 26 px from the bottom). Five slots:
 
-1. **Hoy** · 2. **Planear** · 3. **＋** (lime circle, opens the create sheet) · 4. **Juntos** · 5. **Yo** (avatar)
+1. **Hoy** · 2. **Planear** · 3. **＋** (lime circle, opens the create sheet) · 4. **Muro** · 5. **Yo** (avatar)
 
 The active tab is a `#262A30` pill with a lime icon and label; inactive tabs are icon-only in `onInkSecondary` with an accessibility label. The pill morphs between tabs with the `smooth` spring.
 
@@ -227,13 +227,24 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
 - `FocusSession` (domain, pure) stores the end time, so backgrounding never desyncs the countdown. 4 rounds of 25 min, 5 min rests and a 15 min rest after the fourth. `FocusCubit` is a lazy singleton, so leaving the screen keeps the session; the phase-end notification goes through the `FocusAlarm` port.
 - When a phase ends: "Tomar descanso" or "Completar tarea" after focus; "Siguiente ronda" after a rest.
 
-### Juntos
-- **Header:** the number of people above the large title "Juntos", and a round outline button to add a friend.
+### Muro
+- **Header:** the large title "Muro" and a round Amigos button (`KairoRoundButton`), with an apricot dot while a request waits.
+- **Above the cards, only when there is one:** friend requests, one line for who is focusing ("Leo está en foco · 12 min"), and once, for whoever shares only how many, a card that offers to share which ones.
+- **Cards** (`FeedCard`), one per achievement, with the avatar, the name, when, and three dots on other people's:
+  - task: a `tint` check, the title, its goal and the photo at 16:9;
+  - goal: the same with Kairo happy;
+  - streak: an `ink` card with the number in lime;
+  - day: a large `tint` number and "Solo se ve cuántas". It says the day, never the hour.
+- **"Hay novedades":** an `ink` capsule over the list, next to the title, or under it on narrow screens and with large text. The list never moves by itself.
+- **States:** loader, no friends, nothing yet, offline with nothing stored, and a retry in place of a next page that failed.
+
+### Amigos
+- **Header:** the number of people above the large title "Amigos", a round back button and one to add a friend (`KairoRoundButton`).
 - **Requests:** each pending request is an `ink` card ("Mateo quiere unirse", @username) with three dots (report or block), decline (raised ink) and accept (lime) buttons. With large text the buttons go under the name.
 - **Friends:** a white card with a horizontal row of avatars. Initials sit on the friend's calendar tone (`PersonAvatar`; a friend without a color gets a tone from their id). Tapping one opens their sheet: pick one of the five tones, "Crear tarea juntos", "Eliminar amigo" (with a confirmation), or "Reportar" and "Bloquear".
 - **"Haciendo juntos":** one card per unfinished shared task, soonest first, undated last. Each card has a progress ring (no steps yet, so it follows the status: 0, ½, done), when it is and with whom, and stacked faces. Its buttons are **Empujoncito** (outline; "Enviado" once sent) and **Enfocarnos** (`ink`, opens Focus on the task). Below 1.3× text the buttons sit side by side, above it they stack.
 - **Add friend:** a sheet that searches by username (debounced 300 ms). Each result shows its relation: add, pending, accept, or already friends, and the same three dots.
-- **Report sheet:** one sheet for a profile, a photo and, later, an activity: a question as the title, four reasons as radio rows (a note only for "Otra cosa"), a switch to block the person too, and "Enviar reporte". The answer is a snackbar; if the sheet underneath stays open, an alert on top of it.
+- **Report sheet:** one sheet for a profile, a photo or an activity: a question as the title, four reasons as radio rows (a note only for "Otra cosa"), a switch to block the person too, and "Enviar reporte". The answer is a snackbar; if the sheet underneath stays open, an alert on top of it.
 - **Nudges:** a nudge inserts one `nudges` row per other person on the task. A trigger notifies them, in the language of each device. The database allows one per sender, recipient and task every 30 minutes; a repeat comes back as "Ya le diste un empujoncito hace poco".
 - **Data:** `SocialBloc` (friends, requests, search, nudges) talks to `FriendsRepository`. Writes are optimistic and roll back with a snackbar; realtime changes to `friendships` reload the page (debounced).
 

@@ -280,6 +280,26 @@ class PhotoRepositoryImpl implements PhotoRepository {
     return const Right(unit);
   }
 
+  /// Signed for an hour; reused for 50 minutes.
+  void _keepUrl(String path, String url) =>
+      _urls[path] = (url: url, until: _now().add(const Duration(minutes: 50)));
+
+  @override
+  Future<void> prepareSources(List<String> paths) async {
+    final missing = [
+      for (final p in paths.toSet())
+        if (!(_urls[p]?.until.isAfter(_now()) ?? false)) p,
+    ];
+    if (missing.isEmpty) return;
+    try {
+      (await _remote.signedUrls(missing)).forEach(_keepUrl);
+    } on NetworkException {
+      // Each photo asks for its own link when it is shown.
+    } on ServerException catch (e) {
+      _log('photos.urls', e.message);
+    }
+  }
+
   @override
   Future<PhotoSource?> source(TaskPhoto photo, {required bool thumb}) async {
     final local = thumb ? photo.localThumbPath : photo.localPath;
@@ -293,14 +313,11 @@ class PhotoRepositoryImpl implements PhotoRepository {
     }
     try {
       final url = await _remote.signedUrl(path);
-      // Signed for an hour; reuse it for 50 minutes.
-      _urls[path] = (
-        url: url,
-        until: _now().add(const Duration(minutes: 50)),
-      );
+      _keepUrl(path, url);
       return RemotePhotoSource(url, cacheKey: path);
     } on NetworkException {
-      return null;
+      final seen = await _files.seen(path);
+      return seen == null ? null : LocalPhotoSource(seen);
     } on ServerException catch (e) {
       _log('photos.url', e.message);
       return null;
@@ -377,8 +394,7 @@ class PhotoRepositoryImpl implements PhotoRepository {
         await _remote.uploadFile(row['thumb_path'] as String, thumb);
         await _remote.upsertPhoto(TaskPhotoModel.serverColumns(row));
         final replaces = [
-          for (final p in (row[_replacesKey] as List?) ?? const [])
-            p as String,
+          for (final p in (row[_replacesKey] as List?) ?? const []) p as String,
         ];
         if (replaces.isNotEmpty) await _remote.removeFiles(replaces);
       case PhotoOpKind.delete:

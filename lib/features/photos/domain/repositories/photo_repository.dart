@@ -42,7 +42,11 @@ abstract class PhotoRepository {
   /// deletion removes it there).
   Future<void> forgetLocal(String userId);
 
+  /// Asks for the links of many files in one call, so that [source] has them
+  /// at hand. Failing is not news: [source] asks again.
+  Future<void> prepareSources(List<String> paths);
+
   /// The file to show: the local copy when there is one, otherwise a
-  /// signed URL. Null when it cannot be reached (offline, no copy).
+  /// signed URL, or offline what was seen before. Null when there is none.
   Future<PhotoSource?> source(TaskPhoto photo, {required bool thumb});
 }

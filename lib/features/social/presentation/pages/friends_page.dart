@@ -7,7 +7,6 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../../../app/di/injection.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -15,61 +14,37 @@ import '../../../../core/widgets/kairo_button.dart';
 import '../../../../core/widgets/kairo_card.dart';
 import '../../../../core/widgets/kairo_entrance.dart';
 import '../../../../core/widgets/kairo_loader.dart';
-import '../../../../core/widgets/kairo_sheet.dart';
+import '../../../../core/widgets/kairo_round_button.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
 import '../../../../core/widgets/offline_state.dart';
 import '../../../../core/widgets/online_builder.dart';
-import '../../../../core/widgets/pressable.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
 import '../../../tasks/presentation/widgets/sync_status_pill.dart';
 import '../../../tasks/presentation/widgets/task_feedback.dart';
-import '../../../tasks/presentation/widgets/task_form_sheet.dart';
-import '../../domain/entities/friend.dart';
 import '../../domain/shared_tasks.dart';
 import '../bloc/social_bloc.dart';
 import '../cubit/friends_focus_cubit.dart';
-import '../widgets/add_friend_sheet.dart';
-import '../widgets/friend_sheet.dart';
 import '../widgets/friends_strip.dart';
-import '../widgets/request_card.dart';
+import '../widgets/incoming_request.dart';
 import '../widgets/shared_task_card.dart';
+import '../widgets/social_sheets.dart';
 
-/// Juntos (docs/history/redesign-plan-2.0.md §2.3): requests, friends, and the tasks you
-/// share, with a nudge and a focus session for each.
-class SocialPage extends StatelessWidget {
-  const SocialPage({super.key, this.bloc, this.focus, this.friendRequest});
+/// Amigos, inside the Muro (docs/specs/groups-goals/SPEC-feed.md): requests,
+/// friends, and the tasks you share, with a nudge and a focus session for
+/// each. Its blocs come from `SocialScope`.
+class FriendsPage extends StatelessWidget {
+  const FriendsPage({super.key, this.friendRequest});
 
   /// A friend to open right away (a tap on "Ana accepted your request").
   final FriendRequestedOpen? friendRequest;
 
-  /// Tests pass their own; the app builds them from DI.
-  final SocialBloc? bloc;
-  final FriendsFocusCubit? focus;
-
   @override
-  Widget build(BuildContext context) {
-    final injected = bloc;
-    final injectedFocus = focus;
-    return MultiBlocProvider(
-      providers: [
-        if (injected != null)
-          BlocProvider.value(value: injected)
-        else
-          BlocProvider(
-            create: (_) => getIt<SocialBloc>()..add(const SocialStarted()),
-          ),
-        if (injectedFocus != null)
-          BlocProvider.value(value: injectedFocus)
-        else
-          BlocProvider(create: (_) => getIt<FriendsFocusCubit>()),
-      ],
-      child: _OpensFriend(request: friendRequest, child: const SocialView()),
-    );
-  }
+  Widget build(BuildContext context) =>
+      _OpensFriend(request: friendRequest, child: const FriendsView());
 }
 
-/// `/social?friend=<id>&at=<time>`: open this friend's sheet once.
+/// `/social/friends?friend=<id>&at=<time>`: open this friend's sheet once.
 class FriendRequestedOpen {
   const FriendRequestedOpen(this.friendId, this.at);
 
@@ -123,7 +98,7 @@ class _OpensFriendState extends State<_OpensFriend> {
         .firstOrNull;
     if (friend == null) return;
     _done = request.at;
-    SocialView._openFriend(context, friend);
+    openFriendSheet(context, friend);
   }
 
   @override
@@ -134,8 +109,8 @@ class _OpensFriendState extends State<_OpensFriend> {
   );
 }
 
-class SocialView extends StatelessWidget {
-  const SocialView({super.key, this.now});
+class FriendsView extends StatelessWidget {
+  const FriendsView({super.key, this.now});
 
   /// Fixed in goldens; otherwise the current time.
   final DateTime? now;
@@ -143,40 +118,29 @@ class SocialView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return TaskFeedbackListener(
-      child: BlocListener<SocialBloc, SocialState>(
-        // "En foco" follows whoever is a friend now.
-        listenWhen: (a, b) => a.friends != b.friends,
-        listener: (context, social) => context.read<FriendsFocusCubit>().watch([
-          for (final f in social.friends) f.id,
-        ]),
-        child: BlocListener<SocialBloc, SocialState>(
-          listenWhen: (a, b) => a.noticeCount != b.noticeCount,
-          listener: _showNotice,
-          child: Scaffold(
-            backgroundColor: context.appColors.background,
-            body: SafeArea(
-              bottom: false,
-              child: DefaultTextStyle.merge(
-                style: TextStyle(color: context.appColors.label),
-                child: BlocBuilder<SocialBloc, SocialState>(
-                  builder: (context, social) => switch (social.status) {
-                    SocialStatus.loading => const Center(child: KairoLoader()),
-                    SocialStatus.failure => _loadError(context),
-                    SocialStatus.offline => const OfflineState(),
-                    SocialStatus.ready => BlocBuilder<TasksBloc, TasksState>(
-                      buildWhen: (a, b) => a.tasks != b.tasks,
-                      builder: (context, tasks) => OnlineBuilder(
-                        builder: (context, online) => _content(
-                          context,
-                          social,
-                          sharedTasks(tasks.tasks),
-                          online: online,
-                        ),
-                      ),
+      child: Scaffold(
+        backgroundColor: context.appColors.background,
+        body: SafeArea(
+          bottom: false,
+          child: DefaultTextStyle.merge(
+            style: TextStyle(color: context.appColors.label),
+            child: BlocBuilder<SocialBloc, SocialState>(
+              builder: (context, social) => switch (social.status) {
+                SocialStatus.loading => const Center(child: KairoLoader()),
+                SocialStatus.failure => _loadError(context),
+                SocialStatus.offline => const OfflineState(),
+                SocialStatus.ready => BlocBuilder<TasksBloc, TasksState>(
+                  buildWhen: (a, b) => a.tasks != b.tasks,
+                  builder: (context, tasks) => OnlineBuilder(
+                    builder: (context, online) => _content(
+                      context,
+                      social,
+                      sharedTasks(tasks.tasks),
+                      online: online,
                     ),
-                  },
+                  ),
                 ),
-              ),
+              },
             ),
           ),
         ),
@@ -204,25 +168,13 @@ class SocialView extends StatelessWidget {
         children: [
           _Header(
             count: state.friends.length,
-            onAdd: online ? () => _openAddFriend(context) : null,
+            onAdd: online ? () => openAddFriendSheet(context) : null,
           ),
           const SyncStatusPill(),
         ],
       ),
       for (final r in state.requests)
-        RequestCard(
-          key: ValueKey('request-${r.id}'),
-          request: r,
-          onAccept: online
-              ? () {
-                  unawaited(HapticFeedback.lightImpact());
-                  bloc.add(FriendRequestAnswered(r, accept: true));
-                }
-              : null,
-          onDecline: online
-              ? () => bloc.add(FriendRequestAnswered(r, accept: false))
-              : null,
-        ),
+        IncomingRequest(key: ValueKey('request-${r.id}'), request: r),
       if (state.friends.isEmpty)
         KairoCard(
           child: EmptyState(
@@ -233,7 +185,7 @@ class SocialView extends StatelessWidget {
               label: l10n.addFriend,
               icon: CupertinoIcons.person_add,
               variant: KairoButtonVariant.tinted,
-              onPressed: online ? () => _openAddFriend(context) : null,
+              onPressed: online ? () => openAddFriendSheet(context) : null,
             ),
           ),
         )
@@ -242,7 +194,7 @@ class SocialView extends StatelessWidget {
           builder: (context, focus) => FriendsStrip(
             friends: state.friends,
             focusing: focus.focusing,
-            onOpen: (f) => _openFriend(context, f),
+            onOpen: (f) => openFriendSheet(context, f),
           ),
         ),
       if (state.friends.isNotEmpty) ...[
@@ -326,62 +278,6 @@ class SocialView extends StatelessWidget {
       ),
     );
   }
-
-  static void _showNotice(BuildContext context, SocialState state) {
-    final l10n = context.l10n;
-    final text = switch (state.notice) {
-      SocialNotice.requestSent => l10n.friendRequestSent,
-      SocialNotice.requestAccepted => l10n.friendRequestAccepted,
-      SocialNotice.requestDeclined => l10n.requestDeclined,
-      SocialNotice.friendRemoved => l10n.friendRemoved,
-      SocialNotice.nudged => l10n.nudgeSent,
-      SocialNotice.nudgedRecently => l10n.nudgedRecently,
-      SocialNotice.failed => l10n.socialActionFailed,
-      null => null,
-    };
-    if (text == null) return;
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(text), behavior: SnackBarBehavior.floating),
-      );
-  }
-
-  /// Sheets live on the root navigator, above this page's provider.
-  static void _openAddFriend(BuildContext context) {
-    final bloc = context.read<SocialBloc>();
-    unawaited(
-      showKairoSheet<void>(
-        context: context,
-        detents: const [KairoSheetDetent.large],
-        builder: (context, controller) => BlocProvider.value(
-          value: bloc,
-          child: AddFriendSheet(controller: controller),
-        ),
-      ).whenComplete(() => bloc.add(const SocialSearchChanged(''))),
-    );
-  }
-
-  static void _openFriend(BuildContext context, Friend friend) {
-    final bloc = context.read<SocialBloc>();
-    final pageContext = context;
-    unawaited(
-      showKairoSheet<void>(
-        context: context,
-        detents: const [KairoSheetDetent.medium, KairoSheetDetent.large],
-        builder: (context, controller) => BlocProvider.value(
-          value: bloc,
-          child: FriendSheet(
-            friendId: friend.id,
-            controller: controller,
-            onCreateTask: () => unawaited(
-              showTaskForm(pageContext, initialFriendId: friend.id),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 }
 
 class _Header extends StatelessWidget {
@@ -399,8 +295,15 @@ class _Header extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.spacing4),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          if (Navigator.canPop(context)) ...[
+            KairoRoundButton(
+              icon: CupertinoIcons.chevron_back,
+              label: MaterialLocalizations.of(context).backButtonTooltip,
+              onPressed: () => Navigator.maybePop(context),
+            ),
+            const SizedBox(width: AppSpacing.spacing12),
+          ],
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -414,35 +317,17 @@ class _Header extends StatelessWidget {
                 Semantics(
                   header: true,
                   child: Text(
-                    l10n.navTogether,
+                    l10n.friends,
                     style: context.typography.largeTitle,
                   ),
                 ),
               ],
             ),
           ),
-          Semantics(
-            button: true,
+          KairoRoundButton(
+            icon: CupertinoIcons.person_add,
             label: l10n.addFriend,
-            excludeSemantics: true,
-            child: Pressable(
-              onPressed: onAdd,
-              child: Container(
-                width: AppSpacing.minTouchTarget,
-                height: AppSpacing.minTouchTarget,
-                decoration: ShapeDecoration(
-                  color: colors.surface,
-                  shape: CircleBorder(
-                    side: BorderSide(color: colors.separator),
-                  ),
-                ),
-                child: Icon(
-                  CupertinoIcons.person_add,
-                  size: 20,
-                  color: colors.label,
-                ),
-              ),
-            ),
+            onPressed: onAdd,
           ),
         ],
       ),

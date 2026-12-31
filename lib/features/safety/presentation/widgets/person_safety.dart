@@ -60,17 +60,22 @@ Future<bool> reportPerson(
 
 enum _Choice { report, block }
 
-/// The three dots next to someone who is not a friend: report or block.
+/// The three dots next to a person, or on something they did: report or
+/// block.
 class PersonSafetyButton extends StatelessWidget {
   const PersonSafetyButton({
     required this.userId,
     required this.name,
+    this.activityId,
     this.color,
     super.key,
   });
 
   final String userId;
   final String name;
+
+  /// Reports this activity of theirs instead of their profile.
+  final String? activityId;
 
   /// The dots' color, for a card that is not on the usual ground.
   final Color? color;
@@ -101,7 +106,7 @@ class PersonSafetyButton extends StatelessWidget {
         actions: [
           CupertinoActionSheetAction(
             onPressed: () => Navigator.of(context).pop(_Choice.report),
-            child: Text(l10n.report),
+            child: Text(activityId == null ? l10n.report : l10n.reportActivity),
           ),
           CupertinoActionSheetAction(
             isDestructiveAction: true,
@@ -118,7 +123,19 @@ class PersonSafetyButton extends StatelessWidget {
     if (choice == null || !context.mounted) return;
     switch (choice) {
       case _Choice.report:
-        await reportPerson(context, userId: userId, name: name);
+        final activity = activityId;
+        if (activity == null) {
+          await reportPerson(context, userId: userId, name: name);
+        } else {
+          await showReportSheet(
+            context,
+            ReportTarget(
+              kind: ReportKind.activity,
+              id: activity,
+              personName: name,
+            ),
+          );
+        }
       case _Choice.block:
         await confirmBlock(context, userId: userId, name: name);
     }

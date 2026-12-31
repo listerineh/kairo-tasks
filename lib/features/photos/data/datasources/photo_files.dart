@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:injectable/injectable.dart';
 import 'package:path_provider/path_provider.dart';
 
@@ -14,6 +15,10 @@ abstract class PhotoFiles {
   Future<bool> exists(String path);
 
   Future<void> delete(String? path);
+
+  /// A photo of someone else already seen on this device, by its path in the
+  /// bucket; null when it is not kept.
+  Future<String?> seen(String key);
 }
 
 @LazySingleton(as: PhotoFiles)
@@ -49,5 +54,12 @@ class DocumentsPhotoFiles implements PhotoFiles {
     if (path == null) return;
     final file = File(path);
     if (file.existsSync()) await file.delete();
+  }
+
+  @override
+  Future<String?> seen(String key) async {
+    final info = await CachedNetworkImageProvider.defaultCacheManager
+        .getFileFromCache(key);
+    return info?.file.path;
   }
 }

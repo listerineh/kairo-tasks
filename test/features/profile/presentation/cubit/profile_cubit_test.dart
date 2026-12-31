@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:bloc_test/bloc_test.dart';
 import 'package:dartz/dartz.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -25,6 +27,7 @@ void main() {
   );
 
   late MockProfileRepository repo;
+  late StreamController<Profile> changes;
 
   setUpAll(
     () => registerFallbackValue(
@@ -33,11 +36,28 @@ void main() {
   );
 
   setUp(() {
+    changes = StreamController<Profile>.broadcast();
+    addTearDown(changes.close);
     repo = MockProfileRepository();
     when(() => repo.cachedProfile()).thenAnswer((_) async => null);
+    when(() => repo.changes).thenAnswer((_) => changes.stream);
   });
 
   ProfileCubit build() => ProfileCubit(repo);
+
+  blocTest<ProfileCubit, ProfileState>(
+    'shows a setting changed from another screen',
+    build: build,
+    seed: () => ready,
+    act: (_) => changes.add(
+      me.copyWith(activityVisibility: ActivityVisibility.details),
+    ),
+    expect: () => [
+      ready.copyWith(
+        profile: me.copyWith(activityVisibility: ActivityVisibility.details),
+      ),
+    ],
+  );
 
   blocTest<ProfileCubit, ProfileState>(
     'loads the profile',

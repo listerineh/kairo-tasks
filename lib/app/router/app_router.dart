@@ -10,6 +10,7 @@ import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/calendar/presentation/pages/calendar_page.dart';
 import '../../features/calendar/presentation/plan_request.dart';
 import '../../features/dashboard/presentation/pages/today_page.dart';
+import '../../features/feed/presentation/pages/feed_screen.dart';
 import '../../features/focus/presentation/pages/focus_page.dart';
 import '../../features/goals/presentation/pages/goal_page.dart';
 import '../../features/goals/presentation/pages/goals_page.dart';
@@ -22,7 +23,8 @@ import '../../features/profile/presentation/pages/kairo_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
 import '../../features/safety/presentation/cubit/blocked_people_cubit.dart';
 import '../../features/safety/presentation/pages/blocked_people_page.dart';
-import '../../features/social/presentation/pages/social_page.dart';
+import '../../features/social/presentation/pages/friends_page.dart';
+import '../../features/social/presentation/widgets/social_scope.dart';
 import '../../features/streak/presentation/pages/streak_page.dart';
 import '../../features/tasks/domain/entities/task_entity.dart';
 import '../../features/tasks/domain/task_filter.dart';
@@ -148,14 +150,25 @@ class AppRouter {
             ),
             StatefulShellBranch(
               routes: [
-                GoRoute(
-                  path: '/social',
-                  name: RouteNames.social,
-                  builder: (context, state) => SocialPage(
-                    friendRequest: FriendRequestedOpen.fromQuery(
-                      state.uri.queryParameters,
+                ShellRoute(
+                  builder: (context, state, child) => SocialScope(child: child),
+                  routes: [
+                    GoRoute(
+                      path: '/social',
+                      name: RouteNames.social,
+                      builder: (context, state) => const FeedScreen(),
+                      routes: [
+                        GoRoute(
+                          path: 'friends',
+                          builder: (context, state) => FriendsPage(
+                            friendRequest: FriendRequestedOpen.fromQuery(
+                              state.uri.queryParameters,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
+                  ],
                 ),
               ],
             ),

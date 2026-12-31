@@ -79,7 +79,10 @@ void main() {
         NotificationDestination.of(type, taskId: 't1', actorId: 'ana');
     expect(of(NotificationType.nudge), const TaskDestination('t1'));
     expect(of(NotificationType.friendAccepted), const FriendDestination('ana'));
-    expect(of(NotificationType.taskUnshared), const PageDestination('/social'));
+    expect(
+      of(NotificationType.taskUnshared),
+      const PageDestination('/social/friends'),
+    );
     expect(
       of(NotificationType.streakClose),
       const PageDestination('/dashboard/streak'),

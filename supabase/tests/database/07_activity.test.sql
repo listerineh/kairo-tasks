@@ -56,11 +56,19 @@ begin
   perform pg_temp.view_as(uid);
   return query select to_jsonb(f) from public.get_feed() f;
 end $$;
--- The feed of `uid`, only what `who` did.
+-- What `uid` receives of `who`: from the feed, or from my own profile, which
+-- keeps my complete record.
 create function pg_temp.sees(uid uuid, who uuid) returns setof jsonb
-language sql as $$
-  select f from pg_temp.feed(uid) f where f ->> 'actor_id' = who::text;
-$$;
+language plpgsql as $$
+begin
+  if uid = who then
+    perform pg_temp.view_as(uid);
+    return query select jsonb_array_elements(
+      public.get_profile_activity(uid) -> 'items');
+  else
+    return query select f from pg_temp.feed(uid) f where f ->> 'actor_id' = who::text;
+  end if;
+end $$;
 create function pg_temp.day_row(uid uuid, d date) returns text
 language sql as $$
   select concat_ws(',', tasks, goals, photos, published_tasks, published_goals,
@@ -161,7 +169,7 @@ select lives_ok($$select * from public.get_feed()$$, 'the app can read the feed'
 select isnt(public.get_profile_activity((select ana from ids)), null,
   'and the activity of a profile');
 select throws_ok(
-  $$select * from private.activity_items((select leo from ids), array[(select ana from ids)], null, null, 9)$$,
+  $$select * from private.activity_items((select leo from ids), array[(select ana from ids)], null, null, 9, false)$$,
   '42501', null, 'but not choose who is looking');
 select is((select count(*) from public.activities)::int, 3, 'I see my activities');
 reset role;
