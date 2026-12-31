@@ -279,6 +279,7 @@ class _Photo extends StatelessWidget {
     final own = maybePhotosCubit(context)?.state.photoFor(photo.taskId);
     final shown = own != null && own.path == photo.path ? own : photo;
     return Semantics(
+      container: true,
       button: true,
       image: true,
       label: context.l10n.photoOf(title),

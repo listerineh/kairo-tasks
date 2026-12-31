@@ -222,6 +222,8 @@ void main() {
       ),
     );
     expect(find.text('Mateo wants to join'), findsOneWidget);
+    // Read apart from the request under it.
+    expect(tester.getSemantics(find.text('Feed')).label.trim(), 'Feed');
     expect(find.bySemanticsLabel('Friends, 1 request waiting'), findsOneWidget);
   });
 

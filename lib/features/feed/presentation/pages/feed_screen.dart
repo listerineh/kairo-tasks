@@ -261,12 +261,19 @@ class _FeedViewState extends State<FeedView> {
   Widget _top(BuildContext context, FeedState feed, SocialState social) {
     final ready = social.status == SocialStatus.ready;
     final alone = ready && social.friends.isEmpty;
-    Widget below(Widget child, {Key? key}) =>
-        Padding(key: key, padding: _gap, child: child);
+    // One stop each for a screen reader, not one long sentence.
+    Widget below(Widget child, {Key? key}) => Padding(
+      key: key,
+      padding: _gap,
+      child: Semantics(container: true, child: child),
+    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        _Header(requests: social.requests.length),
+        Semantics(
+          container: true,
+          child: _Header(requests: social.requests.length),
+        ),
         const SyncStatusPill(),
         for (final r in social.requests)
           below(IncomingRequest(request: r), key: ValueKey('request-${r.id}')),
@@ -424,30 +431,33 @@ class _ShareHint extends StatelessWidget {
       final feed = context.read<FeedBloc>();
       return Padding(
         padding: _gap,
-        child: KairoCard(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(l10n.feedShareTitle, style: context.typography.headline),
-              const SizedBox(height: AppSpacing.spacing12),
-              OnlineBuilder(
-                builder: (context, online) => KairoButton(
-                  label: online ? l10n.feedShareYes : l10n.needsConnection,
-                  variant: KairoButtonVariant.tinted,
-                  onPressed: online
-                      ? () {
-                          feed.add(const FeedShareHintAnswered());
-                          _openSetting(context);
-                        }
-                      : null,
+        child: Semantics(
+          container: true,
+          child: KairoCard(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(l10n.feedShareTitle, style: context.typography.headline),
+                const SizedBox(height: AppSpacing.spacing12),
+                OnlineBuilder(
+                  builder: (context, online) => KairoButton(
+                    label: online ? l10n.feedShareYes : l10n.needsConnection,
+                    variant: KairoButtonVariant.tinted,
+                    onPressed: online
+                        ? () {
+                            feed.add(const FeedShareHintAnswered());
+                            _openSetting(context);
+                          }
+                        : null,
+                  ),
                 ),
-              ),
-              KairoButton(
-                label: l10n.feedShareNo,
-                variant: KairoButtonVariant.plain,
-                onPressed: () => feed.add(const FeedShareHintAnswered()),
-              ),
-            ],
+                KairoButton(
+                  label: l10n.feedShareNo,
+                  variant: KairoButtonVariant.plain,
+                  onPressed: () => feed.add(const FeedShareHintAnswered()),
+                ),
+              ],
+            ),
           ),
         ),
       );

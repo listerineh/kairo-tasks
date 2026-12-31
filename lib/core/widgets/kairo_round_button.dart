@@ -37,6 +37,7 @@ class KairoRoundButton extends StatelessWidget {
       child: Icon(icon, size: 20, color: colors.label),
     );
     return Semantics(
+      container: true,
       button: true,
       enabled: onPressed != null,
       label: label,
