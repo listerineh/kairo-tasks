@@ -1,5 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kairotasks/core/services/streak_reminder_times.dart';
+import 'package:kairotasks/features/notifications/data/services/streak_reminder_times.dart';
 
 void main() {
   test('the warning is at 23:00 today and the loss right after midnight', () {

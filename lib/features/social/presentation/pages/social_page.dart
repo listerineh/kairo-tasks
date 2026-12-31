@@ -38,7 +38,10 @@ import '../widgets/shared_task_card.dart';
 /// Juntos (docs/history/redesign-plan-2.0.md §2.3): requests, friends, and the tasks you
 /// share, with a nudge and a focus session for each.
 class SocialPage extends StatelessWidget {
-  const SocialPage({super.key, this.bloc, this.focus});
+  const SocialPage({super.key, this.bloc, this.focus, this.friendRequest});
+
+  /// A friend to open right away (a tap on "Ana accepted your request").
+  final FriendRequestedOpen? friendRequest;
 
   /// Tests pass their own; the app builds them from DI.
   final SocialBloc? bloc;
@@ -61,9 +64,74 @@ class SocialPage extends StatelessWidget {
         else
           BlocProvider(create: (_) => getIt<FriendsFocusCubit>()),
       ],
-      child: const SocialView(),
+      child: _OpensFriend(request: friendRequest, child: const SocialView()),
     );
   }
+}
+
+/// `/social?friend=<id>&at=<time>`: open this friend's sheet once.
+class FriendRequestedOpen {
+  const FriendRequestedOpen(this.friendId, this.at);
+
+  static FriendRequestedOpen? fromQuery(Map<String, String> query) {
+    final id = query['friend'];
+    return id == null ? null : FriendRequestedOpen(id, query['at'] ?? '');
+  }
+
+  final String friendId;
+
+  /// Tells one tap from the next.
+  final String at;
+}
+
+/// Opens the requested friend as soon as the list has them.
+class _OpensFriend extends StatefulWidget {
+  const _OpensFriend({required this.request, required this.child});
+
+  final FriendRequestedOpen? request;
+  final Widget child;
+
+  @override
+  State<_OpensFriend> createState() => _OpensFriendState();
+}
+
+class _OpensFriendState extends State<_OpensFriend> {
+  /// The last request already opened.
+  String? _done;
+
+  @override
+  void initState() {
+    super.initState();
+    _tryLater();
+  }
+
+  @override
+  void didUpdateWidget(_OpensFriend old) {
+    super.didUpdateWidget(old);
+    _tryLater();
+  }
+
+  void _tryLater() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (mounted) _try(context.read<SocialBloc>().state);
+  });
+
+  void _try(SocialState state) {
+    final request = widget.request;
+    if (request == null || request.at == _done) return;
+    final friend = state.friends
+        .where((f) => f.id == request.friendId)
+        .firstOrNull;
+    if (friend == null) return;
+    _done = request.at;
+    SocialView._openFriend(context, friend);
+  }
+
+  @override
+  Widget build(BuildContext context) => BlocListener<SocialBloc, SocialState>(
+    listenWhen: (a, b) => a.friends != b.friends,
+    listener: (_, state) => _try(state),
+    child: widget.child,
+  );
 }
 
 class SocialView extends StatelessWidget {

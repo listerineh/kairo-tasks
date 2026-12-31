@@ -12,7 +12,9 @@ import 'app/app.dart';
 import 'app/di/injection.dart';
 import 'app/focus_presence_sync.dart';
 import 'app/locale/locale_service.dart';
+import 'app/notifications_sync.dart';
 import 'app/router/app_router.dart';
+import 'app/router/notification_router.dart';
 import 'app/theme/theme_service.dart';
 import 'core/cache/json_cache.dart';
 import 'core/constants/app_constants.dart';
@@ -21,8 +23,6 @@ import 'core/database/prefs_import.dart';
 import 'core/network/network_info.dart';
 import 'core/network/reachability.dart';
 import 'core/services/logger_service.dart';
-import 'core/services/notification_service.dart';
-import 'core/services/notification_store.dart';
 import 'core/services/preferences_service.dart';
 import 'features/tasks/data/datasources/task_local_store.dart';
 
@@ -41,7 +41,7 @@ Future<void> _bootstrap() async {
     DeviceOrientation.portraitDown,
   ]);
 
-  // Initialize Firebase and notifications
+  // Initialize Firebase
   // Firebase is only available if google-services.json /
   // GoogleService-Info.plist are present. Otherwise remote push is disabled.
   try {
@@ -51,8 +51,6 @@ Future<void> _bootstrap() async {
       debugPrint('Firebase not configured, remote push disabled: $e');
     }
   }
-
-  await NotificationService.instance.initialize();
 
   // Initialize Supabase
   await Supabase.initialize(
@@ -68,8 +66,6 @@ Future<void> _bootstrap() async {
   // Initialize logging
   await LoggerService.instance.init();
   LoggerService.instance.info('App started');
-
-  await NotificationStore.instance.load();
 
   // Initialize dependency injection
   await configureDependencies();
@@ -108,7 +104,11 @@ Future<void> _bootstrap() async {
   final initialLocation = session != null
       ? '/dashboard'
       : (hasSeenOnboarding ? '/login' : '/onboarding');
-  getIt.registerSingleton<GoRouter>(AppRouter.create(initialLocation));
+  final router = getIt.registerSingleton<GoRouter>(
+    AppRouter.create(initialLocation),
+  );
+  getIt<NotificationRouter>().router = router;
+  getIt<NotificationsSync>().start();
 
   // Capture Flutter and platform errors
   FlutterError.onError = (details) {

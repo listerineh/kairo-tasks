@@ -13,7 +13,7 @@ import 'package:sign_in_with_apple/sign_in_with_apple.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 import '../../../../core/services/logger_service.dart';
-import '../../../../core/services/notification_service.dart';
+import '../../../notifications/domain/services/notification_session.dart';
 
 // Events
 abstract class AuthEvent extends Equatable {
@@ -104,7 +104,7 @@ class AuthState extends Equatable {
 // BLoC
 @injectable
 class AuthBloc extends Bloc<AuthEvent, AuthState> {
-  AuthBloc(this._client) : super(const AuthState()) {
+  AuthBloc(this._client, this._notifications) : super(const AuthState()) {
     on<AuthCheckRequested>(_onCheckRequested);
     on<AuthSignInRequested>(_onSignInRequested);
     on<AuthSignUpRequested>(_onSignUpRequested);
@@ -114,6 +114,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
   }
 
   final SupabaseClient _client;
+  final NotificationSession _notifications;
 
   Future<void> _onCheckRequested(
     AuthCheckRequested event,
@@ -127,7 +128,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
           user: _client.auth.currentUser,
         ),
       );
-      unawaited(NotificationService.instance.registerFcmToken());
+      unawaited(_notifications.begin());
     } else {
       emit(state.copyWith(status: AuthStatus.unauthenticated));
     }
@@ -148,12 +149,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         password: event.password,
       );
       emit(
-        state.copyWith(
-          status: AuthStatus.authenticated,
-          user: response.user,
-        ),
+        state.copyWith(status: AuthStatus.authenticated, user: response.user),
       );
-      unawaited(NotificationService.instance.registerFcmToken());
+      unawaited(_notifications.begin());
       LoggerService.instance.info(
         'Sign in successful',
         data: {
@@ -201,12 +199,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
       if (response.user != null && response.session != null) {
         emit(
-          state.copyWith(
-            status: AuthStatus.authenticated,
-            user: response.user,
-          ),
+          state.copyWith(status: AuthStatus.authenticated, user: response.user),
         );
-        unawaited(NotificationService.instance.registerFcmToken());
+        unawaited(_notifications.begin());
         LoggerService.instance.info(
           'Sign up successful',
           data: {
@@ -272,9 +267,7 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
 
       final googleSignIn = GoogleSignIn.instance;
       await googleSignIn.initialize(
-        clientId: Platform.isIOS && iosClientId.isNotEmpty
-            ? iosClientId
-            : null,
+        clientId: Platform.isIOS && iosClientId.isNotEmpty ? iosClientId : null,
         serverClientId: webClientId,
         nonce: hashedNonce,
       );
@@ -311,12 +304,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       }
 
       emit(
-        state.copyWith(
-          status: AuthStatus.authenticated,
-          user: response.user,
-        ),
+        state.copyWith(status: AuthStatus.authenticated, user: response.user),
       );
-      unawaited(NotificationService.instance.registerFcmToken());
+      unawaited(_notifications.begin());
       LoggerService.instance.info(
         'Google sign in successful',
         data: {
@@ -401,12 +391,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       );
 
       emit(
-        state.copyWith(
-          status: AuthStatus.authenticated,
-          user: response.user,
-        ),
+        state.copyWith(status: AuthStatus.authenticated, user: response.user),
       );
-      unawaited(NotificationService.instance.registerFcmToken());
+      unawaited(_notifications.begin());
       LoggerService.instance.info(
         'Apple sign in successful',
         data: {
@@ -477,6 +464,8 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
       'Signing out',
       data: {'operation': 'auth.signOut'},
     );
+    // While the session still works: this phone stops getting my pushes.
+    await _notifications.end();
     try {
       await _client.auth.signOut();
     } on Exception {
@@ -504,7 +493,9 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     const charset =
         '0123456789ABCDEFGHIJKLMNOPQRSTUVXYZabcdefghijklmnopqrstuvwxyz-._';
     final random = Random.secure();
-    return List.generate(length, (_) => charset[random.nextInt(charset.length)])
-        .join();
+    return List.generate(
+      length,
+      (_) => charset[random.nextInt(charset.length)],
+    ).join();
   }
 }

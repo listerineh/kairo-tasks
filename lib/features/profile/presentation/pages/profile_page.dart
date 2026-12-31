@@ -39,7 +39,6 @@ import '../../domain/entities/profile.dart';
 import '../cubit/profile_cubit.dart';
 import '../widgets/edit_profile_sheet.dart';
 import '../widgets/kairo_lines.dart';
-import '../widgets/notifications_sheet.dart';
 import '../widgets/text_size_sheet.dart';
 
 /// Yo (docs/engineering/design-system.md § Yo): who I am, Kairo, and every setting as an
@@ -261,10 +260,7 @@ class ProfileView extends StatelessWidget {
             leading: const Icon(CupertinoIcons.bell),
             title: l10n.notifications,
             showChevron: true,
-            onTap: () => _openSheet(
-              context,
-              (controller) => NotificationsSheet(controller: controller),
-            ),
+            onTap: () => context.push('/profile/notifications'),
           ),
         ],
       ),

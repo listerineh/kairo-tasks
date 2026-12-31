@@ -1,13 +1,15 @@
 import 'package:injectable/injectable.dart';
 
-import '../../../../core/services/notification_service.dart';
+import '../../../notifications/data/services/local_scheduler.dart';
 import '../../domain/entities/task_entity.dart';
 import '../../domain/services/task_reminders.dart';
 
-/// [TaskReminders] backed by the app's local notification service.
+/// [TaskReminders] backed by the phone's local notifications.
 @LazySingleton(as: TaskReminders)
 class NotificationTaskReminders implements TaskReminders {
-  NotificationService get _notifications => NotificationService.instance;
+  NotificationTaskReminders(this._scheduler);
+
+  final LocalScheduler _scheduler;
 
   @override
   Future<void> tasksLoaded(
@@ -15,39 +17,26 @@ class NotificationTaskReminders implements TaskReminders {
     required int streak,
     required bool completedToday,
   }) async {
-    await _notifications.rescheduleMorningSummary(tasks);
-    await _notifications.rescheduleStreakReminders(
-      streak: streak,
-      hasCompletedToday: completedToday,
-    );
+    await _scheduler.tasksLoaded(tasks);
+    await _scheduler.scheduleStreak(days: streak, earnedToday: completedToday);
   }
 
   @override
   Future<void> taskCreated(TaskEntity task, List<TaskEntity> allTasks) async {
-    await _notifications.scheduleTaskReminder(task);
-    await _notifications.rescheduleInactivityNudge(allTasks);
-    if (task.priority == TaskPriority.urgent) {
-      await _notifications.showUrgentNotification(task);
-    }
+    await _scheduler.scheduleTask(task);
+    await _scheduler.scheduleInactivity(allTasks);
   }
 
   @override
-  Future<void> taskUpdated(TaskEntity task) async {
-    await _notifications.cancelTaskReminder(task.id);
-    if (task.dueDate != null && task.status != TaskStatus.completed) {
-      await _notifications.scheduleTaskReminder(task);
-    }
-  }
+  Future<void> taskUpdated(TaskEntity task) => _scheduler.scheduleTask(task);
 
   @override
-  Future<void> taskCompleted(String taskId) =>
-      _notifications.cancelTaskReminder(taskId);
+  Future<void> taskCompleted(String taskId) => _scheduler.cancelTask(taskId);
 
   @override
-  Future<void> taskDeleted(String taskId) =>
-      _notifications.cancelTaskReminder(taskId);
+  Future<void> taskDeleted(String taskId) => _scheduler.cancelTask(taskId);
 
+  // The app celebrates it on screen; only the warning has to go.
   @override
-  Future<void> streakExtended(int streak) =>
-      _notifications.showStreakNotification(streak);
+  Future<void> streakExtended(int streak) => _scheduler.streakEarned(streak);
 }

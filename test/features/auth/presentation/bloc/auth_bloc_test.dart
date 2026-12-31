@@ -4,6 +4,7 @@ import 'package:kairotasks/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' hide AuthState;
 
+import '../../../../helpers/fake_notification_session.dart';
 import '../../../../helpers/mocks.dart';
 
 void main() {
@@ -17,7 +18,7 @@ void main() {
   });
 
   test('initial state is unknown', () async {
-    final bloc = AuthBloc(client);
+    final bloc = AuthBloc(client, FakeNotificationSession());
     expect(bloc.state.status, AuthStatus.unknown);
     await bloc.close();
   });
@@ -25,7 +26,7 @@ void main() {
   blocTest<AuthBloc, AuthState>(
     'AuthCheckRequested without a session emits unauthenticated',
     setUp: () => when(() => auth.currentSession).thenReturn(null),
-    build: () => AuthBloc(client),
+    build: () => AuthBloc(client, FakeNotificationSession()),
     act: (bloc) => bloc.add(const AuthCheckRequested()),
     expect: () => [const AuthState(status: AuthStatus.unauthenticated)],
   );
@@ -45,7 +46,7 @@ void main() {
       setUp: () => signInThrows(
         AuthRetryableFetchException(message: 'Failed host lookup'),
       ),
-      build: () => AuthBloc(client),
+      build: () => AuthBloc(client, FakeNotificationSession()),
       act: (bloc) => bloc.add(event),
       expect: () => [
         const AuthState(status: AuthStatus.loading),
@@ -58,7 +59,7 @@ void main() {
     blocTest<AuthBloc, AuthState>(
       'a refusal keeps the server message',
       setUp: () => signInThrows(const AuthException('Invalid login')),
-      build: () => AuthBloc(client),
+      build: () => AuthBloc(client, FakeNotificationSession()),
       act: (bloc) => bloc.add(event),
       expect: () => [
         const AuthState(status: AuthStatus.loading),
