@@ -51,7 +51,7 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-`20270101000002_profile.sql`, which `V 02.17.00` needs: it adds the week, the photos and the reactions to `get_profile_activity`, and creates `get_profile_photos`. It needs no Edge Function. Apply it before that version reaches anyone; installed apps keep working, since none reads a profile yet.
+Nothing. The database has everything `V 02.17.00` needs.
 
 Rollback of `20270101000002`: a new migration that drops `get_profile_photos`, restores `private.get_profile_activity` as `20261231000006` left it, and `private.activity_items` as `20261231000007` left it. No data is lost.
 
@@ -90,3 +90,4 @@ The last ones applied to production:
 | `20261231000006_open_activity.sql` | 2027-01-01 |
 | `20261231000007_feed.sql` | 2027-01-01 |
 | `20270101000001_reactions.sql` | 2027-01-01, with `push` v4 deployed first |
+| `20270101000002_profile.sql` | 2027-01-01 |
