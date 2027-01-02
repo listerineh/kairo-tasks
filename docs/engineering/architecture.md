@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How the app is built: layers, features, state, navigation, realtime |
 | **Audience** | Engineers working on the app |
-| **Last reviewed** | 2027-01-01, V 02.17.00 |
+| **Last reviewed** | 2027-01-01, V 02.18.00 |
 
 Kairo is a Flutter app (iOS and Android) on Supabase. Within each feature it follows Clean Architecture, the code is organized by feature, and state lives in BLoC/Cubit. The reasons for these choices are recorded in [ADR 0001](../adr/0001-clean-architecture-and-bloc.md) and [ADR 0002](../adr/0002-supabase-backend.md). Related pages:
 
@@ -74,6 +74,7 @@ lib/
 │   ├── safety/               report and block: the sheet, the dots, blocked people
 │   ├── feed/                 the Muro and each person's profile: cards, pages, "Hay novedades", reactions
 │   ├── social/               Amigos: friends, shared tasks, nudges
+│   ├── groups/               groups, their people, invitations and links; its section sits in Amigos
 │   ├── streak/               stored streak days, streak view, celebration, lost streak
 │   ├── focus/                focus rounds and rests
 │   ├── notifications/        inbox, banner, settings, push devices, local schedules
@@ -175,6 +176,8 @@ Constructor parameters that are not services (clocks, id generators, retry delay
 | `/social` | The Muro |
 | `/social/friends` | Amigos |
 | `/social/person/:id`, `/social/person/:id/photos` | A friend's profile, all their photos |
+| `/social/group/:id` | A group |
+| `/kairo/g/:code` | The link of a group: opens Amigos with who is in it |
 | `/profile`, `/profile/photos` | Yo (my profile), all my photos |
 | `/profile/settings`, `/profile/kairo` | Ajustes, Kairo's page |
 | `/notifications` | Novedades, the inbox |
@@ -182,9 +185,11 @@ Constructor parameters that are not services (clocks, id generators, retry delay
 | `/focus` | Foco (optional task as `extra`) |
 | `/gallery` | Component gallery, debug builds only |
 
-- `/social`, `/social/friends` and `/social/person/…` sit in a `ShellRoute` with `SocialScope`, so they share one `SocialBloc` and one `FriendsFocusCubit`: two would join the same Realtime channels twice.
+- `/social`, `/social/friends`, `/social/group/…` and `/social/person/…` sit in a `ShellRoute` with `SocialScope`, so they share one `SocialBloc` and one `FriendsFocusCubit`: two would join the same Realtime channels twice.
 - `PersonBloc` belongs to one profile on screen. A reaction made there reaches the Muro through `FeedRepository.reacted`, and a profile never opens on top of itself: `openPerson` decides between pushing and changing tab.
 - Old links `/tasks` and `/dashboard/tasks?show=` redirect to Planear → Lista.
+- **Group links** (`https://listerineh.dev/kairo/g/<code>`) reach `go_router` through Flutter's deep linking: `applinks` in `Runner.entitlements` and a verified intent filter in the Android manifest. `PendingGroupLink` keeps the code, through sign-in if needed, and Amigos takes it once. They also need two files on the domain ([launch checklist](../operations/launch-checklist.md#3-group-links)).
+- `GroupsCubit` (my groups) lives in Amigos and `GroupCubit` in each page; both follow `GroupsRepository.changes`. Blocking or reporting someone fetches the groups again (`PeopleChangesSync`).
 - Tasks and goals are created and edited in sheets, not routes.
 - `main` computes the initial route once. A redirect keeps signed-out users on `/login` and signed-in users away from it.
 

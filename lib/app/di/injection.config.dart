@@ -63,6 +63,17 @@ import '../../features/goals/data/repositories/goal_repository_impl.dart'
     as _i942;
 import '../../features/goals/domain/repositories/goal_repository.dart' as _i112;
 import '../../features/goals/presentation/bloc/goals_bloc.dart' as _i157;
+import '../../features/groups/data/datasources/groups_remote_datasource.dart'
+    as _i773;
+import '../../features/groups/data/repositories/groups_repository_impl.dart'
+    as _i485;
+import '../../features/groups/data/services/share_plus_link_sharer.dart'
+    as _i572;
+import '../../features/groups/domain/repositories/groups_repository.dart'
+    as _i137;
+import '../../features/groups/domain/services/link_sharer.dart' as _i42;
+import '../../features/groups/presentation/cubit/groups_cubit.dart' as _i1067;
+import '../../features/groups/presentation/pending_group_link.dart' as _i566;
 import '../../features/notifications/data/datasources/notifications_remote_datasource.dart'
     as _i937;
 import '../../features/notifications/data/repositories/notifications_repository_impl.dart'
@@ -170,10 +181,12 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i50.AppDatabase>(() => databaseModule.appDatabase);
     gh.lazySingleton<_i239.HapticsService>(() => _i239.HapticsService());
     gh.lazySingleton<_i30.PeopleChanges>(() => _i30.PeopleChanges());
+    gh.lazySingleton<_i566.PendingGroupLink>(() => _i566.PendingGroupLink());
     gh.lazySingleton<_i761.DeviceNotifications>(
       () => _i761.DeviceNotifications(),
     );
     gh.lazySingleton<_i101.PhotoProcessor>(() => _i570.NativePhotoProcessor());
+    gh.lazySingleton<_i42.LinkSharer>(() => _i572.SharePlusLinkSharer());
     gh.lazySingleton<_i484.PhotoFiles>(() => _i484.DocumentsPhotoFiles());
     gh.lazySingleton<_i101.PhotoCapture>(() => _i570.ImagePickerCapture());
     gh.lazySingleton<_i732.LocalNotifier>(
@@ -190,6 +203,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i369.CurrentUser>(
       () => _i369.SupabaseCurrentUser(gh<_i454.SupabaseClient>()),
+    );
+    gh.lazySingleton<_i773.GroupsRemoteDataSource>(
+      () => _i773.GroupsRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
     );
     gh.lazySingleton<_i642.PersonRemoteDataSource>(
       () => _i642.PersonRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
@@ -331,6 +347,13 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i369.CurrentUser>(),
       ),
     );
+    gh.lazySingleton<_i137.GroupsRepository>(
+      () => _i485.GroupsRepositoryImpl(
+        gh<_i773.GroupsRemoteDataSource>(),
+        gh<_i369.CurrentUser>(),
+        gh<_i994.JsonCache>(),
+      ),
+    );
     gh.factory<_i32.PhotosCubit>(
       () => _i32.PhotosCubit(
         gh<_i551.PhotoRepository>(),
@@ -343,6 +366,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i732.LocalNotifier>(),
         gh<_i563.NotificationsRepository>(),
       ),
+    );
+    gh.factory<_i1067.GroupsCubit>(
+      () => _i1067.GroupsCubit(gh<_i137.GroupsRepository>()),
     );
     gh.factory<_i517.WatchTasks>(
       () => tasksModule.watchTasks(gh<_i148.TaskRepository>()),

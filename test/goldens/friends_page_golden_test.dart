@@ -1,6 +1,10 @@
 import 'package:bloc_test/bloc_test.dart';
+import 'package:dartz/dartz.dart' show Right;
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kairotasks/features/goals/domain/entities/goal.dart';
+import 'package:kairotasks/features/groups/domain/entities/group.dart';
+import 'package:kairotasks/features/groups/presentation/cubit/groups_cubit.dart';
 import 'package:kairotasks/features/social/domain/entities/friend.dart';
 import 'package:kairotasks/features/social/domain/entities/person.dart';
 import 'package:kairotasks/features/social/presentation/bloc/social_bloc.dart';
@@ -10,6 +14,7 @@ import 'package:kairotasks/features/tasks/domain/entities/task_entity.dart';
 import 'package:kairotasks/features/tasks/presentation/bloc/tasks_bloc.dart';
 import 'package:mocktail/mocktail.dart';
 
+import '../features/groups/fakes.dart';
 import '../helpers/golden.dart';
 import '../helpers/mocks.dart';
 
@@ -56,7 +61,33 @@ void main() {
     ),
   ];
 
-  Widget page(BuildContext context, SocialState state) {
+  const mine = MyGroups(
+    groups: [
+      casa,
+      Group(
+        id: 'tesis',
+        name: 'Tesis',
+        tone: GoalTone.blue,
+        role: GroupRole.member,
+        people: 7,
+      ),
+    ],
+    invites: [
+      GroupInvite(
+        id: 'coro',
+        name: 'Coro',
+        tone: GoalTone.iris,
+        people: 7,
+        invitedBy: 'Ana',
+      ),
+    ],
+  );
+
+  Widget page(
+    BuildContext context,
+    SocialState state, {
+    MyGroups groups = const MyGroups(),
+  }) {
     final social = MockSocialBloc();
     when(() => social.state).thenReturn(state);
     final tasksBloc = MockTasksBloc();
@@ -69,6 +100,10 @@ void main() {
         providers: [
           BlocProvider<TasksBloc>.value(value: tasksBloc),
           BlocProvider<SocialBloc>.value(value: social),
+          BlocProvider(
+            create: (_) =>
+                GroupsCubit(FakeGroups()..answer = Right(groups))..load(),
+          ),
           // Leo is in a focus round with 12 minutes left.
           BlocProvider(
             create: (_) => FriendsFocusCubit.seeded(
@@ -85,7 +120,7 @@ void main() {
 
   goldenTest(
     'friends_page',
-    size: const Size(390, 900),
+    size: const Size(390, 1260),
     builder: (context) => page(
       context,
       SocialState(
@@ -94,12 +129,13 @@ void main() {
         requests: const [request],
         nudged: const {'t2'},
       ),
+      groups: mine,
     ),
   );
 
   goldenTest(
     'friends_page_empty',
-    size: const Size(390, 520),
+    size: const Size(390, 760),
     builder: (context) =>
         page(context, const SocialState(status: SocialStatus.ready)),
   );

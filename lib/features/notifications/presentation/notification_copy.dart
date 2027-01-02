@@ -39,6 +39,21 @@ import '../domain/notification_type.dart';
       },
       icon: CupertinoIcons.paw,
     ),
+    NotificationType.groupInvite => (
+      title: l10n.notifGroupInvite(name),
+      body: n.groupName ?? '',
+      icon: CupertinoIcons.person_3_fill,
+    ),
+    NotificationType.groupJoined => (
+      title: l10n.notifGroupJoined(name),
+      body: n.groupName ?? '',
+      icon: CupertinoIcons.person_3_fill,
+    ),
+    NotificationType.groupOwner => (
+      title: l10n.notifGroupOwner,
+      body: n.groupName ?? '',
+      icon: CupertinoIcons.person_3_fill,
+    ),
     NotificationType.taskShared => (
       title: l10n.notifTaskShared(name),
       body: task,

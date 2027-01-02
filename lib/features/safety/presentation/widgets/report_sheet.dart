@@ -35,7 +35,7 @@ Future<bool> showReportSheet(BuildContext context, ReportTarget target) async {
 }
 
 /// Why, and whether to block the person too. The same sheet for an activity,
-/// a photo and a profile. Pops with whether the person was blocked.
+/// a photo, a profile and a group. Pops with whether the person was blocked.
 class ReportSheet extends StatefulWidget {
   const ReportSheet({required this.controller, super.key});
 
@@ -81,6 +81,7 @@ class _ReportSheetState extends State<ReportSheet> {
               ReportKind.activity => l10n.reportActivityTitle,
               ReportKind.photo => l10n.reportPhotoTitle,
               ReportKind.profile => l10n.reportProfileTitle,
+              ReportKind.group => l10n.reportGroupTitle,
             }, style: context.typography.title1.copyWith(color: colors.label)),
           ),
           const SizedBox(height: AppSpacing.spacing4),
@@ -127,24 +128,27 @@ class _ReportSheetState extends State<ReportSheet> {
               ),
             ),
           ],
-          const SizedBox(height: AppSpacing.spacing16),
-          GroupedSection(
-            margin: 0,
-            children: [
-              GroupedRow(
-                title: l10n.reportAlsoBlock(name),
-                subtitle: l10n.reportAlsoBlockHint,
-                trailing: Semantics(
-                  label: l10n.reportAlsoBlock(name),
-                  child: CupertinoSwitch(
-                    value: state.block,
-                    activeTrackColor: colors.tint,
-                    onChanged: (v) => cubit.setBlock(value: v),
+          // A group is not anyone's to block.
+          if (cubit.target.kind != ReportKind.group) ...[
+            const SizedBox(height: AppSpacing.spacing16),
+            GroupedSection(
+              margin: 0,
+              children: [
+                GroupedRow(
+                  title: l10n.reportAlsoBlock(name),
+                  subtitle: l10n.reportAlsoBlockHint,
+                  trailing: Semantics(
+                    label: l10n.reportAlsoBlock(name),
+                    child: CupertinoSwitch(
+                      value: state.block,
+                      activeTrackColor: colors.tint,
+                      onChanged: (v) => cubit.setBlock(value: v),
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
+              ],
+            ),
+          ],
           if (state.status == ReportStatus.failed ||
               state.status == ReportStatus.tooMany) ...[
             const SizedBox(height: AppSpacing.spacing12),

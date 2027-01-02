@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 
+import '../../../../app/di/injection.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/empty_state.dart';
@@ -19,6 +20,12 @@ import '../../../../core/widgets/kairo_tab_bar.dart';
 import '../../../../core/widgets/offline_state.dart';
 import '../../../../core/widgets/online_builder.dart';
 import '../../../feed/presentation/widgets/feed_links.dart';
+import '../../../groups/domain/entities/group.dart';
+import '../../../groups/presentation/cubit/groups_cubit.dart';
+import '../../../groups/presentation/pending_group_link.dart';
+import '../../../groups/presentation/widgets/group_invite_card.dart';
+import '../../../groups/presentation/widgets/groups_section.dart';
+import '../../../groups/presentation/widgets/join_group_sheet.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
 import '../../../tasks/presentation/widgets/sync_status_pill.dart';
@@ -31,15 +38,64 @@ import '../widgets/incoming_request.dart';
 import '../widgets/shared_task_card.dart';
 import '../widgets/social_sheets.dart';
 
-/// Amigos, inside the Muro (docs/specs/groups-goals/SPEC-feed.md): requests,
-/// friends, and the tasks you share, with a nudge and a focus session for
-/// each. Its blocs come from `SocialScope`.
-class FriendsPage extends StatelessWidget {
+/// Amigos, inside the Muro (docs/specs/groups-goals/SPEC-feed.md): requests
+/// and invitations, friends, groups, and the tasks you share, with a nudge and a focus session for
+/// each. Its social blocs come from `SocialScope`. A group link that opened
+/// the app ends here.
+class FriendsPage extends StatefulWidget {
   const FriendsPage({super.key});
 
   @override
-  Widget build(BuildContext context) => const FriendsView();
+  State<FriendsPage> createState() => _FriendsPageState();
 }
+
+class _FriendsPageState extends State<FriendsPage> {
+  final _link = getIt<PendingGroupLink>();
+  late final _groups = getIt<GroupsCubit>();
+  bool _onScreen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _link.addListener(_openLink);
+    _openLink();
+  }
+
+  /// Reads the groups each time the page comes to the front.
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final onScreen = TickerMode.valuesOf(context).enabled;
+    if (onScreen && !_onScreen) unawaited(_groups.load());
+    _onScreen = onScreen;
+  }
+
+  @override
+  void dispose() {
+    _link.removeListener(_openLink);
+    unawaited(_groups.close());
+    super.dispose();
+  }
+
+  void _openLink() {
+    if (_link.value == null) return;
+    // The router is still bringing the page to the front.
+    WidgetsBinding.instance.addPostFrameCallback((_) async {
+      if (!mounted) return;
+      final code = _link.take();
+      if (code == null) return;
+      final id = await showJoinGroup(context, code: code);
+      if (id != null && mounted) openGroup(context, id);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) =>
+      BlocProvider.value(value: _groups, child: const FriendsView());
+}
+
+void openGroup(BuildContext context, String id) =>
+    unawaited(context.push('/social/group/$id'));
 
 class FriendsView extends StatelessWidget {
   const FriendsView({super.key, this.now});
@@ -64,12 +120,17 @@ class FriendsView extends StatelessWidget {
                 SocialStatus.ready => BlocBuilder<TasksBloc, TasksState>(
                   buildWhen: (a, b) => a.tasks != b.tasks,
                   builder: (context, tasks) => OnlineBuilder(
-                    builder: (context, online) => _content(
-                      context,
-                      social,
-                      sharedTasks(tasks.tasks),
-                      online: online,
-                    ),
+                    builder: (context, online) =>
+                        BlocSelector<GroupsCubit, GroupsState, MyGroups>(
+                          selector: (state) => state.mine,
+                          builder: (context, mine) => _content(
+                            context,
+                            social,
+                            sharedTasks(tasks.tasks),
+                            mine.invites,
+                            online: online,
+                          ),
+                        ),
                   ),
                 ),
               },
@@ -83,7 +144,8 @@ class FriendsView extends StatelessWidget {
   Widget _content(
     BuildContext context,
     SocialState state,
-    List<TaskEntity> shared, {
+    List<TaskEntity> shared,
+    List<GroupInvite> invites, {
     required bool online,
   }) {
     final l10n = context.l10n;
@@ -107,6 +169,12 @@ class FriendsView extends StatelessWidget {
       ),
       for (final r in state.requests)
         IncomingRequest(key: ValueKey('request-${r.id}'), request: r),
+      for (final i in invites)
+        GroupInviteCard(
+          key: ValueKey('group-invite-${i.id}'),
+          invite: i,
+          onJoined: (id) => openGroup(context, id),
+        ),
       if (state.friends.isEmpty)
         KairoCard(
           child: EmptyState(
@@ -129,6 +197,7 @@ class FriendsView extends StatelessWidget {
             onOpen: (f) => openPerson(context, f.id),
           ),
         ),
+      GroupsSection(onOpen: (id) => openGroup(context, id)),
       if (state.friends.isNotEmpty) ...[
         Padding(
           padding: const EdgeInsets.fromLTRB(
@@ -173,7 +242,7 @@ class FriendsView extends StatelessWidget {
       onRefresh: () {
         final done = Completer<void>();
         bloc.add(SocialRefreshed(done));
-        return done.future;
+        return Future.wait([done.future, context.read<GroupsCubit>().load()]);
       },
       child: ListView.separated(
         physics: const AlwaysScrollableScrollPhysics(),

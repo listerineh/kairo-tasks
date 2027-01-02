@@ -27,7 +27,7 @@ class NotificationsRemoteDataSourceImpl
   final SupabaseClient _client;
 
   static const _select =
-      'id, type, task_id, data, read_at, created_at, '
+      'id, type, task_id, group_id, data, read_at, created_at, '
       'actor:profiles!notifications_actor_id_fkey'
       '(id, username, display_name, avatar_url)';
 

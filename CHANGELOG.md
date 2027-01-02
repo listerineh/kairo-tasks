@@ -10,6 +10,21 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.18.00 - Groups (unreleased)
+
+People who do things together now have a place in Kairo, friends or not.
+
+### Added in V 02.18.00
+
+- **Groups**, in Amigos: a name, a color and up to 20 people. Each has its page, with who is in it and who is in charge.
+- **Invite a friend** with one tap, or **share a link** that works for 7 days. Changing it, or removing someone, ends the old one.
+- Whoever opens a link sees which group it is, how many people and which of their friends are in it, before joining.
+- The person in charge names admins, hands the group over or deletes it. If they leave, the app says who takes over.
+- Novedades for an invitation, for someone who joined (to whoever manages the group) and for being put in charge. Only the invitation sends a push.
+- People in a group who are not friends see only name, username and photo of each other.
+- A group can be reported for its name. Two people with a block between them do not see each other in a group.
+- Your groups show without a connection.
+
 ## V 02.17.00 - Profiles (unreleased)
 
 Each person has a page with what they achieve, and **Yo** is now yours.

@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Every table, bucket and access rule on the server, and the tables on the device |
 | **Audience** | Engineers changing data, security reviewers |
-| **Last reviewed** | 2027-01-01, V 02.17.00 |
+| **Last reviewed** | 2027-01-01, V 02.18.00 |
 
 The source of truth is `supabase/migrations/` (server) and `lib/core/database/app_database.dart` (device). This page describes them; when the two disagree, the code wins and this page is wrong.
 
@@ -27,6 +27,9 @@ erDiagram
   profiles ||--o{ activity_reactions : "reacts / receives"
   activities |o--o{ activity_reactions : "reacted to"
   profiles ||--o{ blocks : "blocks / is blocked"
+  groups ||--|{ group_members : has
+  profiles ||--o{ group_members : "is in"
+  groups |o--o{ notifications : about
 ```
 
 `profiles.id` is `auth.users.id`. Deleting an account runs `public.delete_account` (through the `delete-account` Edge Function), and the foreign keys cascade to everything the user owns.
@@ -64,7 +67,8 @@ The inbox: one row per person and notification, written only by `private.notify`
 | `type` | text | References `private.notification_types`, which gives its category |
 | `actor_id` | uuid | Who did it; null for the streak and system |
 | `task_id` | uuid | The task it is about |
-| `data` | jsonb | `task_title` when it happened, `count` of repeats while unread, `days` of a milestone |
+| `group_id` | uuid | The group it is about; goes with it (`V 02.18.00`) |
+| `data` | jsonb | `task_title` or `group_name` when it happened, `count` of repeats while unread, `days` of a milestone |
 | `group_key` | text | Repeats with the same key, by the same actor, join the unread row |
 | `read_at`, `created_at` | timestamptz | A repeat moves `created_at` |
 
@@ -217,6 +221,29 @@ One per person and card of the Muro (`V 02.16.00`). The app has no grant on it: 
 
 Who blocked whom (`V 02.14.00`): `blocker_id`, `blocked_id`, `created_at`. The app writes it only through `block_person` and `unblock_person`. Blocking also ends the friendship or request, removes the shares between the two (each keeps their own tasks) and deletes the reactions and notifications each has from the other. Unblocking brings none of that back.
 
+### `groups`, `group_members`
+
+Who does things together (`V 02.18.00`). No client reads or writes them: everything goes through the [group functions](#server-functions-and-triggers).
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `groups.id` | uuid | PK |
+| `groups.name` | text | 1 to 40 characters |
+| `groups.tone` | text | `sage`, `blue`, `clay`, `iris`, `sand`, as in goals |
+| `group_members.group_id`, `user_id` | uuid | PK together |
+| `group_members.role` | text | `owner`, `admin`, `member`; a unique index allows one owner |
+| `group_members.joined_at` | timestamptz | The moment itself (`clock_timestamp()`): it decides who takes over |
+
+- At most 20 people in a group and 20 groups per person, both checked in `private.enter_group`, the only way in.
+- A group always has one owner. When they go, in any way, `private.group_member_gone` passes it to the admin who joined first, or else the member who joined first. The last person takes the group with them.
+
+### `private.group_links`, `private.group_invites`
+
+| Table | Holds |
+| --- | --- |
+| `private.group_links` | The one link of each group: `code` (32 hex characters from 16 random bytes) and `expires_at`, 7 days later. Replaced by "Cambiar enlace" and deleted when someone is removed. Kept as it is, not as a hash, so every admin shares the same one |
+| `private.group_invites` | A friend asked to join: who, by whom, and `declined_at`. After a "no", inviting again does nothing for 30 days, and nobody is told. Deleted on joining, and when whoever invited leaves the group |
+
 ### `private.feed_pings`
 
 When each friend was last told that someone published something (`V 02.15.00`): `actor_id`, `friend_id`, `sent_at`. It limits the messages to one a minute per pair, and rows older than an hour are deleted daily.
@@ -231,7 +258,7 @@ Reports and their review (`V 02.14.00`). The app can send a report and read noth
 
 | Table | Holds |
 | --- | --- |
-| `private.reports` | Who reports (`null` once their account is gone), whose content, `kind` (`activity`, `photo`, `profile`), `target_id`, the task and photo path if any, `seen_text` as the reporter saw it, `reason`, `note`, `status` (`open`, `removed`, `dismissed`). One per reporter and target. Closed ones are kept 90 days |
+| `private.reports` | Who reports (`null` once their account is gone), whose content, `kind` (`activity`, `photo`, `profile`, `group`), `target_id`, the task and photo path if any, `seen_text` as the reporter saw it, `reason`, `note`, `status` (`open`, `removed`, `dismissed`). One per reporter and target. Closed ones are kept 90 days |
 | `private.removed_content` | Tasks and goals whose activity or photo the review took away. Checking the task again does not bring it back |
 | `private.moderators` | The accounts that hear about a new report. Rows are added by hand |
 
@@ -277,6 +304,8 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `activities`, `activity_days` | Read | — | Through `get_feed`, `get_profile_activity` and `get_profile_photos` only | — |
 | `activity_reactions` | Count, and every name on their own cards, through `get_feed` and `get_reactions` | — | On cards they see: the names of their own friends, and how many more | — |
 | `blocks` | Read the ones they made | — | — | — |
+| `groups`, `group_members` | — | — | — | Through the group functions, only for the groups they are in. Before joining, with a working link: the name, how many people, and which friends of theirs are in it |
+| `private.group_links`, `group_invites` | — | — | — | — |
 | `private.reports`, `removed_content`, `moderators` | — | — | — | — |
 | `notifications` | Read, mark as read | — | — | — |
 | `notification_preferences` | Read, insert, update | — | — | — |
@@ -286,6 +315,16 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 **Friends' calendars:** `get_public_friend_tasks()` is `SECURITY DEFINER`. It returns accepted friends' tasks with each owner's `calendar_visibility`. Title and description come back only when the calendar is public or the task is shared with the caller; otherwise they are null, and the app draws "Ocupado" (busy) blocks.
 
 **Friends' activity:** `get_feed` and `get_profile_activity` are the only way (open since `V 02.14.00`). They apply `activity_visibility`, `published`, who can see a shared task, blocks, and what was reported or removed. `get_feed` returns the caller's own activity as their friends see it; the whole record comes from `get_profile_activity`, where each row also says whether friends get anything of it. Someone who is not a friend gets null from both profile functions, without a reason.
+
+**Groups:** the role decides, always on the server.
+
+| Who | Can |
+| --- | --- |
+| Member | See the group and its people, leave, report it |
+| Admin | Also edit the name and color, invite friends, share or change the link, remove members |
+| Owner | Also choose admins and remove them, hand the group over, delete it |
+
+Members who are not friends get only name, username, photo, color and role of each other. Someone with a block in either direction is left out of the list and the count; whoever manages the group gets only the id and role of someone they blocked, to be able to remove them. Outside the group, `get_group` answers null, with no reason.
 
 **Blocks:** `private.is_blocked(a, b)` is the only place that answers the question, in either direction. The profile and friend request policies, `private.are_friends` and `private.notify` all ask it, so calendars, "En foco", nudges, sharing and activity follow.
 
@@ -317,9 +356,17 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `private.card_people`, `card_reactions` | SQL, definer | The only place that decides whose name each viewer gets |
 | `private.reactions_tell_author()` | Trigger on `activity_reactions` | One unread line per card; a push after two minutes, at most one an hour. If it fails, the reaction is saved all the same |
 | `private.can_see_activity_photo(name)` | SQL, definer | Lets friends who see an activity in detail load its photo |
+| `public.get_groups`, `get_group` | Signed-in users; wrappers over `private` | My groups and invitations; one group with its people |
+| `public.create_group`, `edit_group`, `delete_group`, `leave_group` | The same | The life of a group |
+| `public.invite_to_group`, `answer_group_invite` | The same | Ask a friend, answer |
+| `public.share_group`, `preview_group`, `join_group` | The same | The link: get or change it, see what it opens, join |
+| `public.set_group_role`, `remove_from_group` | The same | Roles and removing |
+| `private.manage_group(group, owner)` | Definer | Stops whoever may not do it, and holds the group until the change is done |
+| `private.enter_group(group, user, role)` | Definer | The only way in: both limits, one at a time |
+| `private.group_member_gone()` | Trigger on `group_members` | Keeps one owner, or deletes an empty group |
 | `public.block_person`, `unblock_person`, `blocked_people` | Signed-in users; wrappers over `private` | Block, undo it, and list who I blocked |
 | `private.is_blocked(a, b)`, `private.hidden_people()` | SQL, definer | Whether one blocked the other; everyone hidden from the caller |
-| `public.report_content(kind, target, reason, note, block)` | Signed-in users; wrapper over `private` | Reports something the caller can see now, and can block its author in the same step |
+| `public.report_content(kind, target, reason, note, block)` | Signed-in users; wrapper over `private` | Reports something the caller can see now, and can block its author in the same step. A group counts against its owner and never blocks them |
 | `private.activity_hidden`, `private.photo_hidden` | SQL, definer | What the viewer reported or the review removed |
 | `private.resolve_report(id, outcome)` | Dashboard only | Closes a report: `removed` or `dismissed` |
 | `private.notify(user, type, data)` | Definer | The only way to notify: writes the inbox row, reads the settings, and queues the push for now or for the end of quiet hours |
@@ -344,6 +391,9 @@ The `private` schema is not exposed by the API, so its functions cannot be calle
 | `KN001` | A nudge repeated within 30 minutes | Shows "Ya le diste un empujoncito hace poco" (`NudgeTooSoonFailure`) |
 | `KR001` | More than 20 reports in a day | Says to try again tomorrow (`TooManyReportsFailure`) |
 | `KR002` | Reacting to a card that is not there for them, or is theirs | Drops the reaction without a message |
+| `KR003` | Joining a group that already has 20 people | Says it is full (`GroupFullFailure`) |
+| `KR004` | Being in more than 20 groups | Says so (`TooManyGroupsFailure`) |
+| `KR005` | A link or an invitation that no longer works | Says to ask for a new one (`GroupLinkFailure`) |
 | `KP001` | A photo for someone else's task | Drops the upload and logs `photos.sync.dropped` |
 | `23503` | Foreign key, row not there yet | Retries (goal before task, task before photo) |
 | `23505` | Unique violation on create | Sends the create again as an update |

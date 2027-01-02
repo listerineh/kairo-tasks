@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What has shipped, what is built but not released, what comes next and in which order |
 | **Audience** | Everyone |
-| **Last reviewed** | 2027-01-01, V 02.17.00 |
+| **Last reviewed** | 2027-01-01, V 02.18.00 |
 
 Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md). Each module gets a spec, which the owner approves before it is built ([ADR 0007](../adr/0007-spec-driven-delivery.md)). Each module that ships is a minor version (`V 02.09.00`, `V 02.10.00`, …). Versions follow the [changelog](../../CHANGELOG.md).
 
@@ -13,8 +13,8 @@ Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md)
 | Stage | What |
 | --- | --- |
 | Released | 2.0.1 (2026-11-12), as an Android APK on GitHub Releases; not in the App Store or Google Play yet |
-| Built, waiting for a release | 2.1 to 2.16 (store readiness, the Kairo 2.2 modules, docs, CI) |
-| Next | `social-profile` → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot. See the [capability map](../specs/groups-goals/MAP.md#revision-kairo-social-approved-2026-12-30) and [ADR 0009](../adr/0009-social-activity-feed.md) |
+| Built, waiting for a release | 2.1 to 2.18 (store readiness, the Kairo 2.2 modules, docs, CI) |
+| Next | `group-tasks` → `group-goals`; `calendar-sync` in any slot. See the [capability map](../specs/groups-goals/MAP.md#revision-kairo-social-approved-2026-12-30) and [ADR 0009](../adr/0009-social-activity-feed.md) |
 | Last | The first App Store and Google Play release |
 | Later | Recap with photos, an admin panel, subtasks, widgets |
 
@@ -51,10 +51,11 @@ All of these are on `main` or in review, and pass CI. None has been released yet
 | 2.15 | The Muro: what friends achieve, one card each; friends and shared tasks move to Amigos | [SPEC-feed](../specs/groups-goals/SPEC-feed.md) |
 | 2.16 | Reactions: five of them, offline too, and one notice per card | [SPEC-reactions](../specs/groups-goals/SPEC-reactions.md) |
 | 2.17 | Profiles: the streak, the week, the photos and the activity of each person; Yo becomes mine, with the settings behind a gear | [SPEC-social-profile](../specs/groups-goals/SPEC-social-profile.md) |
+| 2.18 | Groups: up to 20 people, roles, invitations to friends and links that open the app | [SPEC-groups](../specs/groups-goals/SPEC-groups.md) |
 
 ## Next modules
 
-Each needs its spec approved first. Kairo social is complete; `groups` is next. The [capability map](../specs/groups-goals/MAP.md) has the full build order.
+Each needs its spec approved first. Kairo social is complete and groups exist; `group-tasks` is next. The [capability map](../specs/groups-goals/MAP.md) has the full build order.
 
 ```mermaid
 flowchart LR
@@ -62,7 +63,7 @@ flowchart LR
   S --> R[kairo-redesign ✓]
   P --> N[notifications ✓]
   R -. then .-> N
-  P --> G[groups]
+  P --> G[groups ✓]
   G --> GT[group-tasks]
   GT --> GG[group-goals]
   Goals[goals ✓] --> GG
@@ -71,12 +72,11 @@ flowchart LR
 
 | Order | Module | Outcome | Depends on | Version |
 | --- | --- | --- | --- | --- |
-| 1 | `groups` | Groups of up to 20 people, roles (owner, admin, member), invite by link, group settings, a Grupos section in Amigos | `supabase-platform` ✓ (Presence); adds its invite tokens | — |
-| 2 | `group-tasks` | Tasks for the whole group or some members, visibility rules per group (the strictest of group and personal privacy wins), group push | `groups` | — |
-| 3 | `group-goals` | Goals owned by a group, progress across members, each member's part | `goals`, `group-tasks` | — |
+| 1 | `group-tasks` | Tasks for the whole group or some members, visibility rules per group (the strictest of group and personal privacy wins), group push | `groups` ✓ | — |
+| 2 | `group-goals` | Goals owned by a group, progress across members, each member's part | `goals`, `group-tasks` | — |
 | any | `calendar-sync` | Kairo tasks in a "Kairo" calendar on the phone (Apple Calendar and Google accounts), one-way, opt-in from Ajustes, ready for two-way later | — | — |
 
-Invite links need the portfolio (`listerineh.dev`) to host `apple-app-site-association` and `assetlinks.json` before `groups` ships.
+For a group link to open the app, `listerineh.dev` has to host two files ([launch checklist](../operations/launch-checklist.md#3-group-links)). Pasting the link works without them.
 
 ## Store release (last)
 

@@ -16,6 +16,7 @@ import '../features/feed/domain/repositories/person_repository.dart';
 import '../features/goals/domain/goal_progress.dart';
 import '../features/goals/presentation/bloc/goals_bloc.dart';
 import '../features/goals/presentation/widgets/goal_complete.dart';
+import '../features/groups/domain/repositories/groups_repository.dart';
 import '../features/notifications/presentation/cubit/inbox_cubit.dart';
 import '../features/notifications/presentation/widgets/in_app_banner.dart';
 import '../features/photos/presentation/cubit/photos_cubit.dart';
@@ -176,6 +177,7 @@ class KairoApp extends StatelessWidget {
           changes: getIt<PeopleChanges>(),
           feed: getIt<FeedRepository>(),
           profiles: getIt<PersonRepository>(),
+          groups: getIt<GroupsRepository>(),
           child: ValueListenableBuilder<ThemeMode>(
             valueListenable: ThemeService.instance.themeMode,
             builder: (context, themeMode, _) => ValueListenableBuilder<Locale>(

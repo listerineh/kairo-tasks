@@ -23,6 +23,8 @@ class AppNotification extends Equatable {
     this.actor,
     this.taskId,
     this.taskTitle,
+    this.groupId,
+    this.groupName,
     this.days,
     this.count = 1,
     this.read = false,
@@ -39,6 +41,11 @@ class AppNotification extends Equatable {
   /// The task's title when it happened.
   final String? taskTitle;
 
+  final String? groupId;
+
+  /// The group's name when it happened.
+  final String? groupName;
+
   /// The streak length of a milestone.
   final int? days;
 
@@ -54,6 +61,8 @@ class AppNotification extends Equatable {
     actor,
     taskId,
     taskTitle,
+    groupId,
+    groupName,
     days,
     count,
     read,

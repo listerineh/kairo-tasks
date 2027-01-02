@@ -65,7 +65,7 @@ class RequestCard extends StatelessWidget {
         name: from.name,
         color: colors.onInkSecondary,
       ),
-      _RoundButton(
+      RequestButton(
         icon: CupertinoIcons.xmark,
         label: l10n.declineRequestFrom(from.name),
         background: Color.alphaBlend(
@@ -76,7 +76,7 @@ class RequestCard extends StatelessWidget {
         onTap: onDecline,
       ),
       const SizedBox(width: AppSpacing.spacing8),
-      _RoundButton(
+      RequestButton(
         icon: CupertinoIcons.checkmark_alt,
         label: l10n.acceptRequestFrom(from.name),
         background: colors.lime,
@@ -111,13 +111,15 @@ class RequestCard extends StatelessWidget {
   }
 }
 
-class _RoundButton extends StatelessWidget {
-  const _RoundButton({
+/// A round answer on an `ink` card.
+class RequestButton extends StatelessWidget {
+  const RequestButton({
     required this.icon,
     required this.label,
     required this.background,
     required this.foreground,
     required this.onTap,
+    super.key,
   });
 
   final IconData icon;

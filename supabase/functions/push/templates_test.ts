@@ -51,3 +51,15 @@ Deno.test("a reaction says who, how many and to what", () => {
   assertEquals(say({ about: "day" }), "Ana reaccionó · A lo que lograste en un día");
   assertEquals(say({ task: "Regar" }, true), "Kairo · Tienes una novedad");
 });
+
+Deno.test("an invitation says who and which group, unless it is hidden", () => {
+  const input = { actor: "Ana", task: null, count: 1, group: "Casa" };
+  assertEquals(render("group_invite", "es", input, false), {
+    title: "Ana te invitó a un grupo",
+    body: "Casa",
+  });
+  assertEquals(render("group_invite", "es", input, true), {
+    title: "Kairo",
+    body: "Tienes una novedad",
+  });
+});

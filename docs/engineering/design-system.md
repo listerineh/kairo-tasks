@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Tokens, typography, motion, components and the character Kairo |
 | **Audience** | Anyone building UI |
-| **Last reviewed** | 2027-01-01, V 02.17.00 |
+| **Last reviewed** | 2027-01-01, V 02.18.00 |
 
 > Kairo 2.0 direction: **"Calma viva, con carácter"**. Mature and elegant, but alive.
 > This page describes the code as it is. The record of how the 2.0 direction was chosen is [the 2.0 redesign plan](../history/redesign-plan-2.0.md).
@@ -249,7 +249,10 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
 - **Friends:** a white card with a horizontal row of avatars. Initials sit on the friend's calendar tone (`PersonAvatar`; a friend without a color gets a tone from their id). Tapping one opens their [profile](#profile), and its three dots the sheet: pick one of the five tones, "Crear tarea juntos", "Eliminar amigo" (with a confirmation), or "Reportar" and "Bloquear".
 - **"Haciendo juntos":** one card per unfinished shared task, soonest first, undated last. Each card has a progress ring (no steps yet, so it follows the status: 0, ½, done), when it is and with whom, and stacked faces. Its buttons are **Empujoncito** (outline; "Enviado" once sent) and **Enfocarnos** (`ink`, opens Focus on the task). Below 1.3× text the buttons sit side by side, above it they stack.
 - **Add friend:** a sheet that searches by username (debounced 300 ms). Each result shows its relation: add, pending, accept, or already friends, and the same three dots.
-- **Report sheet:** one sheet for a profile, a photo or an activity: a question as the title, four reasons as radio rows (a note only for "Otra cosa"), a switch to block the person too, and "Enviar reporte". The answer is a snackbar; if the sheet underneath stays open, an alert on top of it.
+- **Grupos:** a section under the friends, with one row per group: a rounded square with its initial on its tone (`GroupAvatar`; people are circles), its name and how many people. "Nuevo grupo" sits by the title, and "Tengo un enlace" is the last row. An invitation is an `ink` card, like a friend request.
+- **A group's page** (`GroupHeader`), on `ink` up to the top edge: back, three dots, the name large, how many people, their faces one over the other (at most five places; the last says how many more) and "Invitar" in lime for whoever can. Below, the people: "A cargo" and "Admin" as chips, three dots on friends. Anyone else opens a sheet with what I can do about them.
+- **Joining:** the sheet shows the group, who of my friends is in it and what they will see of me, and only then "Unirme".
+- **Report sheet:** one sheet for a profile, a photo, an activity or a group (which has no switch to block): a question as the title, four reasons as radio rows (a note only for "Otra cosa"), a switch to block the person too, and "Enviar reporte". The answer is a snackbar; if the sheet underneath stays open, an alert on top of it.
 - **Nudges:** a nudge inserts one `nudges` row per other person on the task. A trigger notifies them, in the language of each device. The database allows one per sender, recipient and task every 30 minutes; a repeat comes back as "Ya le diste un empujoncito hace poco".
 - **Data:** `SocialBloc` (friends, requests, search, nudges) talks to `FriendsRepository`. Writes are optimistic and roll back with a snackbar; realtime changes to `friendships` reload the page (debounced).
 
