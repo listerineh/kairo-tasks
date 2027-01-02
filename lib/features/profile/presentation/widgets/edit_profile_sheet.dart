@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/cupertino.dart';
@@ -9,8 +10,25 @@ import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/kairo_avatar.dart';
 import '../../../../core/widgets/kairo_button.dart';
+import '../../../../core/widgets/kairo_sheet.dart';
 import '../../domain/entities/profile.dart';
 import '../cubit/profile_cubit.dart';
+
+/// Opens "Editar perfil" for the [ProfileCubit] of [context].
+void openEditProfile(BuildContext context) {
+  // Sheets live on the root navigator, above the page's provider.
+  final cubit = context.read<ProfileCubit>()..clearError();
+  unawaited(
+    showKairoSheet<void>(
+      context: context,
+      detents: const [KairoSheetDetent.large],
+      builder: (context, controller) => BlocProvider.value(
+        value: cubit,
+        child: EditProfileSheet(controller: controller),
+      ),
+    ),
+  );
+}
 
 /// Name, username and photo. Saving goes through [ProfileCubit]; the sheet
 /// closes when a save lands and shows the reason when it doesn't.

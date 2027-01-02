@@ -29,12 +29,12 @@ import '../../../social/presentation/bloc/social_bloc.dart';
 import '../../../social/presentation/cubit/friends_focus_cubit.dart';
 import '../../../social/presentation/widgets/incoming_request.dart';
 import '../../../social/presentation/widgets/social_sheets.dart';
-import '../../../tasks/presentation/bloc/tasks_bloc.dart';
 import '../../../tasks/presentation/widgets/sync_status_pill.dart';
 import '../../../tasks/presentation/widgets/task_feedback.dart';
-import '../../domain/entities/feed_item.dart';
 import '../bloc/feed_bloc.dart';
 import '../widgets/feed_card.dart';
+import '../widgets/feed_end.dart';
+import '../widgets/feed_links.dart';
 import '../widgets/reactors_sheet.dart';
 
 /// The Muro (docs/specs/groups-goals/SPEC-feed.md): what friends achieve,
@@ -228,7 +228,12 @@ class _FeedViewState extends State<FeedView> {
         itemBuilder: (context, i) {
           if (i == 0) return top;
           final index = i - 1;
-          if (index == items.length) return _End(more: feed.more);
+          if (index == items.length) {
+            return FeedEnd(
+              more: feed.more,
+              onRetry: () => _bloc.add(const FeedEndReached()),
+            );
+          }
           final item = items[index];
           final friend = friends[item.actor.id];
           return FeedCard(
@@ -238,32 +243,21 @@ class _FeedViewState extends State<FeedView> {
             color: friend?.color,
             onPerson: friend == null
                 ? null
-                : () => openFriendSheet(context, friend),
-            onOpen: _opener(context, item),
+                : () => openPerson(context, friend.id),
+            onOpen: taskOpener(context, item),
             onReact: (kind) => _bloc.add(FeedReacted(item.target, kind)),
             onReactors: () => unawaited(
               showReactorsSheet(
                 context,
                 item.target,
                 tones: {for (final f in social.friends) f.id: ?f.color},
+                onPerson: (id) => openPerson(context, id),
               ),
             ),
           );
         },
       ),
     );
-  }
-
-  /// Opens the task when I have it.
-  VoidCallback? _opener(BuildContext context, FeedItem item) {
-    final id = item is TaskItem ? item.taskId : null;
-    if (id == null) return null;
-    final tasks = context.read<TasksBloc>();
-    if (!tasks.state.tasks.any((t) => t.id == id)) return null;
-    return () {
-      final task = tasks.state.tasks.where((t) => t.id == id).firstOrNull;
-      if (task != null) showTaskDetail(context, task);
-    };
   }
 
   /// Everything above the cards. What can be absent brings its own gap.
@@ -510,38 +504,6 @@ class _NoFriends extends StatelessWidget {
       ),
     );
   }
-}
-
-/// The next page: on its way, or a retry in its place.
-class _End extends StatelessWidget {
-  const _End({required this.more});
-
-  final FeedMore more;
-
-  @override
-  Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: AppSpacing.spacing12),
-    child: Center(
-      child: more == FeedMore.failed
-          ? Column(
-              children: [
-                Text(
-                  context.l10n.feedMoreFailed,
-                  style: context.typography.footnote.copyWith(
-                    color: context.appColors.labelSecondary,
-                  ),
-                ),
-                KairoButton(
-                  label: context.l10n.tryAgain,
-                  variant: KairoButtonVariant.plain,
-                  onPressed: () =>
-                      context.read<FeedBloc>().add(const FeedEndReached()),
-                ),
-              ],
-            )
-          : const KairoLoader(),
-    ),
-  );
 }
 
 /// "Hay novedades": it waits at the top until it is tapped.

@@ -18,6 +18,7 @@ import '../../../../core/widgets/kairo_round_button.dart';
 import '../../../../core/widgets/kairo_tab_bar.dart';
 import '../../../../core/widgets/offline_state.dart';
 import '../../../../core/widgets/online_builder.dart';
+import '../../../feed/presentation/widgets/feed_links.dart';
 import '../../../tasks/domain/entities/task_entity.dart';
 import '../../../tasks/presentation/bloc/tasks_bloc.dart';
 import '../../../tasks/presentation/widgets/sync_status_pill.dart';
@@ -34,79 +35,10 @@ import '../widgets/social_sheets.dart';
 /// friends, and the tasks you share, with a nudge and a focus session for
 /// each. Its blocs come from `SocialScope`.
 class FriendsPage extends StatelessWidget {
-  const FriendsPage({super.key, this.friendRequest});
-
-  /// A friend to open right away (a tap on "Ana accepted your request").
-  final FriendRequestedOpen? friendRequest;
+  const FriendsPage({super.key});
 
   @override
-  Widget build(BuildContext context) =>
-      _OpensFriend(request: friendRequest, child: const FriendsView());
-}
-
-/// `/social/friends?friend=<id>&at=<time>`: open this friend's sheet once.
-class FriendRequestedOpen {
-  const FriendRequestedOpen(this.friendId, this.at);
-
-  static FriendRequestedOpen? fromQuery(Map<String, String> query) {
-    final id = query['friend'];
-    return id == null ? null : FriendRequestedOpen(id, query['at'] ?? '');
-  }
-
-  final String friendId;
-
-  /// Tells one tap from the next.
-  final String at;
-}
-
-/// Opens the requested friend as soon as the list has them.
-class _OpensFriend extends StatefulWidget {
-  const _OpensFriend({required this.request, required this.child});
-
-  final FriendRequestedOpen? request;
-  final Widget child;
-
-  @override
-  State<_OpensFriend> createState() => _OpensFriendState();
-}
-
-class _OpensFriendState extends State<_OpensFriend> {
-  /// The last request already opened.
-  String? _done;
-
-  @override
-  void initState() {
-    super.initState();
-    _tryLater();
-  }
-
-  @override
-  void didUpdateWidget(_OpensFriend old) {
-    super.didUpdateWidget(old);
-    _tryLater();
-  }
-
-  void _tryLater() => WidgetsBinding.instance.addPostFrameCallback((_) {
-    if (mounted) _try(context.read<SocialBloc>().state);
-  });
-
-  void _try(SocialState state) {
-    final request = widget.request;
-    if (request == null || request.at == _done) return;
-    final friend = state.friends
-        .where((f) => f.id == request.friendId)
-        .firstOrNull;
-    if (friend == null) return;
-    _done = request.at;
-    openFriendSheet(context, friend);
-  }
-
-  @override
-  Widget build(BuildContext context) => BlocListener<SocialBloc, SocialState>(
-    listenWhen: (a, b) => a.friends != b.friends,
-    listener: (_, state) => _try(state),
-    child: widget.child,
-  );
+  Widget build(BuildContext context) => const FriendsView();
 }
 
 class FriendsView extends StatelessWidget {
@@ -194,7 +126,7 @@ class FriendsView extends StatelessWidget {
           builder: (context, focus) => FriendsStrip(
             friends: state.friends,
             focusing: focus.focusing,
-            onOpen: (f) => openFriendSheet(context, f),
+            onOpen: (f) => openPerson(context, f.id),
           ),
         ),
       if (state.friends.isNotEmpty) ...[

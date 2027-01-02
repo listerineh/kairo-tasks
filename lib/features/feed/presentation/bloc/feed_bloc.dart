@@ -70,6 +70,17 @@ class FeedReacted extends FeedEvent {
   List<Object?> get props => [target, kind];
 }
 
+/// I chose a reaction, here or on a profile.
+class _Chosen extends FeedEvent {
+  const _Chosen(this.target, this.kind);
+
+  final ReactionTarget target;
+  final ReactionKind? kind;
+
+  @override
+  List<Object?> get props => [target, kind];
+}
+
 class _NewsArrived extends FeedEvent {
   const _NewsArrived();
 }
@@ -185,28 +196,31 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
       emit(state.copyWith(offerSharing: false));
       await _repository.answerShareHint();
     });
-    on<FeedReacted>((event, emit) {
-      emit(
+    on<FeedReacted>((event, _) => _repository.react(event.target, event.kind));
+    on<_Chosen>(
+      (event, emit) => emit(
         state.reacting(
           (i) => i.target == event.target
               ? i.reactions.withMine(event.kind)
               : i.reactions,
         ),
-      );
-      return _repository.react(event.target, event.kind);
-    });
+      ),
+    );
     on<_NewsArrived>((_, emit) => emit(state.copyWith(hasNews: true)));
     on<_Reconnected>((_, emit) => _load(emit, replace: false));
     // A block or a report must take its cards away even from behind.
     _peopleChanges = _people.stream.listen(
       (_) => add(const FeedAudienceChanged()),
     );
+    // Also the ones I leave on someone's profile.
+    _reacted = _repository.reacted.listen((r) => add(_Chosen(r.$1, r.$2)));
   }
 
   final FeedRepository _repository;
   final PeopleChanges _people;
 
   late final StreamSubscription<void> _peopleChanges;
+  late final StreamSubscription<(ReactionTarget, ReactionKind?)> _reacted;
   StreamSubscription<void>? _news;
   StreamSubscription<bool>? _reconnect;
 
@@ -359,6 +373,7 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
   @override
   Future<void> close() async {
     await _peopleChanges.cancel();
+    await _reacted.cancel();
     _stopListening();
     return super.close();
   }

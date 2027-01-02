@@ -25,7 +25,7 @@ class _FakeFeed implements FeedRepository {
   );
 
   Map<String, CardReactions> reactions = {};
-  final reacted = <(ReactionTarget, ReactionKind?)>[];
+  final sent = <(ReactionTarget, ReactionKind?)>[];
 
   FeedItem item(String id) => DayItem(
     id: id,
@@ -38,8 +38,15 @@ class _FakeFeed implements FeedRepository {
   );
 
   @override
-  Future<void> react(ReactionTarget target, ReactionKind? kind) async =>
-      reacted.add((target, kind));
+  Future<void> react(ReactionTarget target, ReactionKind? kind) async {
+    sent.add((target, kind));
+    _reacted.add((target, kind));
+  }
+
+  final _reacted =
+      StreamController<(ReactionTarget, ReactionKind?)>.broadcast();
+  @override
+  Stream<(ReactionTarget, ReactionKind?)> get reacted => _reacted.stream;
   @override
   Future<Either<Failure, Reactors>> reactors(ReactionTarget target) async =>
       const Right(Reactors([]));
@@ -257,7 +264,7 @@ void main() {
       ReactionKind.love,
       null,
     ]);
-    expect(feed.reacted, [(target, ReactionKind.love)]);
+    expect(feed.sent, [(target, ReactionKind.love)]);
   });
 
   test("others' reactions come in without calling it news", () async {
