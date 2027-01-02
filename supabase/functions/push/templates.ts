@@ -14,6 +14,8 @@ export interface TemplateInput {
   about?: string;
   /** The length of that streak. */
   days?: number;
+  /** The group it is about. */
+  group?: string;
 }
 
 export interface Copy {
@@ -58,6 +60,10 @@ const es: Record<string, Template> = {
       ? `A tu racha de ${days} días`
       : task ?? "A lo que lograste en un día",
   }),
+  group_invite: ({ actor, group }) => ({
+    title: `${actor ?? "Alguien"} te invitó a un grupo`,
+    body: group ?? "Responde cuando quieras",
+  }),
   system: () => ({ title: "Kairo", body: "Tienes una novedad" }),
 };
 
@@ -95,6 +101,10 @@ const en: Record<string, Template> = {
     body: about === "streak" && days
       ? `To your ${days}-day streak`
       : task ?? "To what you got done in a day",
+  }),
+  group_invite: ({ actor, group }) => ({
+    title: `${actor ?? "Someone"} invited you to a group`,
+    body: group ?? "Answer whenever you like",
   }),
   system: () => ({ title: "Kairo", body: "You have news" }),
 };

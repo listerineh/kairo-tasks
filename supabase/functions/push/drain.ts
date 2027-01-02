@@ -16,7 +16,13 @@ export interface PushNotification {
   actor_id: string | null;
   actor: string | null;
   task_id: string | null;
-  data: { task_title?: string; count?: number; about?: string; days?: number };
+  data: {
+    task_title?: string;
+    count?: number;
+    about?: string;
+    days?: number;
+    group_name?: string;
+  };
   group_key: string;
   hide_content: boolean;
   unread: number;
@@ -121,6 +127,7 @@ export function buildMessage(
     count: n.data.count ?? 1,
     about: n.data.about,
     days: n.data.days,
+    group: n.data.group_name,
   }, n.hide_content);
   const high = !calm.has(n.category);
   const data: Record<string, string> = { type: n.type, notification_id: n.id };

@@ -17,6 +17,9 @@
 --   noa    friend who shares nothing
 --   mateo  asked to be a friend
 --   ines   a stranger, to try the search
+--
+-- Groups: Casa (mine, with ana as admin, leo and ines), Tesis (marta's) and an
+-- invitation from ana to Coro.
 
 begin;
 
@@ -85,6 +88,28 @@ values (pg_temp.who('mateo'), pg_temp.who('vale'), 'pending');
 insert into public.friendships (requester_id, addressee_id, status)
 select pg_temp.who(f), pg_temp.who('ana'), 'accepted'
 from unnest(array['leo', 'marta', 'ines']) f;
+
+-- Groups ----------------------------------------------------------------------------------
+
+create temp table team on commit drop as
+select format('00000000-0000-4000-c000-%s', lpad(n::text, 12, '0'))::uuid as id, *
+from (values
+  (1, 'Casa', 'sage', array['vale', 'ana', 'leo', 'ines']),
+  (2, 'Tesis', 'blue', array['marta', 'vale', 'luis']),
+  (3, 'Coro', 'iris', array['ana', 'leo', 'marta', 'ines'])
+) v (n, name, tone, people);
+
+insert into public.groups (id, name, tone) select id, name, tone from team;
+
+-- The first one of each is in charge.
+insert into public.group_members (group_id, user_id, role, joined_at)
+select t.id, pg_temp.who(p.name),
+       case when p.place = 1 then 'owner' when t.n = 1 and p.place = 2 then 'admin' else 'member' end,
+       now() - interval '30 days' + p.place * interval '1 day'
+from team t, unnest(t.people) with ordinality p (name, place);
+
+insert into private.group_invites (group_id, user_id, invited_by)
+select id, pg_temp.who('vale'), pg_temp.who('ana') from team where n = 3;
 
 -- Goals -----------------------------------------------------------------------------------
 

@@ -90,7 +90,7 @@ All of them are in the "social" category. Nobody is told that someone left or wa
 
 One migration:
 
-- `groups` and `group_members`, which members can read and nobody can write directly; `private.group_links` and `private.group_invites`, which the app cannot read.
+- `groups`, `group_members`, `private.group_links` and `private.group_invites`. The app reads none of them directly: two functions, `get_groups` and `get_group`, decide what each person sees, so the rules about blocks are in one place.
 - One function per action (create, edit, invite, answer, preview a link, join, change a role, remove, leave, hand over, delete), and each checks the role itself.
 - The code has 128 random bits, so it cannot be guessed. Joining locks the group, so two people cannot take the last place.
 - `notifications` gains `group_id`, and reports gain the kind `group`.
@@ -124,7 +124,7 @@ As the rest of the app. What a role can do is asked in one place, and the server
 enum GroupRole {
   owner, admin, member;
 
-  bool get canInvite => this != member;
+  bool get canManage => this != member;
 
   bool canRemove(GroupRole other) => switch (this) {
     owner => other != owner,
