@@ -1,6 +1,6 @@
 # Spec: `social-profile`
 
-> Module of [MAP.md](MAP.md). Status: **draft, waiting for approval** (2027-01-01). Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), points 4, 5, 7 and 11. Design: "La foto primero", chosen 2026-12-31 on the canvas board "Muro" (drawing "Perfil de un amigo").
+> Module of [MAP.md](MAP.md). Status: **approved** (2027-01-01), with the three recommended answers. Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), points 4, 5, 7 and 11. Design: "La foto primero", chosen 2026-12-31 on the canvas board "Muro" (drawing "Perfil de un amigo").
 
 ## Objective
 
