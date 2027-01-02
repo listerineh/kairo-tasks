@@ -1,6 +1,6 @@
 # Spec: `groups`
 
-> Module of [MAP.md](MAP.md). Status: **proposed** (2027-01-01), waiting for the owner. Design: canvas board "Grupos", with two options for the group's page.
+> Module of [MAP.md](MAP.md). Status: **approved** (2027-01-01), with the four recommended answers. Design: canvas board "Grupos", option B "Tinta" for the group's page (the name and the faces on `ink`, as in the profile).
 
 ## Objective
 
@@ -114,7 +114,7 @@ supabase db reset && supabase test db
 - `ios/Runner/Runner.entitlements` and `android/app/src/main/AndroidManifest.xml`: the links.
 - Portfolio repository: `/.well-known/apple-app-site-association`, `/.well-known/assetlinks.json` and `/kairo/g/<code>`.
 - Docs: data model, privacy, architecture, offline sync, supabase, launch checklist, overview, roadmap, MAP, changelog (`V 02.18.00`).
-- Canvas: the board "Grupos" goes first; once an option is chosen the other is deleted, and at the end the real screens replace the drawings.
+- Canvas: the board "Grupos" has the chosen design; at the end the real screens replace the drawings.
 
 ## Code style
 
