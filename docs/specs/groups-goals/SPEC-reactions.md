@@ -1,6 +1,6 @@
 # Spec: `reactions`
 
-> Module of [MAP.md](MAP.md). Status: **draft, waiting for approval** (2027-01-01). Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), points 6, 8, 11 and 12. Design: "Tarjetas", chosen 2026-12-31 on the canvas board "Muro" (drawing "Reaccionar").
+> Module of [MAP.md](MAP.md). Status: **approved and built** (2027-01-01, `V 02.16.00`), with the three recommended answers. Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), points 6, 8, 11 and 12. Design: "Tarjetas", chosen 2026-12-31 on the canvas board "Muro" (drawing "Reaccionar").
 
 ## Objective
 
@@ -155,7 +155,13 @@ A new migration that restores `get_feed`, removes the three functions and turns 
 
 Comments, reactions with text or custom emoji, reactions to photos on their own, reactions in the profile (they come with `social-profile`), and live updates of other people's reactions.
 
-## Open questions
+## Decided while building
+
+- **One banner per card.** With the app open, the second person on an unread card updates the line without another banner.
+- **The hour counts from the push.** A reaction taken back before its push does not use it up.
+- **Streak cards** of a friend take reactions as any other.
+
+## Questions, answered by the owner (2027-01-01) as recommended
 
 | # | Question | Recommendation |
 | --- | --- | --- |

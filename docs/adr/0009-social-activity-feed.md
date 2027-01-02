@@ -4,7 +4,7 @@
 | --- | --- |
 | **Status** | Accepted (2026-12-30) |
 | **Date** | 2026-12 (built from V 02.13 onwards) |
-| **Last reviewed** | 2026-12-31, V 02.15.00 |
+| **Last reviewed** | 2027-01-01, V 02.16.00 |
 
 ## Context
 
@@ -63,3 +63,8 @@ Building it changed three points; the [spec](../specs/groups-goals/SPEC-activity
 - The `counts` view gives private users a presence in the feed without exposing what they do, which is the owner's requirement.
 - A follower model, public profiles, comments and fan-out on write are all possible later without changing the activity rows.
 - Adding the feed is a product change: **Juntos becomes Muro** (feed first, friends and "En foco" inside it) and **Yo becomes the profile** people see, with settings behind it.
+
+## Revised 2027-01-01 (`reactions`)
+
+- **Names stay among friends (points 7 and 8).** The author of a card sees everyone who reacted; anyone else, only their own friends and a number. Otherwise a card would show who knows whom.
+- **The notice waits (point 12).** One line per card in the inbox, and a push two minutes later, at most one an hour for all the cards. The [spec](../specs/groups-goals/SPEC-reactions.md) has the rules.

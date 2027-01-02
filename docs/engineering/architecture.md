@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How the app is built: layers, features, state, navigation, realtime |
 | **Audience** | Engineers working on the app |
-| **Last reviewed** | 2026-12-31, V 02.15.00 |
+| **Last reviewed** | 2027-01-01, V 02.16.00 |
 
 Kairo is a Flutter app (iOS and Android) on Supabase. Within each feature it follows Clean Architecture, the code is organized by feature, and state lives in BLoC/Cubit. The reasons for these choices are recorded in [ADR 0001](../adr/0001-clean-architecture-and-bloc.md) and [ADR 0002](../adr/0002-supabase-backend.md). Related pages:
 
@@ -72,7 +72,7 @@ lib/
 │   ├── photos/               complete a task with a photo
 │   ├── calendar/             Planear: day, week, month, list
 │   ├── safety/               report and block: the sheet, the dots, blocked people
-│   ├── feed/                 the Muro: cards, pages, "Hay novedades"
+│   ├── feed/                 the Muro: cards, pages, "Hay novedades", reactions
 │   ├── social/               Amigos: friends, shared tasks, nudges
 │   ├── streak/               stored streak days, streak view, celebration, lost streak
 │   ├── focus/                focus rounds and rests

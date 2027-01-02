@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What Kairo is, who it serves, and what it does today |
 | **Audience** | Anyone new to the product: engineers, reviewers, partners |
-| **Last reviewed** | 2026-12-31, V 02.15.00 |
+| **Last reviewed** | 2027-01-01, V 02.16.00 |
 
 ## What Kairo is
 
@@ -51,6 +51,7 @@ Four tabs and a create button in a floating bar: **Hoy · Planear · ＋ · Muro
 | **Goals** | Goals that group tasks, with bead progress, due dates and tones | 2.6 |
 | **Foco** | Four 25-minute rounds with rests, +5 minutes, survives backgrounding | 2.0 |
 | **Muro** | What friends achieve, one card each (tasks, goals, streaks, or only how many), within what each person shares; "Hay novedades" when there is more | 2.15 |
+| | Reactions: a paw with one tap, four more by holding, and one calm notice per card for its author | 2.16 |
 | | Amigos, one tap away: friends and requests, shared tasks with progress, nudges, a tone per friend | 2.0 |
 | | "En foco": which friends are focusing right now | 2.9 |
 | **Yo** | Profile, appearance, language, accessibility, notifications, Kairo's page | 2.0 |

@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Tokens, typography, motion, components and the character Kairo |
 | **Audience** | Anyone building UI |
-| **Last reviewed** | 2026-12-31, V 02.15.00 |
+| **Last reviewed** | 2027-01-01, V 02.16.00 |
 
 > Kairo 2.0 direction: **"Calma viva, con carácter"**. Mature and elegant, but alive.
 > This page describes the code as it is. The record of how the 2.0 direction was chosen is [the 2.0 redesign plan](../history/redesign-plan-2.0.md).
@@ -235,6 +235,11 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
   - goal: the same with Kairo happy;
   - streak: an `ink` card with the number in lime;
   - day: a large `tint` number and "Solo se ve cuántas". It says the day, never the hour.
+- **Reactions** (`ReactionBar`), at the foot of each card: up to three faces (`ReactionPile`) with a line ("Luis y 3 más") that opens who they were, and the button. My own cards have only the line.
+  - Five: Pata (Kairo's paw, lime on `ink`), Bien hecho (happy), Vas con todo (focused), Cariño (a heart) and Descansa (asleep), all drawn by `ReactionFace`.
+  - Tap leaves a paw or takes mine back. Holding opens the tray (`ReactionTray`) under the card, or over the button at the foot of the screen, and dims the rest; slide and let go, or tap one. A screen reader gets the five as actions.
+  - The labels of the tray stay at 12 px with large text, because five must fit in one row; the button then shows the choice at full size.
+  - The sheet (`ReactorsSheet`) lists the people I know, each with their face, and "y 3 personas más".
 - **"Hay novedades":** an `ink` capsule over the list, next to the title, or under it on narrow screens and with large text. The list never moves by itself.
 - **States:** loader, no friends, nothing yet, offline with nothing stored, and a retry in place of a next page that failed.
 

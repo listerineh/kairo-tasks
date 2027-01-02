@@ -16,6 +16,6 @@ Use drift on SQLite (`kairo.sqlite`) for every cached table and outbox, keyed by
 
 ## Consequences
 
-- Typed queries, transactions and tested migrations ([data model](../engineering/data-model.md#on-the-device-drift-schema-v4)).
+- Typed queries, transactions and tested migrations ([data model](../engineering/data-model.md#on-the-device-drift-schema-v5)).
 - One more code generator; `drift_dev` is pinned below 2.32 until `injectable_generator` supports analyzer 10.
 - Each new offline feature adds tables and a schema version.
