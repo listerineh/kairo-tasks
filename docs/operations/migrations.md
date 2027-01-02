@@ -51,7 +51,7 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-`20270101000001_reactions.sql`, for `V 02.16.00`, with the owner's OK. Deploy the new `push` function **first**: without it, a push of the new type `reaction` has no words.
+Nothing. The database has everything `V 02.16.00` needs.
 
 Rollback of `20270101000001`: a new migration that restores `get_feed` and `private.block` as `20261231000007` and `20261231000004` left them, drops `set_reaction`, `remove_reaction`, `get_reactions` and the two triggers, and turns off `push` for `reaction` in `private.notification_types`. The table stays, so no reaction is lost.
 
@@ -87,3 +87,4 @@ The last ones applied to production:
 | `20261231000005_reports.sql` | 2027-01-01 |
 | `20261231000006_open_activity.sql` | 2027-01-01 |
 | `20261231000007_feed.sql` | 2027-01-01 |
+| `20270101000001_reactions.sql` | 2027-01-01, with `push` v4 deployed first |
