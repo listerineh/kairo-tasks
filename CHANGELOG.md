@@ -10,6 +10,23 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.17.00 - Profiles (unreleased)
+
+Each person has a page with what they achieve, and **Yo** is now yours.
+
+### Added in V 02.17.00
+
+- **A friend's profile**: their streak, a bar for each day of the week, their photos and their activity. It opens from the Muro, from Amigos, from who reacted and from the notice that they accepted.
+- It shows only what that person shares: everything, only how many, or just the streak and the week's total.
+- All their photos in a grid. Tapping any achievement opens its card, where you can react.
+- **Your own profile in Yo**, with everything you did, a line that says what your friends see, and a crossed eye on what they get nothing of.
+- The profiles you opened show without a connection.
+
+### Changed in V 02.17.00
+
+- The settings are behind the gear of Yo, in the same order.
+- A friend's color, "Crear tarea juntos", remove, report and block are in the three dots of their profile.
+
 ## V 02.16.00 - Reactions (unreleased)
 
 Cheer a friend's achievement from the Muro, without interrupting them.

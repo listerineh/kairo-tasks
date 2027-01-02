@@ -131,10 +131,17 @@ class FeedRepositoryImpl implements FeedRepository {
     if (me != null) await _locked(() => _cache.write(me, _pageKey, null));
   }
 
+  final _reacted =
+      StreamController<(ReactionTarget, ReactionKind?)>.broadcast();
+
+  @override
+  Stream<(ReactionTarget, ReactionKind?)> get reacted => _reacted.stream;
+
   @override
   Future<void> react(ReactionTarget target, ReactionKind? kind) async {
     final me = _user.id;
     if (me == null) return;
+    _reacted.add((target, kind));
     final choice = {targetKey(target): kind?.name};
     for (final page in _meanwhile) {
       page.addAll(choice);

@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Every table, bucket and access rule on the server, and the tables on the device |
 | **Audience** | Engineers changing data, security reviewers |
-| **Last reviewed** | 2027-01-01, V 02.16.00 |
+| **Last reviewed** | 2027-01-01, V 02.17.00 |
 
 The source of truth is `supabase/migrations/` (server) and `lib/core/database/app_database.dart` (device). This page describes them; when the two disagree, the code wins and this page is wrong.
 
@@ -274,7 +274,7 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `task_photos` | All | **Read** | — | — |
 | `task-photos` files | All | **Read** | Read, when they see the activity in detail | — |
 | `streak_days` | Read, insert | — | — | — |
-| `activities`, `activity_days` | Read | — | Through `get_feed` and `get_profile_activity` only | — |
+| `activities`, `activity_days` | Read | — | Through `get_feed`, `get_profile_activity` and `get_profile_photos` only | — |
 | `activity_reactions` | Count, and every name on their own cards, through `get_feed` and `get_reactions` | — | On cards they see: the names of their own friends, and how many more | — |
 | `blocks` | Read the ones they made | — | — | — |
 | `private.reports`, `removed_content`, `moderators` | — | — | — | — |
@@ -285,7 +285,7 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 
 **Friends' calendars:** `get_public_friend_tasks()` is `SECURITY DEFINER`. It returns accepted friends' tasks with each owner's `calendar_visibility`. Title and description come back only when the calendar is public or the task is shared with the caller; otherwise they are null, and the app draws "Ocupado" (busy) blocks.
 
-**Friends' activity:** `get_feed` and `get_profile_activity` are the only way (open since `V 02.14.00`). They apply `activity_visibility`, `published`, who can see a shared task, blocks, and what was reported or removed. `get_feed` returns the caller's own activity as their friends see it; the whole record comes from `get_profile_activity`.
+**Friends' activity:** `get_feed` and `get_profile_activity` are the only way (open since `V 02.14.00`). They apply `activity_visibility`, `published`, who can see a shared task, blocks, and what was reported or removed. `get_feed` returns the caller's own activity as their friends see it; the whole record comes from `get_profile_activity`, where each row also says whether friends get anything of it. Someone who is not a friend gets null from both profile functions, without a reason.
 
 **Blocks:** `private.is_blocked(a, b)` is the only place that answers the question, in either direction. The profile and friend request policies, `private.are_friends` and `private.notify` all ask it, so calendars, "En foco", nudges, sharing and activity follow.
 
@@ -308,8 +308,9 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `private.friendships_check_answer` | Trigger on `friendships` | Only who was asked changes `status` |
 | `private.log_task`, `log_goal`, `log_streak_day` | Triggers | Write `activities` |
 | `private.recount_activity_day(user, day)` | Definer | Rebuilds one row of `activity_days` |
-| `private.activity_items(viewer, actors, …)` | SQL, definer | Every rule about who sees which activity |
-| `public.get_feed`, `public.get_profile_activity` | Signed-in users; wrappers over `private` | A page of the feed; one person's activity and totals |
+| `private.activity_items(viewer, actors, …)` | SQL, definer | Every rule about who sees which activity, also which photos and how many |
+| `public.get_feed`, `public.get_profile_activity` | Signed-in users; wrappers over `private` | A page of the feed; one person's activity, with the streak, the week and the last photos on the first page |
+| `public.get_profile_photos` | Signed-in users; wrapper over `private` | One person's photos, 30 at a time |
 | `private.tell_friends()` | Trigger on `activities` | Tells the friends who will see the card in full that there is something new. Someone at "Solo cuántas" tells nobody. If it fails, the task is saved all the same |
 | `public.set_reaction`, `remove_reaction`, `get_reactions` | Signed-in users; wrappers over `private` | React, take it back, and list who reacted |
 | `private.sees_card(viewer, activity, actor, day)` | SQL, definer | Whether the Muro would show that card now; asks `activity_items`, so there is no second set of rules |

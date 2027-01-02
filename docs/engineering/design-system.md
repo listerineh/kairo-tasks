@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Tokens, typography, motion, components and the character Kairo |
 | **Audience** | Anyone building UI |
-| **Last reviewed** | 2027-01-01, V 02.16.00 |
+| **Last reviewed** | 2027-01-01, V 02.17.00 |
 
 > Kairo 2.0 direction: **"Calma viva, con carácter"**. Mature and elegant, but alive.
 > This page describes the code as it is. The record of how the 2.0 direction was chosen is [the 2.0 redesign plan](../history/redesign-plan-2.0.md).
@@ -239,14 +239,14 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
   - Five: Pata (Kairo's paw, lime on `ink`), Bien hecho (happy), Vas con todo (focused), Cariño (a heart) and Descansa (asleep), all drawn by `ReactionFace`.
   - Tap leaves a paw or takes mine back. Holding opens the tray (`ReactionTray`) under the card, or over the button at the foot of the screen, and dims the rest; slide and let go, or tap one. A screen reader gets the five as actions.
   - The labels of the tray stay at 12 px with large text, because five must fit in one row; the button then shows the choice at full size.
-  - The sheet (`ReactorsSheet`) lists the people I know, each with their face, and "y 3 personas más".
+  - The sheet (`ReactorsSheet`) lists the people I know, each with their face, and "y 3 personas más". Tapping one opens their profile.
 - **"Hay novedades":** an `ink` capsule over the list, next to the title, or under it on narrow screens and with large text. The list never moves by itself.
 - **States:** loader, no friends, nothing yet, offline with nothing stored, and a retry in place of a next page that failed.
 
 ### Amigos
 - **Header:** the number of people above the large title "Amigos", a round back button and one to add a friend (`KairoRoundButton`).
 - **Requests:** each pending request is an `ink` card ("Mateo quiere unirse", @username) with three dots (report or block), decline (raised ink) and accept (lime) buttons. With large text the buttons go under the name.
-- **Friends:** a white card with a horizontal row of avatars. Initials sit on the friend's calendar tone (`PersonAvatar`; a friend without a color gets a tone from their id). Tapping one opens their sheet: pick one of the five tones, "Crear tarea juntos", "Eliminar amigo" (with a confirmation), or "Reportar" and "Bloquear".
+- **Friends:** a white card with a horizontal row of avatars. Initials sit on the friend's calendar tone (`PersonAvatar`; a friend without a color gets a tone from their id). Tapping one opens their [profile](#profile), and its three dots the sheet: pick one of the five tones, "Crear tarea juntos", "Eliminar amigo" (with a confirmation), or "Reportar" and "Bloquear".
 - **"Haciendo juntos":** one card per unfinished shared task, soonest first, undated last. Each card has a progress ring (no steps yet, so it follows the status: 0, ½, done), when it is and with whom, and stacked faces. Its buttons are **Empujoncito** (outline; "Enviado" once sent) and **Enfocarnos** (`ink`, opens Focus on the task). Below 1.3× text the buttons sit side by side, above it they stack.
 - **Add friend:** a sheet that searches by username (debounced 300 ms). Each result shows its relation: add, pending, accept, or already friends, and the same three dots.
 - **Report sheet:** one sheet for a profile, a photo or an activity: a question as the title, four reasons as radio rows (a note only for "Otra cosa"), a switch to block the person too, and "Enviar reporte". The answer is a snackbar; if the sheet underneath stays open, an alert on top of it.
@@ -257,8 +257,18 @@ Shared components live in `lib/core/widgets/` and are listed in the debug `/gall
 - **Inbox:** white grouped cards by day (Hoy, Ayer, Esta semana, Antes). Each row has the person's avatar with a small `ink` badge of what happened, a title (bold while unread), what it is about, the time and a `tint` dot. Swipe left marks it read; "Marcar todo" is in the header. Empty, Kairo sleeps.
 - **Banner:** a white card that springs in from the top while the app is open, with the same avatar and words. Tap opens, swipe up dismisses, it leaves after 5 s. With reduced motion it fades; with a screen reader it is announced and stays.
 
+### Profile
+- **Header** (`PersonHeader`), on `ink` up to the top edge: back, avatar, name and @username, and three dots that open the friend's sheet. Under it the streak in large lime numbers, the week's total, and a bar per day from Monday to Sunday, today in lime. With large text the total goes under the streak. While nothing has arrived, its room stays empty.
+- **Fotos:** the last three, and "Ver 18" for a grid of all of them (`PersonPhotosPage`). Without photos there is no section.
+- **Actividad** (`PersonRow`): one row per achievement, with its mark or photo, the title, its goal and when, and the faces of its reactions. Tapping it opens the `FeedCard` of the Muro in a sheet.
+- **Less, when they share less:** at "Solo cuántas", a row per day and no photos; at "Nada", the streak, the total and Kairo asleep next to "Noa no comparte su actividad".
+- **States:** loader, nothing yet, offline with nothing stored, "Este perfil no está disponible", an error with a retry, and a retry in place of a next page that failed.
+
 ### Yo
-- **Header and top cards:** the large title "Yo". A hero card shows the avatar, name, @username and email, and opens the edit sheet. A Kairo row shows a small Kairo in today's mood and his line, and opens his page.
+- **My profile:** the page of [Profile](#profile) with a gear for Ajustes, which opens the settings. Between the header and the photos, a Kairo row (a small Kairo in today's mood and his line) and one for Metas. My name opens the edit sheet, and the streak its own view.
+- **What friends see:** under "Actividad", a line says it ("Tus amigos ven solo cuántas") and opens that setting. A crossed eye marks each row they get nothing of: not published, or removed by a review. Rows that only count are not marked.
+
+### Ajustes
 - **Grouped sections (iOS Settings style):**
   - **Cuenta:** edit profile, my color (the five calendar tones), the calendar visibility switch, and who sees your activity: a sheet with three options (Todo, Solo cuántas, Nada), where the first two show an example of what friends get. "Personas bloqueadas" opens a page with each person and "Desbloquear".
   - **Preferencias:** appearance and language as segmented controls, and notifications in a page of their own: a row per topic with its level (Todo, Solo en la app, Nada), quiet hours, and hidden content.

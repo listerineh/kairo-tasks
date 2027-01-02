@@ -26,3 +26,16 @@ String feedTime(AppLocalizations l10n, FeedItem item, DateTime now) {
   }
   return DateFormat.MMMd(locale).format(day);
 }
+
+/// What a day's number counts: "tareas completadas y 1 meta".
+String feedDayText(AppLocalizations l10n, DayItem item) => [
+  if (item.tasks == 0)
+    l10n.feedDayGoals(item.goals)
+  else ...[
+    l10n.feedDayTasks(item.tasks),
+    if (item.goals > 0) l10n.feedDayAlsoGoals(item.goals),
+  ],
+].join(' ');
+
+/// The number that goes with [feedDayText].
+int feedDayNumber(DayItem item) => item.tasks == 0 ? item.goals : item.tasks;

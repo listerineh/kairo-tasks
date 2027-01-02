@@ -39,11 +39,7 @@ class NotificationRouter {
       case PageDestination(:final path):
         if (location != path) unawaited(router.push(path));
       case FriendDestination(:final friendId):
-        // The time makes a second tap on the same friend a new request.
-        router.go(
-          '/social/friends?friend=$friendId'
-          '&at=${DateTime.now().millisecondsSinceEpoch}',
-        );
+        router.go('/social/person/$friendId');
       case TaskDestination(:final taskId):
         await _openTask(taskId);
     }

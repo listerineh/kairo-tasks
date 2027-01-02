@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How the app is built: layers, features, state, navigation, realtime |
 | **Audience** | Engineers working on the app |
-| **Last reviewed** | 2027-01-01, V 02.16.00 |
+| **Last reviewed** | 2027-01-01, V 02.17.00 |
 
 Kairo is a Flutter app (iOS and Android) on Supabase. Within each feature it follows Clean Architecture, the code is organized by feature, and state lives in BLoC/Cubit. The reasons for these choices are recorded in [ADR 0001](../adr/0001-clean-architecture-and-bloc.md) and [ADR 0002](../adr/0002-supabase-backend.md). Related pages:
 
@@ -72,12 +72,12 @@ lib/
 │   ├── photos/               complete a task with a photo
 │   ├── calendar/             Planear: day, week, month, list
 │   ├── safety/               report and block: the sheet, the dots, blocked people
-│   ├── feed/                 the Muro: cards, pages, "Hay novedades", reactions
+│   ├── feed/                 the Muro and each person's profile: cards, pages, "Hay novedades", reactions
 │   ├── social/               Amigos: friends, shared tasks, nudges
 │   ├── streak/               stored streak days, streak view, celebration, lost streak
 │   ├── focus/                focus rounds and rests
 │   ├── notifications/        inbox, banner, settings, push devices, local schedules
-│   └── profile/              Yo: profile, settings, Kairo's page
+│   └── profile/              Yo, the settings, Kairo's page
 └── l10n/                     ARB files (es is the template)
 ```
 
@@ -174,14 +174,16 @@ Constructor parameters that are not services (clocks, id generators, retry delay
 | `/calendar` | Planear (`?view=` day, week, month or list; `&show=` a list segment) |
 | `/social` | The Muro |
 | `/social/friends` | Amigos |
-| `/profile`, `/profile/kairo` | Yo, Kairo's page |
+| `/social/person/:id`, `/social/person/:id/photos` | A friend's profile, all their photos |
+| `/profile`, `/profile/photos` | Yo (my profile), all my photos |
+| `/profile/settings`, `/profile/kairo` | Ajustes, Kairo's page |
 | `/notifications` | Novedades, the inbox |
 | `/profile/notifications` | Notification settings |
-| `/social/friends?friend=<id>` | Amigos with that friend's sheet open |
 | `/focus` | Foco (optional task as `extra`) |
 | `/gallery` | Component gallery, debug builds only |
 
-- `/social` and `/social/friends` sit in a `ShellRoute` with `SocialScope`, so both share one `SocialBloc` and one `FriendsFocusCubit`: two would join the same Realtime channels twice.
+- `/social`, `/social/friends` and `/social/person/…` sit in a `ShellRoute` with `SocialScope`, so they share one `SocialBloc` and one `FriendsFocusCubit`: two would join the same Realtime channels twice.
+- `PersonBloc` belongs to one profile on screen. A reaction made there reaches the Muro through `FeedRepository.reacted`, and a profile never opens on top of itself: `openPerson` decides between pushing and changing tab.
 - Old links `/tasks` and `/dashboard/tasks?show=` redirect to Planear → Lista.
 - Tasks and goals are created and edited in sheets, not routes.
 - `main` computes the initial route once. A redirect keeps signed-out users on `/login` and signed-in users away from it.
@@ -207,7 +209,7 @@ flowchart LR
 | `LocalScheduler` | Every notification the phone schedules itself, behind the `TaskReminders` and `FocusAlarm` ports. It follows the same settings as the server |
 | `NotificationsRepository` | Inbox and settings over the device cache; marks and settings wait there until sent |
 | `InboxCubit` | The one inbox in memory: the bell, the page, the icon badge and what the banner shows |
-| `NotificationDestination`, `NotificationRouter` | Where each type goes, and going there: the task's detail, the friend's sheet, the streak |
+| `NotificationDestination`, `NotificationRouter` | Where each type goes, and going there: the task's detail, the friend's profile, the streak |
 | `InAppBannerHost` | Shows what arrives while the app is open, over any screen except Focus and the inbox |
 
 - In the foreground a push shows nothing by itself: the inbox row arrives through Realtime and becomes the banner. A streak milestone gets no banner, because the celebration is on screen.

@@ -53,7 +53,7 @@ The owner asked to make Kairo a social network for productivity, like Strava: an
 | `social-safety` | (Built 2026-12-31, `V 02.14.00`, [spec](SPEC-social-safety.md).) Block and report: `blocks` hides two people from each other everywhere, `reports` for activities, photos and profiles, reviewed by the owner. Required by both stores before others can see user content | `activity-log` |
 | `feed` | (Built 2026-12-31, `V 02.15.00`, [spec](SPEC-feed.md).) The Muro: Juntos becomes Muro with the feed first (activity cards with photo, title or counts, Kairo's touch), "new activity" pill from a Broadcast ping, pagination, drift cache, friends and "En foco" inside it | `activity-log`, `social-safety` |
 | `reactions` | (Built 2027-01-01, `V 02.16.00`, [spec](SPEC-reactions.md).) Kairo-style reactions on activities and daily rollups, offline through an outbox, collapsed and rate-limited push through the `pgmq` queue | `feed` |
-| `social-profile` | Strava-style profile: header with streak, week totals, a year heatmap, goals in progress and photos, then the activity log; the same screen for me and for a friend, with what they may see; Yo becomes this profile with settings behind it | `activity-log` |
+| `social-profile` | (Built 2027-01-01, `V 02.17.00`, [spec](SPEC-social-profile.md).) Strava-style profile: header with streak, week totals, a year heatmap, goals in progress and photos, then the activity log; the same screen for me and for a friend, with what they may see; Yo becomes this profile with settings behind it | `activity-log` |
 
 ### Modules that change
 
@@ -96,7 +96,7 @@ The owner asked for a professional notification system, in-app and push. Spec: [
 | --- | --- | --- |
 | `notifications` | (Built 2026-12-31, `V 02.12.00`, direction A "Buzón".) One catalog of every notification; a server inbox (`notifications`, Realtime, drift cache) instead of `SharedPreferences`; `private.notify` as the only way to send, honouring per-category preferences, quiet hours and rate limits; pushes to every device (`push_devices`) in its language; grouped pushes and one Android channel per category; an in-app banner in the foreground; taps that open the exact screen; `NotificationService` split into the `notifications` feature | `supabase-platform` ✓ |
 
-Build order: `ci-speed` ✓ → `kairo-redesign` ✓ → `notifications` ✓ → `activity-log` ✓ → `social-safety` ✓ → `feed` ✓ → `reactions` ✓ → … (the rest unchanged; this replaces the order in the Kairo social revision). `reactions` and `groups` send through it.
+Build order: `ci-speed` ✓ → `kairo-redesign` ✓ → `notifications` ✓ → `activity-log` ✓ → `social-safety` ✓ → `feed` ✓ → `reactions` ✓ → `social-profile` ✓ → … (the rest unchanged; this replaces the order in the Kairo social revision). `reactions` and `groups` send through it.
 
 ## Assumptions (correct now or they stand)
 

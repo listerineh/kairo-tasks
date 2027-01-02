@@ -38,11 +38,20 @@ import '../../features/calendar/presentation/cubit/calendar_cubit.dart'
     as _i131;
 import '../../features/feed/data/datasources/feed_remote_datasource.dart'
     as _i1048;
+import '../../features/feed/data/datasources/person_remote_datasource.dart'
+    as _i642;
 import '../../features/feed/data/datasources/reaction_outbox.dart' as _i735;
 import '../../features/feed/data/repositories/feed_repository_impl.dart'
     as _i452;
+import '../../features/feed/data/repositories/person_repository_impl.dart'
+    as _i255;
 import '../../features/feed/domain/repositories/feed_repository.dart' as _i430;
+import '../../features/feed/domain/repositories/person_repository.dart'
+    as _i566;
 import '../../features/feed/presentation/bloc/feed_bloc.dart' as _i774;
+import '../../features/feed/presentation/bloc/person_bloc.dart' as _i888;
+import '../../features/feed/presentation/cubit/person_photos_cubit.dart'
+    as _i275;
 import '../../features/feed/presentation/cubit/reactors_cubit.dart' as _i902;
 import '../../features/focus/data/notification_focus_alarm.dart' as _i295;
 import '../../features/focus/domain/focus_session.dart' as _i9;
@@ -181,6 +190,9 @@ extension GetItInjectableX on _i174.GetIt {
     );
     gh.lazySingleton<_i369.CurrentUser>(
       () => _i369.SupabaseCurrentUser(gh<_i454.SupabaseClient>()),
+    );
+    gh.lazySingleton<_i642.PersonRemoteDataSource>(
+      () => _i642.PersonRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
     );
     gh.lazySingleton<_i1048.FeedRemoteDataSource>(
       () => _i1048.FeedRemoteDataSourceImpl(gh<_i454.SupabaseClient>()),
@@ -401,11 +413,27 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i563.NotificationsRepository>(),
       ),
     );
+    gh.lazySingleton<_i566.PersonRepository>(
+      () => _i255.PersonRepositoryImpl(
+        gh<_i642.PersonRemoteDataSource>(),
+        gh<_i369.CurrentUser>(),
+        gh<_i994.JsonCache>(),
+        gh<_i551.PhotoRepository>(),
+        gh<_i735.ReactionOutbox>(),
+        gh<_i430.FeedRepository>(),
+      ),
+    );
     gh.factory<_i36.ProfileCubit>(
       () => _i36.ProfileCubit(gh<_i894.ProfileRepository>()),
     );
     gh.lazySingleton<_i18.TaskReminders>(
       () => _i509.NotificationTaskReminders(gh<_i641.LocalScheduler>()),
+    );
+    gh.factory<_i888.PersonBloc>(
+      () => _i888.PersonBloc(
+        gh<_i566.PersonRepository>(),
+        gh<_i30.PeopleChanges>(),
+      ),
     );
     gh.factory<_i447.TasksBloc>(
       () => _i447.TasksBloc(
@@ -447,6 +475,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i454.SupabaseClient>(),
         gh<_i295.NotificationSession>(),
       ),
+    );
+    gh.factory<_i275.PersonPhotosCubit>(
+      () => _i275.PersonPhotosCubit(gh<_i566.PersonRepository>()),
     );
     return this;
   }

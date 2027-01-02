@@ -4,7 +4,7 @@
 | --- | --- |
 | **Status** | Accepted (2026-12-30) |
 | **Date** | 2026-12 (built from V 02.13 onwards) |
-| **Last reviewed** | 2027-01-01, V 02.16.00 |
+| **Last reviewed** | 2027-01-01, V 02.17.00 |
 
 ## Context
 
@@ -55,6 +55,12 @@ Building it changed three points; the [spec](../specs/groups-goals/SPEC-activity
 - **The ping is quieter (point 10).** It goes only to friends who will see the card in full, at most once a minute per pair, and never from someone at `counts`.
 - **My own rows (point 4).** `get_feed` gives me what my friends get; my whole record is in `get_profile_activity`.
 - **The page is kept in `JsonCache` (point 11),** which is stored in drift, instead of a table of its own.
+
+## Revised 2027-01-01 (`social-profile`)
+
+- **A week instead of a year (point 5).** The profile has a bar per day of the week and the photos; the year heatmap is not built.
+- **More is kept (point 11).** The friends' profiles already opened are on the device too, the last 20, and go away with the friendship.
+- **The same function decides the profile (point 4).** Its rows, its photos and their number come from `private.activity_items`.
 
 ## Consequences
 

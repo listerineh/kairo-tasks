@@ -6,11 +6,14 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../../core/session/current_user.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/calendar/presentation/pages/calendar_page.dart';
 import '../../features/calendar/presentation/plan_request.dart';
 import '../../features/dashboard/presentation/pages/today_page.dart';
 import '../../features/feed/presentation/pages/feed_screen.dart';
+import '../../features/feed/presentation/pages/friend_profile_page.dart';
+import '../../features/feed/presentation/pages/person_photos_page.dart';
 import '../../features/focus/presentation/pages/focus_page.dart';
 import '../../features/goals/presentation/pages/goal_page.dart';
 import '../../features/goals/presentation/pages/goals_page.dart';
@@ -21,6 +24,7 @@ import '../../features/notifications/presentation/pages/notifications_page.dart'
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/profile/presentation/pages/kairo_page.dart';
 import '../../features/profile/presentation/pages/profile_page.dart';
+import '../../features/profile/presentation/pages/settings_page.dart';
 import '../../features/safety/presentation/cubit/blocked_people_cubit.dart';
 import '../../features/safety/presentation/pages/blocked_people_page.dart';
 import '../../features/social/presentation/pages/friends_page.dart';
@@ -160,11 +164,23 @@ class AppRouter {
                       routes: [
                         GoRoute(
                           path: 'friends',
-                          builder: (context, state) => FriendsPage(
-                            friendRequest: FriendRequestedOpen.fromQuery(
-                              state.uri.queryParameters,
+                          builder: (context, state) => const FriendsPage(),
+                        ),
+                        GoRoute(
+                          path: 'person/:id',
+                          builder: (context, state) {
+                            final id = state.pathParameters['id']!;
+                            return FriendProfilePage(key: ValueKey(id), id: id);
+                          },
+                          routes: [
+                            GoRoute(
+                              path: 'photos',
+                              builder: (context, state) => PersonPhotosPage(
+                                id: state.pathParameters['id']!,
+                                name: state.extra as String?,
+                              ),
                             ),
-                          ),
+                          ],
                         ),
                       ],
                     ),
@@ -179,6 +195,15 @@ class AppRouter {
                   name: RouteNames.profile,
                   builder: (context, state) => const ProfilePage(),
                   routes: [
+                    GoRoute(
+                      path: 'settings',
+                      builder: (context, state) => const SettingsPage(),
+                    ),
+                    GoRoute(
+                      path: 'photos',
+                      builder: (context, state) =>
+                          PersonPhotosPage(id: getIt<CurrentUser>().id ?? ''),
+                    ),
                     GoRoute(
                       path: 'kairo',
                       name: RouteNames.kairo,

@@ -12,6 +12,7 @@ import '../core/session/current_user.dart';
 import '../core/session/people_changes.dart';
 import '../features/auth/presentation/bloc/auth_bloc.dart';
 import '../features/feed/domain/repositories/feed_repository.dart';
+import '../features/feed/domain/repositories/person_repository.dart';
 import '../features/goals/domain/goal_progress.dart';
 import '../features/goals/presentation/bloc/goals_bloc.dart';
 import '../features/goals/presentation/widgets/goal_complete.dart';
@@ -174,6 +175,7 @@ class KairoApp extends StatelessWidget {
         child: PeopleChangesSync(
           changes: getIt<PeopleChanges>(),
           feed: getIt<FeedRepository>(),
+          profiles: getIt<PersonRepository>(),
           child: ValueListenableBuilder<ThemeMode>(
             valueListenable: ThemeService.instance.themeMode,
             builder: (context, themeMode, _) => ValueListenableBuilder<Locale>(

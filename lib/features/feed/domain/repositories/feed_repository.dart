@@ -51,6 +51,9 @@ abstract class FeedRepository {
   /// there is a connection; the pages already count with it.
   Future<void> react(ReactionTarget target, ReactionKind? kind);
 
+  /// What I choose, from any screen.
+  Stream<(ReactionTarget, ReactionKind?)> get reacted;
+
   /// Who reacted to a card. Needs the network.
   Future<Either<Failure, Reactors>> reactors(ReactionTarget target);
 

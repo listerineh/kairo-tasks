@@ -6,6 +6,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import '../../../../app/theme/app_spacing.dart';
 import '../../../../core/extensions/context_extensions.dart';
 import '../../../../core/widgets/grouped_section.dart';
+import '../../../../core/widgets/kairo_sheet.dart';
 import '../../../../generated/app_localizations.dart';
 import '../../domain/entities/profile.dart';
 import '../cubit/profile_cubit.dart';
@@ -18,6 +19,20 @@ String activityVisibilityLabel(
   ActivityVisibility.counts => l10n.activityCounts,
   ActivityVisibility.none => l10n.activityNone,
 };
+
+/// Opens who sees my activity, for the [ProfileCubit] of [context].
+void openActivityVisibility(BuildContext context) {
+  final cubit = context.read<ProfileCubit>();
+  unawaited(
+    showKairoSheet<void>(
+      context: context,
+      builder: (context, controller) => BlocProvider.value(
+        value: cubit,
+        child: ActivityVisibilitySheet(controller: controller),
+      ),
+    ),
+  );
+}
 
 /// What friends receive of my activity; each option shows an example of it.
 class ActivityVisibilitySheet extends StatelessWidget {

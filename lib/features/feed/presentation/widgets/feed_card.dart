@@ -6,15 +6,12 @@ import '../../../../core/widgets/kairo_card.dart';
 import '../../../../core/widgets/pressable.dart';
 import '../../../dashboard/domain/mascot/mascot_mood.dart';
 import '../../../dashboard/presentation/widgets/mascot/kairo_mascot.dart';
-import '../../../photos/domain/entities/task_photo.dart';
-import '../../../photos/presentation/widgets/photo_viewer.dart';
-import '../../../photos/presentation/widgets/task_photo_image.dart';
-import '../../../photos/presentation/widgets/task_photo_thumb.dart';
 import '../../../safety/presentation/widgets/person_safety.dart';
 import '../../../social/presentation/widgets/person_avatar.dart';
 import '../../domain/entities/feed_item.dart';
 import '../../domain/entities/reaction.dart';
 import '../feed_time.dart';
+import 'feed_photo.dart';
 import 'reaction_bar.dart';
 
 /// One achievement in the Muro ("Tarjetas",
@@ -76,7 +73,10 @@ class FeedCard extends StatelessWidget {
             onTap: onOpen,
           ),
           if (task.photo case final photo?)
-            _Photo(photo: photo, title: task.title),
+            AspectRatio(
+              aspectRatio: 16 / 9,
+              child: FeedPhoto(photo: photo, title: task.title, thumb: false),
+            ),
         ],
       ),
     ),
@@ -289,38 +289,6 @@ class _Achievement extends StatelessWidget {
   }
 }
 
-class _Photo extends StatelessWidget {
-  const _Photo({required this.photo, required this.title});
-
-  final TaskPhoto photo;
-  final String title;
-
-  @override
-  Widget build(BuildContext context) {
-    // Mine is on this phone already.
-    final own = maybePhotosCubit(context)?.state.photoFor(photo.taskId);
-    final shown = own != null && own.path == photo.path ? own : photo;
-    return Semantics(
-      container: true,
-      button: true,
-      image: true,
-      label: context.l10n.photoOf(title),
-      excludeSemantics: true,
-      child: Pressable(
-        onPressed: () => showPhotoViewer(context, shown, title),
-        pressedScale: 0.98,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(AppSpacing.radiusLarge),
-          child: AspectRatio(
-            aspectRatio: 16 / 9,
-            child: TaskPhotoImage(photo: shown, thumb: false),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 /// "5 tareas completadas", in large, without saying which.
 class _Count extends StatelessWidget {
   const _Count({required this.item});
@@ -332,17 +300,11 @@ class _Count extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.appColors;
     final type = context.typography;
-    final onlyGoals = item.tasks == 0;
-    final number = onlyGoals ? item.goals : item.tasks;
-    final what = [
-      if (onlyGoals) l10n.feedDayGoals(number) else l10n.feedDayTasks(number),
-      if (!onlyGoals && item.goals > 0) l10n.feedDayAlsoGoals(item.goals),
-    ].join(' ');
     return MergeSemantics(
       child: Row(
         children: [
           Text(
-            '$number',
+            '${feedDayNumber(item)}',
             style: type.largeTitle.copyWith(
               fontSize: 44,
               height: 1.05,
@@ -354,7 +316,7 @@ class _Count extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(what, style: type.headline),
+                Text(feedDayText(l10n, item), style: type.headline),
                 Text(
                   item.actor.isMe ? l10n.feedOnlyCountMe : l10n.feedOnlyCount,
                   style: type.footnote.copyWith(color: colors.labelSecondary),
