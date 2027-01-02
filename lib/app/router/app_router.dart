@@ -17,6 +17,9 @@ import '../../features/feed/presentation/pages/person_photos_page.dart';
 import '../../features/focus/presentation/pages/focus_page.dart';
 import '../../features/goals/presentation/pages/goal_page.dart';
 import '../../features/goals/presentation/pages/goals_page.dart';
+import '../../features/groups/domain/entities/group_link.dart';
+import '../../features/groups/presentation/pages/group_page.dart';
+import '../../features/groups/presentation/pending_group_link.dart';
 import '../../features/notifications/presentation/cubit/inbox_cubit.dart';
 import '../../features/notifications/presentation/cubit/notification_settings_cubit.dart';
 import '../../features/notifications/presentation/pages/notification_settings_page.dart';
@@ -67,11 +70,20 @@ class AppRouter {
             TasksSegment.fromQuery(state.uri.queryParameters['show']),
           );
         }
+        final link = getIt<PendingGroupLink>().redirect(
+          state.uri,
+          signedIn: isLoggedIn,
+        );
+        if (link != null) return link;
         if (!isLoggedIn && !isOnAuth) return '/login';
         if (isLoggedIn && isOnAuth) return '/dashboard';
         return null;
       },
       routes: [
+        GoRoute(
+          path: '${GroupLink.path}/:code',
+          redirect: (context, state) => '/social/friends',
+        ),
         GoRoute(
           path: '/login',
           name: RouteNames.login,
@@ -165,6 +177,13 @@ class AppRouter {
                         GoRoute(
                           path: 'friends',
                           builder: (context, state) => const FriendsPage(),
+                        ),
+                        GoRoute(
+                          path: 'group/:id',
+                          builder: (context, state) {
+                            final id = state.pathParameters['id']!;
+                            return GroupPage(key: ValueKey(id), id: id);
+                          },
                         ),
                         GoRoute(
                           path: 'person/:id',

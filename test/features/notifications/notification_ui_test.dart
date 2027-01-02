@@ -113,6 +113,18 @@ void main() {
       const PageDestination('/dashboard/streak'),
     );
     expect(
+      of(NotificationType.groupInvite),
+      const PageDestination('/social/friends'),
+    );
+    expect(
+      NotificationDestination.of(NotificationType.groupOwner, groupId: 'g1'),
+      const PageDestination('/social/group/g1'),
+    );
+    expect(
+      of(NotificationType.groupJoined),
+      const PageDestination('/social/friends'),
+    );
+    expect(
       NotificationType.fromWire('from_the_future'),
       NotificationType.system,
     );

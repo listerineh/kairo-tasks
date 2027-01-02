@@ -11,6 +11,7 @@ sealed class NotificationDestination extends Equatable {
     NotificationType type, {
     String? taskId,
     String? actorId,
+    String? groupId,
   }) {
     final task = taskId == null ? null : TaskDestination(taskId);
     return switch (type) {
@@ -24,10 +25,16 @@ sealed class NotificationDestination extends Equatable {
       NotificationType.friendAccepted when actorId != null => FriendDestination(
         actorId,
       ),
+      NotificationType.groupJoined || NotificationType.groupOwner
+          when groupId != null =>
+        PageDestination('/social/group/$groupId'),
       NotificationType.reaction => const PageDestination('/social'),
-      // The request card is the first thing in Amigos.
+      // Requests and invitations are the first thing in Amigos.
       NotificationType.friendRequest ||
       NotificationType.friendAccepted ||
+      NotificationType.groupInvite ||
+      NotificationType.groupJoined ||
+      NotificationType.groupOwner ||
       NotificationType.taskUnshared => const PageDestination('/social/friends'),
       NotificationType.streakMilestone ||
       NotificationType.streakClose ||

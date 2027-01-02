@@ -28,7 +28,12 @@ class NotificationRouter {
   static const _taskWait = Duration(seconds: 8);
 
   Future<void> openItem(AppNotification n) => open(
-    NotificationDestination.of(n.type, taskId: n.taskId, actorId: n.actor?.id),
+    NotificationDestination.of(
+      n.type,
+      taskId: n.taskId,
+      actorId: n.actor?.id,
+      groupId: n.groupId,
+    ),
   );
 
   Future<void> open(NotificationDestination destination) async {

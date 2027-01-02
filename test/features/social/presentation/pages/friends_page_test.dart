@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kairotasks/app/theme/app_theme.dart';
+import 'package:kairotasks/features/groups/presentation/cubit/groups_cubit.dart';
 import 'package:kairotasks/features/social/domain/entities/friend.dart';
 import 'package:kairotasks/features/social/domain/entities/person.dart';
 import 'package:kairotasks/features/social/presentation/bloc/social_bloc.dart';
@@ -14,6 +15,7 @@ import 'package:kairotasks/generated/app_localizations.dart';
 import 'package:mocktail/mocktail.dart';
 
 import '../../../../helpers/mocks.dart';
+import '../../../groups/fakes.dart';
 
 class MockSocialBloc extends MockBloc<SocialEvent, SocialState>
     implements SocialBloc {}
@@ -64,6 +66,7 @@ void main() {
               BlocProvider<TasksBloc>.value(value: tasks),
               BlocProvider<SocialBloc>.value(value: social),
               BlocProvider(create: (_) => FriendsFocusCubit(NoFocusPresence())),
+              BlocProvider(create: (_) => GroupsCubit(FakeGroups())..load()),
             ],
             child: const FriendsView(),
           ),

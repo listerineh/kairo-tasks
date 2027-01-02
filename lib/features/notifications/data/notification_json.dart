@@ -26,6 +26,8 @@ AppNotification notificationFromJson(Map<String, dynamic> row) {
           ),
     taskId: row['task_id'] as String?,
     taskTitle: data['task_title'] as String?,
+    groupId: row['group_id'] as String?,
+    groupName: data['group_name'] as String?,
     days: (data['days'] as num?)?.toInt(),
     count: (data['count'] as num?)?.toInt() ?? 1,
     read: row['read_at'] != null,
