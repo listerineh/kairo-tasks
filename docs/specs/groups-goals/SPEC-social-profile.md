@@ -1,6 +1,6 @@
 # Spec: `social-profile`
 
-> Module of [MAP.md](MAP.md). Status: **approved** (2027-01-01), with the three recommended answers. Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), points 4, 5, 7 and 11. Design: "La foto primero", chosen 2026-12-31 on the canvas board "Muro" (drawing "Perfil de un amigo").
+> Module of [MAP.md](MAP.md). Status: **approved** (2027-01-01), with the three recommended answers; built 2027-01-01 (`V 02.17.00`). Architecture: [ADR 0009](../../adr/0009-social-activity-feed.md), points 4, 5, 7 and 11. Design: "La foto primero", chosen 2026-12-31 on the canvas board "Muro" (drawing "Perfil de un amigo").
 
 ## Objective
 
@@ -52,7 +52,7 @@ Give each person a page that shows what they have achieved: the streak first, th
 - Yo is my profile. In place of the three dots there is a gear, **Ajustes**, that opens the settings of today, in the same order, at `/profile/settings`.
 - Kairo and Metas stay in Yo, as two rows between the header and the photos.
 - Tapping the streak opens the streak page; tapping my name or photo opens "Editar perfil".
-- **I see everything I did**, also what my friends do not. Each row they cannot see has a small crossed eye, and under "Actividad" one line says what they get: "Tus amigos ven solo cuántas", which opens that setting.
+- **I see everything I did**, also what my friends do not. Each row they get nothing of (not published, or removed by a review) has a small crossed eye; rows that only count do not. Under "Actividad" one line says what they get: "Tus amigos ven solo cuántas", which opens that setting.
 - My own cards show who reacted, as in the Muro.
 
 ### 4. Offline and loading
@@ -107,7 +107,7 @@ final class TotalsOnly extends PersonActivity { /* nothing else came */ }
 - **pgTAP:** each setting seen by a friend, a stranger, someone blocked and a former friend; the week of 1 January; photos and their count with "No publicar", a shared task, a reported and a removed one; reactions as in `get_feed`; the crossed eye equal to what a friend really gets.
 - **Dart:** stored profile first, what deletes it, pages without repeats, and the streak of the device over the server's.
 - **Widgets and goldens:** my profile, a friend's with each setting, the grid, the settings page and the states, in light, dark and at 200% text.
-- **Speed:** the first page under 50 ms with 10,000 activities and 50,000 reactions.
+- **Speed:** the first page under 50 ms with 10,000 activities and 50,000 reactions. Measured locally: 20 ms with 200 photos, 34 ms with 1,667.
 
 ## Boundaries
 

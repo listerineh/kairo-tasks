@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What personal data Kairo keeps, where, who can read it, and how it is deleted |
 | **Audience** | Security and privacy reviewers, store submissions, engineers adding data |
-| **Last reviewed** | 2027-01-01, V 02.16.00 |
+| **Last reviewed** | 2027-01-01, V 02.17.00 |
 
 The public policy is at listerineh.dev/kairo/privacy. This page is the engineering view behind it. When a feature adds data, update this page, `ios/Runner/PrivacyInfo.xcprivacy` and the store answers in [store listing](../product/store-listing.md) in the same change.
 
@@ -41,6 +41,8 @@ The public policy is at listerineh.dev/kairo/privacy. This page is the engineeri
 - **Activity starts closed.** Friends get only how many (`counts`) until the person chooses otherwise, "No publicar" keeps a task out even of that number, and nothing completed before `V 02.13.00` is ever shown to them. The choice itself (`activity_visibility`) is in `profiles`, so any signed-in person could read it. The server decides all of it; the app never receives what it must hide.
 - **"Hay novedades" says nothing.** The message is empty, only its person can listen, and someone who shares only how many sends none, because the minute would tell what their daily line rounds away.
 - **I see what they see.** In the Muro my own cards are the ones my friends get, so nothing public is a surprise.
+- **A profile shows no more than the Muro.** Its rows, its photos and how many there are come from the same server function. At "Solo cuántas" no title, photo or photo count is sent; at "Nada", only the streak and the week's total, never which days.
+- **"Este perfil no está disponible" is one answer for everyone:** a stranger, someone removed and someone blocked get the same, so nobody learns which one they are. In my own profile, a crossed eye marks what my friends get nothing of.
 - **A reaction does not reveal who knows whom.** My friend's friends reach my phone as a number, without a name or an id. Nobody can react to a card the server would not show them, and no count per person exists.
 - **Blocking works on the server, both ways.** Neither person finds the other or gets anything of theirs through any table, function, file or channel, with pgTAP tests for each place. Nobody is told they were blocked.
 - **Reporting hides at once, for whoever reported.** The rest keep seeing it until it is reviewed, so one person cannot silence another. The notice to the reviewer carries no names or titles.
@@ -55,9 +57,10 @@ The public policy is at listerineh.dev/kairo/privacy. This page is the engineeri
 | Delete a task | The row is deleted; shares, its photo row and its activity cascade | Its photo files are removed after the undo window |
 | Remove a photo | The row and both files are deleted | The local copies are deleted |
 | Take back a reaction | The row, and the line in the author's inbox if it was the only one | The waiting change, once sent |
-| Block someone | The friendship, the shares and the reactions between the two, and the notifications about each other are deleted | Friends, calendar, tasks, photos and the Muro are fetched again, so nothing of theirs stays |
+| Block someone | The friendship, the shares and the reactions between the two, and the notifications about each other are deleted | Friends, calendar, tasks, photos and the Muro are fetched again, and the stored profiles deleted, so nothing of theirs stays |
+| End a friendship | The row; activity and photos close at once | The stored profiles are deleted |
 | Sign out | This phone is unregistered for pushes | Scheduled notifications and the icon badge go; cached rows stay for that account |
-| Delete the account (Yo) | `delete-account` removes avatar and photo files, then `delete_account` removes the auth user, which cascades to every row they own, and deletes their logs. Reports about them go too; reports they sent stay without their name | Every cached table of that account, its outboxes and its photo files are removed |
+| Delete the account (Yo → Ajustes) | `delete-account` removes avatar and photo files, then `delete_account` removes the auth user, which cascades to every row they own, and deletes their logs. Reports about them go too; reports they sent stay without their name | Every cached table of that account, its outboxes and its photo files are removed |
 
 Task photo files left by a failed delete are removed by the weekly `kairo-orphan-photos` job ([scheduled jobs](../operations/supabase.md#scheduled-jobs)).
 

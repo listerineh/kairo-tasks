@@ -4,7 +4,7 @@ Thanks for helping. This guide covers how work is proposed, built and merged. Se
 
 ## Before you start
 
-- **Bugs:** open an issue with steps to reproduce, what you expected and what happened, the app version (Yo → Acerca de) and the device.
+- **Bugs:** open an issue with steps to reproduce, what you expected and what happened, the app version (Yo → Ajustes → Acerca de) and the device.
 - **Features and non-trivial changes:** they start with a spec. Small fixes can go straight to a pull request. Anything that touches several files, the database or the design is first written up as a spec in `docs/specs/` and approved ([ADR 0007](docs/adr/0007-spec-driven-delivery.md)).
 - **Security issues** never go in public issues: see [SECURITY.md](SECURITY.md).
 

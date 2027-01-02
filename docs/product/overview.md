@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What Kairo is, who it serves, and what it does today |
 | **Audience** | Anyone new to the product: engineers, reviewers, partners |
-| **Last reviewed** | 2027-01-01, V 02.16.00 |
+| **Last reviewed** | 2027-01-01, V 02.17.00 |
 
 ## What Kairo is
 
@@ -54,9 +54,12 @@ Four tabs and a create button in a floating bar: **Hoy · Planear · ＋ · Muro
 | | Reactions: a paw with one tap, four more by holding, and one calm notice per card for its author | 2.16 |
 | | Amigos, one tap away: friends and requests, shared tasks with progress, nudges, a tone per friend | 2.0 |
 | | "En foco": which friends are focusing right now | 2.9 |
-| **Yo** | Profile, appearance, language, accessibility, notifications, Kairo's page | 2.0 |
+| **Profiles** | A friend's streak, week, photos and activity, within what they share | 2.17 |
+| **Yo** | My profile, with everything I did and what my friends see of it | 2.17 |
+| | Kairo's page | 2.0 |
+| | Ajustes, behind the gear: edit profile, appearance, language, accessibility, notifications | 2.0 |
 | | Who sees your activity (Todo, Solo cuántas, Nada), and "No publicar" on a task | 2.13 |
-| **Safety** | Report a person or a photo; block someone, both ways and without telling them; Personas bloqueadas in Yo | 2.14 |
+| **Safety** | Report a person or a photo; block someone, both ways and without telling them; Personas bloqueadas in Ajustes | 2.14 |
 | **Notifications** | Novedades, an inbox shared by every device; pushes for shares, requests, nudges and completions; a banner while the app is open; topics, quiet hours and hidden content; a streak warning at 23:00 while the day is not earned; soft reminders | 2.0, 2.12 |
 | **Offline** | Tasks, goals and photos fully; everything else read-only from cache | 2.3 – 2.8 |
 | **Sign in** | Email, Google and Apple | 2.1 |

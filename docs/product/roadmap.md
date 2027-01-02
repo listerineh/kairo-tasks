@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What has shipped, what is built but not released, what comes next and in which order |
 | **Audience** | Everyone |
-| **Last reviewed** | 2027-01-01, V 02.16.00 |
+| **Last reviewed** | 2027-01-01, V 02.17.00 |
 
 Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md). Each module gets a spec, which the owner approves before it is built ([ADR 0007](../adr/0007-spec-driven-delivery.md)). Each module that ships is a minor version (`V 02.09.00`, `V 02.10.00`, …). Versions follow the [changelog](../../CHANGELOG.md).
 
@@ -50,10 +50,11 @@ All of these are on `main` or in review, and pass CI. None has been released yet
 | 2.14 | Block and report: two people who do not see each other anywhere, reports with a review, and friends' activity open on the server | [SPEC-social-safety](../specs/groups-goals/SPEC-social-safety.md) |
 | 2.15 | The Muro: what friends achieve, one card each; friends and shared tasks move to Amigos | [SPEC-feed](../specs/groups-goals/SPEC-feed.md) |
 | 2.16 | Reactions: five of them, offline too, and one notice per card | [SPEC-reactions](../specs/groups-goals/SPEC-reactions.md) |
+| 2.17 | Profiles: the streak, the week, the photos and the activity of each person; Yo becomes mine, with the settings behind a gear | [SPEC-social-profile](../specs/groups-goals/SPEC-social-profile.md) |
 
 ## Next modules
 
-Each needs its spec approved first. `social-profile`, the last Kairo social module, goes before `groups`: the [capability map](../specs/groups-goals/MAP.md) has the full build order.
+Each needs its spec approved first. Kairo social is complete; `groups` is next. The [capability map](../specs/groups-goals/MAP.md) has the full build order.
 
 ```mermaid
 flowchart LR
@@ -73,7 +74,7 @@ flowchart LR
 | 1 | `groups` | Groups of up to 20 people, roles (owner, admin, member), invite by link, group settings, a Grupos section in Amigos | `supabase-platform` ✓ (Presence); adds its invite tokens | — |
 | 2 | `group-tasks` | Tasks for the whole group or some members, visibility rules per group (the strictest of group and personal privacy wins), group push | `groups` | — |
 | 3 | `group-goals` | Goals owned by a group, progress across members, each member's part | `goals`, `group-tasks` | — |
-| any | `calendar-sync` | Kairo tasks in a "Kairo" calendar on the phone (Apple Calendar and Google accounts), one-way, opt-in from Yo, ready for two-way later | — | — |
+| any | `calendar-sync` | Kairo tasks in a "Kairo" calendar on the phone (Apple Calendar and Google accounts), one-way, opt-in from Ajustes, ready for two-way later | — | — |
 
 Invite links need the portfolio (`listerineh.dev`) to host `apple-app-site-association` and `assetlinks.json` before `groups` ships.
 

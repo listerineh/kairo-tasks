@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How Kairo works without a connection, and how changes reach the server |
 | **Audience** | Engineers touching repositories, data sources or the local database |
-| **Last reviewed** | 2027-01-01, V 02.16.00 |
+| **Last reviewed** | 2027-01-01, V 02.17.00 |
 
 Principle: **the device is the first copy.** Screens render from what is stored on the phone; the network refreshes it. A write is shown at once and sent later. The only actions that need a connection are those that make no sense without one (signing out, searching for people), and they say so inline ("Necesita conexión") instead of failing.
 
@@ -20,6 +20,7 @@ Principle: **the device is the first copy.** Screens render from what is stored 
 | Search, Lista, Algún día | Yes | Reads the cached tasks |
 | Profile, friends, requests, friends' calendars | Read only | `JsonCache` (last good copy) |
 | The Muro | Read only | First page in `JsonCache`, shown before the network answers; dropped after a block, a report or the end of a friendship |
+| Profiles | Read only | First page in `JsonCache`: mine and the last 20 opened, shown before the network answers; dropped with the Muro's. A person who is no longer available is deleted on that answer. My streak comes from the device |
 | Reactions | Yes | Reaction outbox; who reacted needs the network |
 | Avatars and others' photos already seen | Yes | `cached_network_image` disk cache |
 | Edit profile, friend requests, nudges, colors, who sees the calendar and the activity, block, report, delete account | No | Disabled with an inline note |

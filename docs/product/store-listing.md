@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Copy and answers for App Store Connect and the Play Console |
 | **Audience** | The owner, marketing |
-| **Last reviewed** | 2027-01-01, V 02.16.00 |
+| **Last reviewed** | 2027-01-01, V 02.17.00 |
 
 Everything to paste into App Store Connect and the Play Console for Kairo 2.1. Spanish (Latin America) is the primary language; English is the second localization. Character limits are noted next to each field; every text below fits.
 
@@ -134,9 +134,9 @@ Kairo is a task manager with a focus timer and a social layer limited to accepte
 
 Demo account (email and password in the fields above) has sample tasks, a friend and a shared task so every screen has content.
 
-Sign in options: Sign in with Apple, Google, or email. Account deletion: Yo (Me) tab → Delete account; it removes the account and all its data immediately. Privacy policy: Yo → Privacy policy, and on the sign-in screen.
+Sign in options: Sign in with Apple, Google, or email. Account deletion: Yo (Me) tab → Settings (the gear) → Delete account; it removes the account and all its data immediately. Privacy policy: Yo → Settings → Privacy policy, and on the sign-in screen.
 
-Social features: users only see content from friends whose request they accepted. Anyone can be reported or blocked: from a friend's sheet, a friend request or a search result in Muro (Feed) → Amigos (Friends), and from the three dots on any card of the Muro, and a shared task's photo has "Report photo". Blocking takes effect at once for both people; Yo → Blocked people undoes it. Reports are reviewed within 24 hours.
+Social features: users only see content from friends whose request they accepted. Anyone can be reported or blocked: from the three dots of a friend's profile, a friend request or a search result in Muro (Feed) → Amigos (Friends), and from the three dots on any card of the Muro, and a shared task's photo has "Report photo". Blocking takes effect at once for both people; Yo → Settings → Blocked people undoes it. Reports are reviewed within 24 hours.
 
 Push notifications are used for friend requests, shared tasks, nudges and optional reminders. Permission is asked after sign-in.
 ```
@@ -188,7 +188,7 @@ Category **Utility, Productivity, Communication or Other**. Violence, sexuality,
 - **Ads:** No ads.
 - **Target audience:** 13 and over (not designed for children).
 - **News app:** No. **COVID-19 app:** No. **Government app:** No. **Financial features:** None. **Health:** None.
-- **Account deletion:** in the app (Yo → Eliminar cuenta) and https://listerineh.dev/kairo/delete-account.
+- **Account deletion:** in the app (Yo → Ajustes → Eliminar cuenta) and https://listerineh.dev/kairo/delete-account.
 - **App access:** "All or some functionality is restricted": give the demo account.
 
 ### Release path

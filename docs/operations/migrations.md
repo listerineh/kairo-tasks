@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How a schema change is written, tested, approved, applied and rolled back |
 | **Audience** | Engineers changing the database, the owner applying changes |
-| **Last reviewed** | 2027-01-01, V 02.16.00 |
+| **Last reviewed** | 2027-01-01, V 02.17.00 |
 
 The production project is the live database for every user. Changes to it go through this process, with no exceptions.
 
@@ -51,7 +51,9 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-Nothing. The database has everything `V 02.16.00` needs.
+`20270101000002_profile.sql`, which `V 02.17.00` needs: it adds the week, the photos and the reactions to `get_profile_activity`, and creates `get_profile_photos`. It needs no Edge Function. Apply it before that version reaches anyone; installed apps keep working, since none reads a profile yet.
+
+Rollback of `20270101000002`: a new migration that drops `get_profile_photos`, restores `private.get_profile_activity` as `20261231000006` left it, and `private.activity_items` as `20261231000007` left it. No data is lost.
 
 Rollback of `20270101000001`: a new migration that restores `get_feed` and `private.block` as `20261231000007` and `20261231000004` left them, drops `set_reaction`, `remove_reaction`, `get_reactions` and the two triggers, and turns off `push` for `reaction` in `private.notification_types`. The table stays, so no reaction is lost.
 
