@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How a schema change is written, tested, approved, applied and rolled back |
 | **Audience** | Engineers changing the database, the owner applying changes |
-| **Last reviewed** | 2026-12-31, V 02.15.00 |
+| **Last reviewed** | 2027-01-01, V 02.15.00 |
 
 The production project is the live database for every user. Changes to it go through this process, with no exceptions.
 
@@ -51,18 +51,9 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-Apply these, in order, **before** releasing or installing `V 02.13.00` or later: that app sends `completed_day` and `published`, and an old database rejects those writes, which the outbox then drops.
+Nothing. The database has everything `V 02.15.00` needs.
 
-| Migration | What it does |
-| --- | --- |
-| `20261231000001_activity_log.sql` | The activity tables, their triggers and the backfill |
-| `20261231000002_activity_reading.sql` | The reading functions, not granted to anyone |
-| `20261231000004_blocks.sql` | `blocks`, and every rule that keeps two people apart |
-| `20261231000005_reports.sql` | Reports, their review and the daily cleanup |
-| `20261231000006_open_activity.sql` | Lets signed-in people read their friends' activity. Never open it without the two above |
-| `20261231000007_feed.sql` | My own activity as my friends see it, and the "Hay novedades" message. Before `V 02.15.00` |
-
-Afterwards, add the account that reviews to `private.moderators` ([how](supabase.md#8-review-reports)). No Edge Function changes.
+Still to do: add the account that reviews to `private.moderators` ([how](supabase.md#8-review-reports)). Until then a report is stored but nobody is told.
 
 Rollback of `20261231000007`: a new migration that drops the trigger, `private.tell_friends`, `private.feed_pings`, its cron job and the "feed" policy, and restores `private.get_feed` and `private.activity_items` as `20261231000005` and earlier left them.
 
@@ -87,4 +78,10 @@ The last ones applied to production:
 | `20261230000003_fix_task_sharing.sql` | 2026-12-31 |
 | `20261230000004_notifications.sql` | 2026-12-31, with `push` v3 deployed first |
 | `20261230000005_notification_triggers.sql` | 2026-12-31 |
-| `20261231000003_friend_requests_consent.sql` | 2026-12-31, before the two pending ones, which do not depend on it |
+| `20261231000003_friend_requests_consent.sql` | 2026-12-31, before the two below, which do not depend on it |
+| `20261231000001_activity_log.sql` | 2026-12-31; the history stays unpublished |
+| `20261231000002_activity_reading.sql` | 2026-12-31 |
+| `20261231000004_blocks.sql` | 2026-12-31 |
+| `20261231000005_reports.sql` | 2027-01-01 |
+| `20261231000006_open_activity.sql` | 2027-01-01 |
+| `20261231000007_feed.sql` | 2027-01-01 |
