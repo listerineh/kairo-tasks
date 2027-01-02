@@ -38,10 +38,12 @@ import '../../features/calendar/presentation/cubit/calendar_cubit.dart'
     as _i131;
 import '../../features/feed/data/datasources/feed_remote_datasource.dart'
     as _i1048;
+import '../../features/feed/data/datasources/reaction_outbox.dart' as _i735;
 import '../../features/feed/data/repositories/feed_repository_impl.dart'
     as _i452;
 import '../../features/feed/domain/repositories/feed_repository.dart' as _i430;
 import '../../features/feed/presentation/bloc/feed_bloc.dart' as _i774;
+import '../../features/feed/presentation/cubit/reactors_cubit.dart' as _i902;
 import '../../features/focus/data/notification_focus_alarm.dart' as _i295;
 import '../../features/focus/domain/focus_session.dart' as _i9;
 import '../../features/focus/presentation/cubit/focus_cubit.dart' as _i10;
@@ -216,6 +218,9 @@ extension GetItInjectableX on _i174.GetIt {
     gh.lazySingleton<_i994.JsonCache>(
       () => _i994.JsonCache(gh<_i50.AppDatabase>()),
     );
+    gh.lazySingleton<_i735.ReactionOutbox>(
+      () => _i735.ReactionOutbox(gh<_i50.AppDatabase>()),
+    );
     gh.lazySingleton<_i276.PhotoLocalStore>(
       () => _i276.DriftPhotoLocalStore(gh<_i50.AppDatabase>()),
     );
@@ -366,14 +371,6 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i158.WatchCalendarChanges>(),
       ),
     );
-    gh.lazySingleton<_i430.FeedRepository>(
-      () => _i452.FeedRepositoryImpl(
-        gh<_i1048.FeedRemoteDataSource>(),
-        gh<_i369.CurrentUser>(),
-        gh<_i994.JsonCache>(),
-        gh<_i551.PhotoRepository>(),
-      ),
-    );
     gh.factory<_i157.GoalsBloc>(
       () => _i157.GoalsBloc(gh<_i112.GoalRepository>()),
     );
@@ -382,6 +379,15 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i563.NotificationsRepository>(),
         gh<_i641.LocalScheduler>(),
         gh<_i127.NotificationPermission>(),
+      ),
+    );
+    gh.lazySingleton<_i430.FeedRepository>(
+      () => _i452.FeedRepositoryImpl(
+        gh<_i1048.FeedRemoteDataSource>(),
+        gh<_i369.CurrentUser>(),
+        gh<_i994.JsonCache>(),
+        gh<_i551.PhotoRepository>(),
+        gh<_i735.ReactionOutbox>(),
       ),
     );
     gh.lazySingleton<_i10.FocusCubit>(
@@ -412,6 +418,9 @@ extension GetItInjectableX on _i174.GetIt {
         gh<_i369.CurrentUser>(),
         gh<_i55.StreakRepository>(),
       ),
+    );
+    gh.factory<_i902.ReactorsCubit>(
+      () => _i902.ReactorsCubit(gh<_i430.FeedRepository>()),
     );
     gh.factory<_i774.FeedBloc>(
       () =>

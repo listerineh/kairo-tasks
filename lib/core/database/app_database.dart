@@ -128,6 +128,22 @@ class StreakDays extends Table {
   Set<Column> get primaryKey => {userId, day};
 }
 
+/// My reactions not confirmed by the server yet: one row per card, with the
+/// last choice.
+@DataClassName('PendingReactionRow')
+class PendingReactions extends Table {
+  TextColumn get userId => text()();
+
+  /// `activity:<id>`, or `day:<person>:<yyyy-MM-dd>`.
+  TextColumn get target => text()();
+
+  /// Null: take it back.
+  TextColumn get kind => text().nullable()();
+
+  @override
+  Set<Column> get primaryKey => {userId, target};
+}
+
 /// The on-device database (`kairo.sqlite`). Every table is keyed by user,
 /// so another account on the same phone never reads someone else's rows.
 @DriftDatabase(
@@ -140,6 +156,7 @@ class StreakDays extends Table {
     CachedTaskPhotos,
     PhotoOutboxOps,
     StreakDays,
+    PendingReactions,
   ],
 )
 class AppDatabase extends _$AppDatabase {
@@ -149,7 +166,7 @@ class AppDatabase extends _$AppDatabase {
     : super(executor ?? driftDatabase(name: 'kairo'));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 5;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -171,7 +188,11 @@ class AppDatabase extends _$AppDatabase {
       if (from < 4) {
         await m.createTable(streakDays);
       }
-      // Groups add their tables here as schema version 5...
+      // v5: reactions.
+      if (from < 5) {
+        await m.createTable(pendingReactions);
+      }
+      // Groups add their tables here as schema version 6...
     },
   );
 
@@ -187,5 +208,8 @@ class AppDatabase extends _$AppDatabase {
     )..where((t) => t.userId.equals(userId))).go();
     await (delete(photoOutboxOps)..where((t) => t.userId.equals(userId))).go();
     await (delete(streakDays)..where((t) => t.userId.equals(userId))).go();
+    await (delete(
+      pendingReactions,
+    )..where((t) => t.userId.equals(userId))).go();
   });
 }

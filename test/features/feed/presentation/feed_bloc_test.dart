@@ -6,6 +6,7 @@ import 'package:kairotasks/core/errors/failures.dart';
 import 'package:kairotasks/core/network/reachability.dart';
 import 'package:kairotasks/core/session/people_changes.dart';
 import 'package:kairotasks/features/feed/domain/entities/feed_item.dart';
+import 'package:kairotasks/features/feed/domain/entities/reaction.dart';
 import 'package:kairotasks/features/feed/domain/repositories/feed_repository.dart';
 import 'package:kairotasks/features/feed/presentation/bloc/feed_bloc.dart';
 
@@ -23,14 +24,25 @@ class _FakeFeed implements FeedRepository {
     onCancel: () => listeners--,
   );
 
-  static FeedItem item(String id) => DayItem(
+  Map<String, CardReactions> reactions = {};
+  final reacted = <(ReactionTarget, ReactionKind?)>[];
+
+  FeedItem item(String id) => DayItem(
     id: id,
     actor: FeedActor(id: id.split('-').first),
     at: DateTime(2026, 12, 31),
     day: DateTime(2026, 12, 31),
     tasks: 1,
     goals: 0,
+    reactions: reactions[id] ?? const CardReactions(),
   );
+
+  @override
+  Future<void> react(ReactionTarget target, ReactionKind? kind) async =>
+      reacted.add((target, kind));
+  @override
+  Future<Either<Failure, Reactors>> reactors(ReactionTarget target) async =>
+      const Right(Reactors([]));
 
   @override
   Future<Either<Failure, FeedPage>> page({
@@ -85,7 +97,7 @@ void main() {
 
   test('shows the stored page first, then the server one', () async {
     feed
-      ..kept = FeedPage([_FakeFeed.item('ana-1')])
+      ..kept = FeedPage([feed.item('ana-1')])
       ..hold = Completer();
     await send(const FeedOpened(atTop: true));
     expect(shown(), ['ana-1']);
@@ -104,7 +116,7 @@ void main() {
       await send(const FeedOpened(atTop: true));
       expect(bloc.state.status, FeedStatus.offline);
 
-      feed.kept = FeedPage([_FakeFeed.item('ana-1')]);
+      feed.kept = FeedPage([feed.item('ana-1')]);
       await send(const FeedOpened(atTop: true));
       expect(bloc.state.status, FeedStatus.ready);
       expect(shown(), ['ana-1']);
@@ -233,5 +245,28 @@ void main() {
     await send(const FeedShareHintAnswered());
     expect(bloc.state.offerSharing, isFalse);
     expect(feed.answered, isTrue);
+  });
+
+  test('my reaction shows at once, only on its card', () async {
+    bloc.add(const FeedOpened(atTop: true));
+    await pumpEventQueue();
+    final target = bloc.state.items.first.target;
+    bloc.add(FeedReacted(target, ReactionKind.love));
+    await pumpEventQueue();
+    expect(bloc.state.items.map((i) => i.reactions.mine), [
+      ReactionKind.love,
+      null,
+    ]);
+    expect(feed.reacted, [(target, ReactionKind.love)]);
+  });
+
+  test("others' reactions come in without calling it news", () async {
+    bloc.add(const FeedOpened(atTop: true));
+    await pumpEventQueue();
+    feed.reactions = {'ana-3': const CardReactions(others: 2)};
+    bloc.add(const FeedOpened(atTop: false));
+    await pumpEventQueue();
+    expect(bloc.state.items.first.reactions.others, 2);
+    expect(bloc.state.hasNews, isFalse);
   });
 }

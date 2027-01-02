@@ -83,7 +83,10 @@ class InboxCubit extends Cubit<InboxState> {
           // The app is celebrating it on screen.
           n.type != NotificationType.streakMilestone &&
           n.createdAt.isAfter(cutoff) &&
-          (before == null || n.createdAt.isAfter(before));
+          // One banner per card, not one per person who reacts to it.
+          (before == null ||
+              n.type != NotificationType.reaction &&
+                  n.createdAt.isAfter(before));
     }).firstOrNull;
     if (newest != null) _arrivals.add(newest);
   }

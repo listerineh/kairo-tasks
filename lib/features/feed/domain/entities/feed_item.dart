@@ -1,6 +1,7 @@
 import 'package:equatable/equatable.dart';
 
 import '../../../photos/domain/entities/task_photo.dart';
+import 'reaction.dart';
 
 /// Who did it, as the feed names them.
 class FeedActor extends Equatable {
@@ -50,6 +51,7 @@ sealed class FeedItem extends Equatable {
     required this.actor,
     required this.at,
     required this.day,
+    this.reactions = const CardReactions(),
   });
 
   final String id;
@@ -61,9 +63,16 @@ sealed class FeedItem extends Equatable {
 
   /// The person's own day it counts for.
   final DateTime day;
+  final CardReactions reactions;
+
+  /// What a reaction to this card belongs to.
+  ReactionTarget get target => ActivityTarget(id);
+
+  /// The same card with these reactions.
+  FeedItem withReactions(CardReactions reactions);
 
   @override
-  List<Object?> get props => [id, actor, at, day];
+  List<Object?> get props => [id, actor, at, day, reactions];
 }
 
 final class TaskItem extends FeedItem {
@@ -76,6 +85,7 @@ final class TaskItem extends FeedItem {
     this.goalTitle,
     this.taskId,
     this.photo,
+    super.reactions,
   });
 
   final String title;
@@ -84,6 +94,19 @@ final class TaskItem extends FeedItem {
   /// Only when I can open the task.
   final String? taskId;
   final TaskPhoto? photo;
+
+  @override
+  TaskItem withReactions(CardReactions reactions) => TaskItem(
+    id: id,
+    actor: actor,
+    at: at,
+    day: day,
+    title: title,
+    goalTitle: goalTitle,
+    taskId: taskId,
+    photo: photo,
+    reactions: reactions,
+  );
 
   @override
   List<Object?> get props => [...super.props, title, goalTitle, taskId, photo];
@@ -96,9 +119,20 @@ final class GoalItem extends FeedItem {
     required super.at,
     required super.day,
     required this.title,
+    super.reactions,
   });
 
   final String title;
+
+  @override
+  GoalItem withReactions(CardReactions reactions) => GoalItem(
+    id: id,
+    actor: actor,
+    at: at,
+    day: day,
+    title: title,
+    reactions: reactions,
+  );
 
   @override
   List<Object?> get props => [...super.props, title];
@@ -111,9 +145,20 @@ final class StreakItem extends FeedItem {
     required super.at,
     required super.day,
     required this.days,
+    super.reactions,
   });
 
   final int days;
+
+  @override
+  StreakItem withReactions(CardReactions reactions) => StreakItem(
+    id: id,
+    actor: actor,
+    at: at,
+    day: day,
+    days: days,
+    reactions: reactions,
+  );
 
   @override
   List<Object?> get props => [...super.props, days];
@@ -128,10 +173,25 @@ final class DayItem extends FeedItem {
     required super.day,
     required this.tasks,
     required this.goals,
+    super.reactions,
   });
 
   final int tasks;
   final int goals;
+
+  @override
+  ReactionTarget get target => DayTarget(actor.id, day);
+
+  @override
+  DayItem withReactions(CardReactions reactions) => DayItem(
+    id: id,
+    actor: actor,
+    at: at,
+    day: day,
+    tasks: tasks,
+    goals: goals,
+    reactions: reactions,
+  );
 
   @override
   List<Object?> get props => [...super.props, tasks, goals];

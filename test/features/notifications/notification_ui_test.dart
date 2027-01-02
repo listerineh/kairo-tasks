@@ -64,6 +64,30 @@ void main() {
       expect(copy.title, 'Alguien te dio un empujoncito');
     });
 
+    test('a reaction says who, how many and to what', () {
+      String copy({String? title, int count = 1, int? days}) {
+        final c = notificationCopy(
+          es,
+          notification(
+            'n',
+            type: NotificationType.reaction,
+            title: title,
+            count: count,
+            days: days,
+          ),
+        );
+        return '${c.title} · ${c.body}';
+      }
+
+      expect(copy(title: 'Regar'), 'Ana reaccionó · Regar');
+      expect(
+        copy(title: 'Regar', count: 4),
+        'Ana y 3 más reaccionaron · Regar',
+      );
+      expect(copy(days: 7), 'Ana reaccionó · A tu racha de 7 días');
+      expect(copy(), 'Ana reaccionó · A lo que lograste en un día');
+    });
+
     test('sections by day, without the empty ones', () {
       final sections = notificationSections(es, [
         notification('1', at: DateTime(2026, 12, 30, 0, 1)),
@@ -83,6 +107,7 @@ void main() {
       of(NotificationType.taskUnshared),
       const PageDestination('/social/friends'),
     );
+    expect(of(NotificationType.reaction), const PageDestination('/social'));
     expect(
       of(NotificationType.streakClose),
       const PageDestination('/dashboard/streak'),

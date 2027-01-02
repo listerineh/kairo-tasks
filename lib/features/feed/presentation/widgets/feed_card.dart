@@ -13,7 +13,9 @@ import '../../../photos/presentation/widgets/task_photo_thumb.dart';
 import '../../../safety/presentation/widgets/person_safety.dart';
 import '../../../social/presentation/widgets/person_avatar.dart';
 import '../../domain/entities/feed_item.dart';
+import '../../domain/entities/reaction.dart';
 import '../feed_time.dart';
+import 'reaction_bar.dart';
 
 /// One achievement in the Muro ("Tarjetas",
 /// docs/specs/groups-goals/SPEC-feed.md): who and when, then what.
@@ -24,6 +26,8 @@ class FeedCard extends StatelessWidget {
     this.color,
     this.onPerson,
     this.onOpen,
+    this.onReact,
+    this.onReactors,
     super.key,
   });
 
@@ -38,6 +42,24 @@ class FeedCard extends StatelessWidget {
 
   /// Opens the task, when I can.
   final VoidCallback? onOpen;
+
+  /// Changes my reaction; null takes it back. Nobody reacts to their own.
+  final ValueChanged<ReactionKind?>? onReact;
+
+  /// Opens who reacted.
+  final VoidCallback? onReactors;
+
+  /// Nothing under a card of mine that nobody reacted to.
+  Widget? _reactions({bool onInk = false}) {
+    final react = item.actor.isMe ? null : onReact;
+    if (react == null && item.reactions.isEmpty) return null;
+    return ReactionBar(
+      reactions: item.reactions,
+      onReact: react,
+      onReactors: onReactors,
+      onInk: onInk,
+    );
+  }
 
   @override
   Widget build(BuildContext context) => switch (item) {
@@ -105,7 +127,7 @@ class _Body extends StatelessWidget {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _Who(card: card),
-      for (final child in children) ...[
+      for (final child in [...children, ?card._reactions()]) ...[
         const SizedBox(height: AppSpacing.spacing12),
         child,
       ],
@@ -393,23 +415,32 @@ class _StreakCard extends StatelessWidget {
     );
     return KairoCard(
       style: KairoCardStyle.ink,
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Expanded(
-            child: MergeSemantics(
-              child: card.onPerson == null
-                  ? text
-                  : Semantics(
-                      button: true,
-                      child: Pressable(
-                        onPressed: card.onPerson,
-                        pressedScale: 0.98,
-                        child: text,
-                      ),
-                    ),
-            ),
+          Row(
+            children: [
+              Expanded(
+                child: MergeSemantics(
+                  child: card.onPerson == null
+                      ? text
+                      : Semantics(
+                          button: true,
+                          child: Pressable(
+                            onPressed: card.onPerson,
+                            pressedScale: 0.98,
+                            child: text,
+                          ),
+                        ),
+                ),
+              ),
+              _Dots(item: item, color: colors.onInkSecondary),
+            ],
           ),
-          _Dots(item: item, color: colors.onInkSecondary),
+          if (card._reactions(onInk: true) case final reactions?) ...[
+            const SizedBox(height: AppSpacing.spacing12),
+            reactions,
+          ],
         ],
       ),
     );
