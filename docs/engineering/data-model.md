@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Every table, bucket and access rule on the server, and the tables on the device |
 | **Audience** | Engineers changing data, security reviewers |
-| **Last reviewed** | 2026-12-31, V 02.15.00 |
+| **Last reviewed** | 2027-01-01, V 02.16.00 |
 
 The source of truth is `supabase/migrations/` (server) and `lib/core/database/app_database.dart` (device). This page describes them; when the two disagree, the code wins and this page is wrong.
 
@@ -24,6 +24,8 @@ erDiagram
   profiles ||--o{ activities : does
   tasks ||--o| activities : "recorded as"
   goals ||--o| activities : "recorded as"
+  profiles ||--o{ activity_reactions : "reacts / receives"
+  activities |o--o{ activity_reactions : "reacted to"
   profiles ||--o{ blocks : "blocks / is blocked"
 ```
 
@@ -195,13 +197,33 @@ One row per achievement (`V 02.13.00`), written only by triggers on `tasks`, `go
 
 One row per person and day with something in it: `tasks`, `goals`, `photos`, a `published_` twin of each, and `last_published_at`. Recounted from `activities` on every change.
 
+### `activity_reactions`
+
+One per person and card of the Muro (`V 02.16.00`). The app has no grant on it: it writes with `set_reaction` and `remove_reaction`, and reads through `get_feed` and `get_reactions`.
+
+| Column | Type | Notes |
+| --- | --- | --- |
+| `id` | uuid | PK |
+| `user_id` | uuid | Who reacted |
+| `activity_id` | uuid | The card. Null for a day card, which is `actor_id` and `day` |
+| `actor_id`, `day` | uuid, date | Whose achievement, and when |
+| `kind` | text | `paw`, `cheer`, `power`, `love`, `rest` |
+| `created_at` | timestamptz | The first time; choosing another keeps it |
+
+- It goes with the activity, with either account, and when one of the two blocks the other. Unchecking a task only hides it; checking it again on another day deletes it (`private.forget_old_reactions`).
+- After a friendship ends, the reaction stays but counts for nobody.
+
 ### `blocks`
 
-Who blocked whom (`V 02.14.00`): `blocker_id`, `blocked_id`, `created_at`. The app writes it only through `block_person` and `unblock_person`. Blocking also ends the friendship or request, removes the shares between the two (each keeps their own tasks) and deletes the notifications each has from the other. Unblocking brings none of that back.
+Who blocked whom (`V 02.14.00`): `blocker_id`, `blocked_id`, `created_at`. The app writes it only through `block_person` and `unblock_person`. Blocking also ends the friendship or request, removes the shares between the two (each keeps their own tasks) and deletes the reactions and notifications each has from the other. Unblocking brings none of that back.
 
 ### `private.feed_pings`
 
 When each friend was last told that someone published something (`V 02.15.00`): `actor_id`, `friend_id`, `sent_at`. It limits the messages to one a minute per pair, and rows older than an hour are deleted daily.
+
+### `private.reaction_pushes`
+
+One row per author: the last push about reactions they got or are about to get, so there is at most one an hour.
 
 ### `private.reports`, `private.removed_content`, `private.moderators`
 
@@ -253,6 +275,7 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `task-photos` files | All | **Read** | Read, when they see the activity in detail | — |
 | `streak_days` | Read, insert | — | — | — |
 | `activities`, `activity_days` | Read | — | Through `get_feed` and `get_profile_activity` only | — |
+| `activity_reactions` | Count, and every name on their own cards, through `get_feed` and `get_reactions` | — | On cards they see: the names of their own friends, and how many more | — |
 | `blocks` | Read the ones they made | — | — | — |
 | `private.reports`, `removed_content`, `moderators` | — | — | — | — |
 | `notifications` | Read, mark as read | — | — | — |
@@ -288,6 +311,10 @@ Photos are resized on the device and re-encoded without EXIF before upload (see 
 | `private.activity_items(viewer, actors, …)` | SQL, definer | Every rule about who sees which activity |
 | `public.get_feed`, `public.get_profile_activity` | Signed-in users; wrappers over `private` | A page of the feed; one person's activity and totals |
 | `private.tell_friends()` | Trigger on `activities` | Tells the friends who will see the card in full that there is something new. Someone at "Solo cuántas" tells nobody. If it fails, the task is saved all the same |
+| `public.set_reaction`, `remove_reaction`, `get_reactions` | Signed-in users; wrappers over `private` | React, take it back, and list who reacted |
+| `private.sees_card(viewer, activity, actor, day)` | SQL, definer | Whether the Muro would show that card now; asks `activity_items`, so there is no second set of rules |
+| `private.card_people`, `card_reactions` | SQL, definer | The only place that decides whose name each viewer gets |
+| `private.reactions_tell_author()` | Trigger on `activity_reactions` | One unread line per card; a push after two minutes, at most one an hour. If it fails, the reaction is saved all the same |
 | `private.can_see_activity_photo(name)` | SQL, definer | Lets friends who see an activity in detail load its photo |
 | `public.block_person`, `unblock_person`, `blocked_people` | Signed-in users; wrappers over `private` | Block, undo it, and list who I blocked |
 | `private.is_blocked(a, b)`, `private.hidden_people()` | SQL, definer | Whether one blocked the other; everyone hidden from the caller |
@@ -315,6 +342,7 @@ The `private` schema is not exposed by the API, so its functions cannot be calle
 | `KG001` | A task joins someone else's goal | Drops the goal from the task |
 | `KN001` | A nudge repeated within 30 minutes | Shows "Ya le diste un empujoncito hace poco" (`NudgeTooSoonFailure`) |
 | `KR001` | More than 20 reports in a day | Says to try again tomorrow (`TooManyReportsFailure`) |
+| `KR002` | Reacting to a card that is not there for them, or is theirs | Drops the reaction without a message |
 | `KP001` | A photo for someone else's task | Drops the upload and logs `photos.sync.dropped` |
 | `23503` | Foreign key, row not there yet | Retries (goal before task, task before photo) |
 | `23505` | Unique violation on create | Sends the create again as an update |
@@ -327,7 +355,7 @@ The `private` schema is not exposed by the API, so its functions cannot be calle
 
 Published tables: `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos`, `notifications`. Each repository refetches when its table changes; see [architecture](architecture.md#realtime). Presence runs on private `focus:<user id>` channels (`RealtimeFocusPresence`), and Broadcast on private `feed:<user id>` channels.
 
-## On the device (drift, schema v4)
+## On the device (drift, schema v5)
 
 `kairo.sqlite`. Every table is keyed by `user_id`, so a second account on the same phone never reads the first one's rows. `AppDatabase.clearUser` wipes one account.
 
@@ -341,5 +369,6 @@ Published tables: `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `
 | `cached_task_photos` | v3 | Photo rows, plus this device's file paths |
 | `photo_outbox_ops` | v3 | Photo uploads and removals waiting |
 | `streak_days` | v4 | Earned streak days; `synced` marks the ones the server has |
+| `pending_reactions` | v5 | My last choice on each card, waiting; "none" takes it back |
 
 Photo files live in the app's documents folder under `photos/`. Migrations are tested with drift's `SchemaVerifier` against the exported schemas in `drift_schemas/` (see [testing](testing.md#database-migrations)). The rules for the outboxes are in [offline sync](offline-sync.md).

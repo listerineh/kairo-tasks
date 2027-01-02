@@ -60,6 +60,22 @@ void main() {
     expect(banners, ['a']);
   });
 
+  test('reactions to one card give one banner, not one per person', () async {
+    const type = NotificationType.reaction;
+    await send([]);
+    await send([notification('a', at: now, type: type)]);
+    await send([
+      notification('b', at: now, type: type),
+      notification(
+        'a',
+        at: now.add(const Duration(seconds: 9)),
+        type: type,
+        count: 2,
+      ),
+    ]);
+    expect(banners, ['a', 'b']);
+  });
+
   test('signing out empties it', () async {
     await send([notification('a')]);
     inbox.clear();

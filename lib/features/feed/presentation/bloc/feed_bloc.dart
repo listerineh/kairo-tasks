@@ -9,6 +9,7 @@ import '../../../../core/network/reachability.dart';
 import '../../../../core/services/logger_service.dart';
 import '../../../../core/session/people_changes.dart';
 import '../../domain/entities/feed_item.dart';
+import '../../domain/entities/reaction.dart';
 import '../../domain/repositories/feed_repository.dart';
 
 // Events
@@ -56,6 +57,17 @@ class FeedAudienceChanged extends FeedEvent {
 
 class FeedShareHintAnswered extends FeedEvent {
   const FeedShareHintAnswered();
+}
+
+/// I chose a reaction for a card, or took mine back ([kind] null).
+class FeedReacted extends FeedEvent {
+  const FeedReacted(this.target, this.kind);
+
+  final ReactionTarget target;
+  final ReactionKind? kind;
+
+  @override
+  List<Object?> get props => [target, kind];
 }
 
 class _NewsArrived extends FeedEvent {
@@ -116,6 +128,17 @@ class FeedState extends Equatable {
     offerSharing: offerSharing ?? this.offerSharing,
   );
 
+  /// The same list with other reactions on its cards.
+  FeedState reacting(CardReactions Function(FeedItem) reactions) => FeedState(
+    status: status,
+    items: [for (final i in items) i.withReactions(reactions(i))],
+    next: next,
+    more: more,
+    hasNews: hasNews,
+    fromDevice: fromDevice,
+    offerSharing: offerSharing,
+  );
+
   /// The same screen with these pages.
   FeedState showing(
     List<FeedItem> items, {
@@ -161,6 +184,16 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
     on<FeedShareHintAnswered>((_, emit) async {
       emit(state.copyWith(offerSharing: false));
       await _repository.answerShareHint();
+    });
+    on<FeedReacted>((event, emit) {
+      emit(
+        state.reacting(
+          (i) => i.target == event.target
+              ? i.reactions.withMine(event.kind)
+              : i.reactions,
+        ),
+      );
+      return _repository.react(event.target, event.kind);
     });
     on<_NewsArrived>((_, emit) => emit(state.copyWith(hasNews: true)));
     on<_Reconnected>((_, emit) => _load(emit, replace: false));
@@ -233,7 +266,14 @@ class FeedBloc extends Bloc<FeedEvent, FeedState> {
       if (!waits) {
         _outdated = false;
         emit(state.showing(page.items, next: page.next));
-      } else if (page.items.firstOrNull != state.items.first) {
+        return;
+      }
+      // What others left on the cards does not move them, so it does not wait.
+      final fresh = {for (final i in page.items) i.id: i.reactions};
+      emit(state.reacting((i) => fresh[i.id] ?? i.reactions));
+      const none = CardReactions();
+      if (page.items.firstOrNull?.withReactions(none) !=
+          state.items.first.withReactions(none)) {
         emit(state.copyWith(hasNews: true));
       }
     });

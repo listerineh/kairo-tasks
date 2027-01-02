@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How a schema change is written, tested, approved, applied and rolled back |
 | **Audience** | Engineers changing the database, the owner applying changes |
-| **Last reviewed** | 2027-01-01, V 02.15.00 |
+| **Last reviewed** | 2027-01-01, V 02.16.00 |
 
 The production project is the live database for every user. Changes to it go through this process, with no exceptions.
 
@@ -51,7 +51,9 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-Nothing. The database has everything `V 02.15.00` needs.
+`20270101000001_reactions.sql`, for `V 02.16.00`, with the owner's OK. Deploy the new `push` function **first**: without it, a push of the new type `reaction` has no words.
+
+Rollback of `20270101000001`: a new migration that restores `get_feed` and `private.block` as `20261231000007` and `20261231000004` left them, drops `set_reaction`, `remove_reaction`, `get_reactions` and the two triggers, and turns off `push` for `reaction` in `private.notification_types`. The table stays, so no reaction is lost.
 
 Still to do: add the account that reviews to `private.moderators` ([how](supabase.md#8-review-reports)). Until then a report is stored but nobody is told.
 

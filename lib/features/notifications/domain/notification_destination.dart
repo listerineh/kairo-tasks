@@ -24,6 +24,7 @@ sealed class NotificationDestination extends Equatable {
       NotificationType.friendAccepted when actorId != null => FriendDestination(
         actorId,
       ),
+      NotificationType.reaction => const PageDestination('/social'),
       // The request card is the first thing in Amigos.
       NotificationType.friendRequest ||
       NotificationType.friendAccepted ||

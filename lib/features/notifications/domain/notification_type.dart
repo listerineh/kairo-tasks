@@ -21,6 +21,7 @@ enum NotificationType {
   friendRequest('friend_request', NotificationCategory.social),
   friendAccepted('friend_accepted', NotificationCategory.social),
   nudge('nudge', NotificationCategory.social),
+  reaction('reaction', NotificationCategory.social),
   taskShared('task_shared', NotificationCategory.tasks),
   taskCompleted('task_completed', NotificationCategory.tasks),
   taskEdited('task_edited', NotificationCategory.tasks),

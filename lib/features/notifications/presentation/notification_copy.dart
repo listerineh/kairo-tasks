@@ -31,6 +31,14 @@ import '../domain/notification_type.dart';
       body: task,
       icon: CupertinoIcons.hand_raised_fill,
     ),
+    NotificationType.reaction => (
+      title: l10n.notifReaction(n.count, n.count - 1, name),
+      body: switch (n.days) {
+        final days? => l10n.notifReactionStreak(days),
+        null => n.taskTitle ?? l10n.notifReactionDay,
+      },
+      icon: CupertinoIcons.paw,
+    ),
     NotificationType.taskShared => (
       title: l10n.notifTaskShared(name),
       body: task,

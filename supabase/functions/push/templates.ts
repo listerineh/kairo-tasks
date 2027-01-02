@@ -8,8 +8,12 @@ export interface TemplateInput {
   actor: string | null;
   /** The task's title, or null when it no longer exists. */
   task: string | null;
-  /** How many times it happened while unread. */
+  /** How many times it happened while unread; for a reaction, how many people. */
   count: number;
+  /** What was reacted to: a task, a goal, a streak or a whole day. */
+  about?: string;
+  /** The length of that streak. */
+  days?: number;
 }
 
 export interface Copy {
@@ -46,6 +50,14 @@ const es: Record<string, Template> = {
     title: `${actor ?? "Alguien"} dejó de compartir`,
     body: task ?? "Una tarea",
   }),
+  reaction: ({ actor, task, count, about, days }) => ({
+    title: count > 1
+      ? `${actor ?? "Alguien"} y ${count - 1} más reaccionaron`
+      : `${actor ?? "Alguien"} reaccionó`,
+    body: about === "streak" && days
+      ? `A tu racha de ${days} días`
+      : task ?? "A lo que lograste en un día",
+  }),
   system: () => ({ title: "Kairo", body: "Tienes una novedad" }),
 };
 
@@ -75,6 +87,14 @@ const en: Record<string, Template> = {
   task_unshared: ({ actor, task }) => ({
     title: `${actor ?? "Someone"} stopped sharing`,
     body: task ?? "A task",
+  }),
+  reaction: ({ actor, task, count, about, days }) => ({
+    title: count > 1
+      ? `${actor ?? "Someone"} and ${count - 1} more reacted`
+      : `${actor ?? "Someone"} reacted`,
+    body: about === "streak" && days
+      ? `To your ${days}-day streak`
+      : task ?? "To what you got done in a day",
   }),
   system: () => ({ title: "Kairo", body: "You have news" }),
 };

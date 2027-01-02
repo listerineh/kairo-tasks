@@ -1,9 +1,16 @@
 import 'package:bloc_test/bloc_test.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:kairotasks/core/errors/failures.dart';
+import 'package:kairotasks/core/widgets/kairo_sheet.dart';
 import 'package:kairotasks/features/feed/domain/entities/feed_item.dart';
+import 'package:kairotasks/features/feed/domain/entities/reaction.dart';
 import 'package:kairotasks/features/feed/presentation/bloc/feed_bloc.dart';
+import 'package:kairotasks/features/feed/presentation/cubit/reactors_cubit.dart';
 import 'package:kairotasks/features/feed/presentation/pages/feed_screen.dart';
+import 'package:kairotasks/features/feed/presentation/widgets/feed_card.dart';
+import 'package:kairotasks/features/feed/presentation/widgets/reaction_tray.dart';
+import 'package:kairotasks/features/feed/presentation/widgets/reactors_sheet.dart';
 import 'package:kairotasks/features/profile/domain/entities/profile.dart';
 import 'package:kairotasks/features/profile/presentation/cubit/profile_cubit.dart';
 import 'package:kairotasks/features/social/domain/entities/friend.dart';
@@ -18,6 +25,9 @@ import '../helpers/mocks.dart';
 
 class _MockFeedBloc extends MockBloc<FeedEvent, FeedState>
     implements FeedBloc {}
+
+class _MockReactorsCubit extends MockCubit<ReactorsState>
+    implements ReactorsCubit {}
 
 class _MockSocialBloc extends MockBloc<SocialEvent, SocialState>
     implements SocialBloc {}
@@ -40,6 +50,11 @@ void main() {
       day: today,
       title: 'Water the plants',
       goalTitle: 'A home I like',
+      reactions: const CardReactions(
+        others: 4,
+        kinds: [ReactionKind.paw, ReactionKind.cheer, ReactionKind.love],
+        name: 'Leo',
+      ),
     ),
     StreakItem(
       id: '2',
@@ -47,8 +62,25 @@ void main() {
       at: now.subtract(const Duration(hours: 2)),
       day: today,
       days: 30,
+      reactions: const CardReactions(
+        mine: ReactionKind.power,
+        others: 2,
+        kinds: [ReactionKind.paw, ReactionKind.rest],
+      ),
     ),
-    DayItem(id: '3', actor: me, at: now, day: today, tasks: 5, goals: 1),
+    DayItem(
+      id: '3',
+      actor: me,
+      at: now,
+      day: today,
+      tasks: 5,
+      goals: 1,
+      reactions: const CardReactions(
+        others: 1,
+        kinds: [ReactionKind.love],
+        name: 'Ana Torres',
+      ),
+    ),
     GoalItem(
       id: '4',
       actor: leo,
@@ -109,7 +141,7 @@ void main() {
 
   goldenTest(
     'feed_page',
-    size: const Size(390, 900),
+    size: const Size(390, 1060),
     builder: (context) => page(
       context,
       FeedState(status: FeedStatus.ready, items: items, hasNews: true),
@@ -139,5 +171,73 @@ void main() {
       const FeedState(status: FeedStatus.ready),
       const SocialState(status: SocialStatus.ready),
     ),
+  );
+
+  goldenTest(
+    'reaction_tray',
+    size: const Size(390, 420),
+    builder: (context) {
+      final large = MediaQuery.textScalerOf(context).scale(1) > 1;
+      final card = Rect.fromLTWH(18, 20, 354, large ? 314 : 188);
+      return Scaffold(
+        body: Stack(
+          children: [
+            Positioned.fromRect(
+              rect: card,
+              child: FeedCard(item: items[0], now: now, onReact: (_) {}),
+            ),
+            Positioned.fill(
+              child: ReactionTray(
+                layout: ReactionTrayLayout.beside(
+                  card,
+                  MediaQuery.sizeOf(context),
+                  EdgeInsets.zero,
+                ),
+                card: card,
+                cardRadius: 22,
+                hovered: ReactionKind.cheer,
+                mine: null,
+                onChosen: (_) {},
+                onClose: () {},
+              ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
+
+  Widget sheet(ReactorsState state) {
+    final cubit = _MockReactorsCubit();
+    when(() => cubit.state).thenReturn(state);
+    return Scaffold(
+      body: KairoSheetScope(
+        child: BlocProvider<ReactorsCubit>.value(
+          value: cubit,
+          child: const ReactorsSheet(target: ActivityTarget('1')),
+        ),
+      ),
+    );
+  }
+
+  goldenTest(
+    'reactors_sheet',
+    size: const Size(390, 480),
+    builder: (_) => sheet(
+      const ReactorsState(
+        reactors: Reactors([
+          Reactor(me, ReactionKind.power),
+          Reactor(leo, ReactionKind.cheer),
+          Reactor(ana, ReactionKind.paw),
+          Reactor(FeedActor(id: 'mateo', username: 'mateo'), ReactionKind.rest),
+        ], more: 3),
+      ),
+    ),
+  );
+
+  goldenTest(
+    'reactors_sheet_offline',
+    size: const Size(390, 320),
+    builder: (_) => sheet(const ReactorsState(failure: NetworkFailure())),
   );
 }

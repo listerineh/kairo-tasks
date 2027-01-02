@@ -151,6 +151,7 @@ These live in the handbook; this file does not repeat them.
 | Friend request, or request accepted | Push (FCM) and inbox | Always |
 | Shared task completed or unshared | Push (FCM) and inbox | Only if shared task; never to whoever did it |
 | Shared task edited, streak milestone | Inbox only | Always |
+| Reactions to an achievement of yours | Push (FCM) and inbox | One inbox line per card; the push waits 2 minutes, at most one an hour |
 | Nudge | Push (FCM) and inbox | At most one per sender and task every 30 minutes |
 | Task due soon | Local notification | Based on user preference |
 | About to lose the streak | Local notification | 23:00, only if today is not earned and the streak is 1 or more; ignores quiet hours |

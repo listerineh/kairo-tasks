@@ -81,6 +81,11 @@ from unnest(array['ana', 'leo', 'marta', 'luis', 'noa']) f;
 insert into public.friendships (requester_id, addressee_id, status)
 values (pg_temp.who('mateo'), pg_temp.who('vale'), 'pending');
 
+-- Ana's own friends; I do not know Ines.
+insert into public.friendships (requester_id, addressee_id, status)
+select pg_temp.who(f), pg_temp.who('ana'), 'accepted'
+from unnest(array['leo', 'marta', 'ines']) f;
+
 -- Goals -----------------------------------------------------------------------------------
 
 create temp table goal on commit drop as
@@ -194,6 +199,24 @@ insert into public.streak_days (user_id, day)
 select pg_temp.who('marta'), current_date - n from generate_series(0, 29) n;
 insert into public.streak_days (user_id, day)
 select pg_temp.who('ana'), current_date - n from generate_series(0, 2) n;
+
+-- Reactions ----------------------------------------------------------------------------------
+
+-- On Ana's photo: two friends of mine and one person I do not know.
+insert into public.activity_reactions (user_id, activity_id, actor_id, day, kind, created_at)
+select pg_temp.who(r.name), a.id, a.actor_id, a.day, r.kind, now() - r.ago
+from (values
+  ('leo', 'cheer', interval '9 minutes'),
+  ('marta', 'paw', interval '5 minutes'),
+  ('ines', 'love', interval '2 minutes')
+) r (name, kind, ago)
+join public.activities a on a.task_id = '00000000-0000-4000-9000-000000000011';
+-- On my last day, which also puts them in my inbox.
+insert into public.activity_reactions (user_id, actor_id, day, kind)
+select pg_temp.who(r.name), d.user_id, d.day, r.kind
+from (values ('ana', 'power'), ('leo', 'rest')) r (name, kind)
+join lateral (select user_id, day from public.activity_days
+  where user_id = pg_temp.who('vale') order by day desc limit 1) d on true;
 
 commit;
 

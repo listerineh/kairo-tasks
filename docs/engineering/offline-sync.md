@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How Kairo works without a connection, and how changes reach the server |
 | **Audience** | Engineers touching repositories, data sources or the local database |
-| **Last reviewed** | 2026-12-31, V 02.15.00 |
+| **Last reviewed** | 2027-01-01, V 02.16.00 |
 
 Principle: **the device is the first copy.** Screens render from what is stored on the phone; the network refreshes it. A write is shown at once and sent later. The only actions that need a connection are those that make no sense without one (signing out, searching for people), and they say so inline ("Necesita conexión") instead of failing.
 
@@ -20,6 +20,7 @@ Principle: **the device is the first copy.** Screens render from what is stored 
 | Search, Lista, Algún día | Yes | Reads the cached tasks |
 | Profile, friends, requests, friends' calendars | Read only | `JsonCache` (last good copy) |
 | The Muro | Read only | First page in `JsonCache`, shown before the network answers; dropped after a block, a report or the end of a friendship |
+| Reactions | Yes | Reaction outbox; who reacted needs the network |
 | Avatars and others' photos already seen | Yes | `cached_network_image` disk cache |
 | Edit profile, friend requests, nudges, colors, who sees the calendar and the activity, block, report, delete account | No | Disabled with an inline note |
 
@@ -32,7 +33,7 @@ Principle: **the device is the first copy.** Screens render from what is stored 
 | `NetworkInfo` | `core/network/network_info.dart` | `connectivity_plus`; coming back online kicks every outbox |
 | `JsonCache` | `core/cache/json_cache.dart` | Read-through cache for online-only data, one JSON value per user and key |
 | `PendingOp`, `enqueue`, `overlay`, `updateStillWins` | `features/tasks/data/sync/` | Pure outbox rules, shared by tasks and goals |
-| Local stores | `*/data/datasources/*_local_store.dart` | Drift tables per feature ([data model](data-model.md#on-the-device-drift-schema-v4)) |
+| Local stores | `*/data/datasources/*_local_store.dart` | Drift tables per feature ([data model](data-model.md#on-the-device-drift-schema-v5)) |
 | `SyncStatusPill` | Hoy and tab roots | "Sin conexión · tus cambios se guardan aquí" or "Sincronizando N cambios" |
 
 ## Reading
@@ -84,12 +85,13 @@ Each outbox is sent in order, one change at a time, under the same lock.
 
 An update is sent only if it is still the newest. When the server row's `updated_at` is later than the local edit, or the row no longer exists, the local update loses (`updateStillWins`). Creates and deletes always go through. This suits a personal app where the same person edits on two devices; group editing (module `group-tasks`) will revisit it.
 
-## The three outboxes
+## The four outboxes
 
 | Outbox | Table | Order constraint | Notes |
 | --- | --- | --- | --- |
 | Tasks | `outbox_ops` | Its goal must exist first | Shares travel with the task change |
 | Goals | `goal_outbox_ops` | None | Rewritten whole (goals are few) |
+| Reactions | `pending_reactions` | None | One row per card with the last choice, so five taps send one change. Laid over the stored page and every new one. Any answer but "no network" ends it: `KR002` means the card is gone |
 | Photos | `photo_outbox_ops` | Its task must exist first | Upload = both files, then the row, then the replaced files are removed. Delete = the row, then the files |
 
 Photo uploads read the bytes from the device copy, so a photo taken offline needs no network until it is sent. Both files are kept afterwards as the local cache.

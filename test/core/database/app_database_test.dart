@@ -5,10 +5,10 @@ import 'package:kairotasks/features/tasks/data/datasources/task_local_store.dart
 import '../../helpers/test_database.dart';
 
 void main() {
-  test('schema v4 creates every table', () async {
+  test('schema v5 creates every table', () async {
     final db = testDatabase();
     addTearDown(db.close);
-    expect(db.schemaVersion, 4);
+    expect(db.schemaVersion, 5);
     final names = {
       for (final row
           in await db

@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What has shipped, what is built but not released, what comes next and in which order |
 | **Audience** | Everyone |
-| **Last reviewed** | 2026-12-31, V 02.15.00 |
+| **Last reviewed** | 2027-01-01, V 02.16.00 |
 
 Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md). Each module gets a spec, which the owner approves before it is built ([ADR 0007](../adr/0007-spec-driven-delivery.md)). Each module that ships is a minor version (`V 02.09.00`, `V 02.10.00`, …). Versions follow the [changelog](../../CHANGELOG.md).
 
@@ -13,8 +13,8 @@ Work is planned as modules in the [capability map](../specs/groups-goals/MAP.md)
 | Stage | What |
 | --- | --- |
 | Released | 2.0.1 (2026-11-12), as an Android APK on GitHub Releases; not in the App Store or Google Play yet |
-| Built, waiting for a release | 2.1 to 2.15 (store readiness, the Kairo 2.2 modules, docs, CI) |
-| Next | Kairo social (`reactions` → `social-profile`) → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot. See the [capability map](../specs/groups-goals/MAP.md#revision-kairo-social-approved-2026-12-30) and [ADR 0009](../adr/0009-social-activity-feed.md) |
+| Built, waiting for a release | 2.1 to 2.16 (store readiness, the Kairo 2.2 modules, docs, CI) |
+| Next | `social-profile` → `groups` → `group-tasks` → `group-goals`; `calendar-sync` in any slot. See the [capability map](../specs/groups-goals/MAP.md#revision-kairo-social-approved-2026-12-30) and [ADR 0009](../adr/0009-social-activity-feed.md) |
 | Last | The first App Store and Google Play release |
 | Later | Recap with photos, an admin panel, subtasks, widgets |
 
@@ -49,10 +49,11 @@ All of these are on `main` or in review, and pass CI. None has been released yet
 | 2.13 | Activity log: what each person achieves, who may see it, and "No publicar" | [SPEC-activity-log](../specs/groups-goals/SPEC-activity-log.md) |
 | 2.14 | Block and report: two people who do not see each other anywhere, reports with a review, and friends' activity open on the server | [SPEC-social-safety](../specs/groups-goals/SPEC-social-safety.md) |
 | 2.15 | The Muro: what friends achieve, one card each; friends and shared tasks move to Amigos | [SPEC-feed](../specs/groups-goals/SPEC-feed.md) |
+| 2.16 | Reactions: five of them, offline too, and one notice per card | [SPEC-reactions](../specs/groups-goals/SPEC-reactions.md) |
 
 ## Next modules
 
-Each needs its spec approved first. The Kairo social modules (`reactions`, `social-profile`) go before `groups`: the [capability map](../specs/groups-goals/MAP.md) has the full build order.
+Each needs its spec approved first. `social-profile`, the last Kairo social module, goes before `groups`: the [capability map](../specs/groups-goals/MAP.md) has the full build order.
 
 ```mermaid
 flowchart LR

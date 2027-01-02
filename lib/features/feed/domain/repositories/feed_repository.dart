@@ -3,6 +3,7 @@ import 'package:equatable/equatable.dart';
 
 import '../../../../core/errors/failures.dart';
 import '../entities/feed_item.dart';
+import '../entities/reaction.dart';
 
 /// Where the next page starts: the last row of this one, as the server
 /// wrote it.
@@ -45,6 +46,13 @@ abstract class FeedRepository {
 
   /// Drops the stored page: who or what I may see has changed.
   Future<void> forgetStored();
+
+  /// My reaction to a card, or none. It is kept on this device and sent when
+  /// there is a connection; the pages already count with it.
+  Future<void> react(ReactionTarget target, ReactionKind? kind);
+
+  /// Who reacted to a card. Needs the network.
+  Future<Either<Failure, Reactors>> reactors(ReactionTarget target);
 
   /// Whether the "share which ones" card was already answered.
   Future<bool> shareHintAnswered();

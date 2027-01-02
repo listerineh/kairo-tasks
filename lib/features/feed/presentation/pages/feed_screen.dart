@@ -35,6 +35,7 @@ import '../../../tasks/presentation/widgets/task_feedback.dart';
 import '../../domain/entities/feed_item.dart';
 import '../bloc/feed_bloc.dart';
 import '../widgets/feed_card.dart';
+import '../widgets/reactors_sheet.dart';
 
 /// The Muro (docs/specs/groups-goals/SPEC-feed.md): what friends achieve,
 /// one card each, newest first. Its social blocs come from `SocialScope`.
@@ -239,6 +240,14 @@ class _FeedViewState extends State<FeedView> {
                 ? null
                 : () => openFriendSheet(context, friend),
             onOpen: _opener(context, item),
+            onReact: (kind) => _bloc.add(FeedReacted(item.target, kind)),
+            onReactors: () => unawaited(
+              showReactorsSheet(
+                context,
+                item.target,
+                tones: {for (final f in social.friends) f.id: ?f.color},
+              ),
+            ),
           );
         },
       ),

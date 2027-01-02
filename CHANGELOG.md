@@ -10,6 +10,22 @@ Format: **V xx.yy.zz**
 
 ---
 
+## V 02.16.00 - Reactions (unreleased)
+
+Cheer a friend's achievement from the Muro, without interrupting them.
+
+### Added in V 02.16.00
+
+- **A paw with one tap** on any friend's card. Tap again to take it back.
+- **Four more by holding**: Bien hecho, Vas con todo, Cariño and Descansa. With a screen reader, the five are actions of the button.
+- Who reacted, under each card. On yours you see everyone; on a friend's, only the people you know, and how many more.
+- One line in Novedades per card, however many react, and at most one push an hour. It follows the Amigos setting and your quiet hours.
+- Reactions work without a connection and are sent later.
+
+### Development in V 02.16.00
+
+- The local test data has reactions.
+
 ## V 02.15.00 - The Muro (unreleased)
 
 Juntos is now the **Muro**: what your friends achieve, one card at a time.
