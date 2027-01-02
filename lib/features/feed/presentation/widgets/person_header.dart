@@ -97,10 +97,17 @@ class PersonHeader extends StatelessWidget {
           const SizedBox(height: AppSpacing.spacing16),
           Padding(
             padding: _sides,
-            child: _Totals(
-              days: days,
-              tasks: person?.weekTasks,
-              onStreak: onStreak,
+            // Its room is kept, so nothing jumps when it arrives.
+            child: Visibility(
+              visible: days != null,
+              maintainSize: true,
+              maintainAnimation: true,
+              maintainState: true,
+              child: _Totals(
+                days: days ?? 0,
+                tasks: person?.weekTasks,
+                onStreak: onStreak,
+              ),
             ),
           ),
           if (week != null) ...[
@@ -228,7 +235,7 @@ class _Who extends StatelessWidget {
 class _Totals extends StatelessWidget {
   const _Totals({required this.days, required this.tasks, this.onStreak});
 
-  final int? days;
+  final int days;
   final int? tasks;
   final VoidCallback? onStreak;
 
@@ -237,7 +244,6 @@ class _Totals extends StatelessWidget {
     final l10n = context.l10n;
     final colors = context.appColors;
     final type = context.typography;
-    final days = this.days;
     final tasks = this.tasks;
     final number = Row(
       mainAxisSize: MainAxisSize.min,
@@ -245,7 +251,7 @@ class _Totals extends StatelessWidget {
       textBaseline: TextBaseline.alphabetic,
       children: [
         Text(
-          days == null ? '–' : '$days',
+          '$days',
           textScaler: MediaQuery.textScalerOf(context)
               .clamp(maxScaleFactor: 1.3),
           style: type.largeTitle.copyWith(
@@ -257,7 +263,7 @@ class _Totals extends StatelessWidget {
         const SizedBox(width: AppSpacing.spacing8),
         Flexible(
           child: Text(
-            l10n.streakDaysInARow(days ?? 0),
+            l10n.streakDaysInARow(days),
             style: type.headline.copyWith(color: colors.onInk),
           ),
         ),

@@ -210,9 +210,11 @@ class _Row extends StatelessWidget {
       ),
     );
     if (onTap == null) return row;
-    return Semantics(
-      button: true,
-      child: Pressable(onPressed: onTap, pressedScale: 0.98, child: row),
+    return MergeSemantics(
+      child: Semantics(
+        button: true,
+        child: Pressable(onPressed: onTap, pressedScale: 0.98, child: row),
+      ),
     );
   }
 }

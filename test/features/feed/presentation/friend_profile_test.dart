@@ -243,6 +243,8 @@ void main() {
     await pump(tester, const PersonState(status: PersonStatus.offline));
     expect(find.text('Ana Torres'), findsOneWidget);
     expect(find.byIcon(CupertinoIcons.wifi_slash), findsOneWidget);
+    // Not a streak of zero.
+    expect(find.bySemanticsLabel(RegExp('in a row')), findsNothing);
 
     await tester.pumpWidget(const SizedBox());
     await pump(tester, const PersonState(status: PersonStatus.failure));
