@@ -53,7 +53,7 @@ The owner asked to make Kairo a social network for productivity, like Strava: an
 | `social-safety` | (Built 2026-12-31, `V 02.14.00`, [spec](SPEC-social-safety.md).) Block and report: `blocks` hides two people from each other everywhere, `reports` for activities, photos and profiles, reviewed by the owner. Required by both stores before others can see user content | `activity-log` |
 | `feed` | (Built 2026-12-31, `V 02.15.00`, [spec](SPEC-feed.md).) The Muro: Juntos becomes Muro with the feed first (activity cards with photo, title or counts, Kairo's touch), "new activity" pill from a Broadcast ping, pagination, drift cache, friends and "En foco" inside it | `activity-log`, `social-safety` |
 | `reactions` | (Built 2027-01-01, `V 02.16.00`, [spec](SPEC-reactions.md).) Kairo-style reactions on activities and daily rollups, offline through an outbox, collapsed and rate-limited push through the `pgmq` queue | `feed` |
-| `social-profile` | Strava-style profile: header with streak, week totals, a year heatmap, goals in progress and photos, then the activity log; the same screen for me and for a friend, with what they may see; Yo becomes this profile with settings behind it | `activity-log` |
+| `social-profile` | ([Spec](SPEC-social-profile.md) waiting for approval.) Strava-style profile: header with streak, week totals, a year heatmap, goals in progress and photos, then the activity log; the same screen for me and for a friend, with what they may see; Yo becomes this profile with settings behind it | `activity-log` |
 
 ### Modules that change
 
