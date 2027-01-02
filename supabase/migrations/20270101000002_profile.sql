@@ -74,13 +74,18 @@ as $$
         and a.hidden_at is null
         and (w.mine or a.published)
         and (not a.shared_task or private.can_see_task(a.task_id, p_viewer))
-        and not private.activity_hidden(
-          a.id, coalesce(a.task_id, a.goal_id, a.id), a.actor_id, p_viewer)
         and (a.occurred_at, a.id) < (page.before, page.before_id)
-        and (not p_with_photo or (
-          exists (select 1 from public.task_photos ph
-                  where ph.task_id = a.task_id and ph.owner_id = a.actor_id)
-          and not private.photo_hidden(a.task_id, p_viewer)))
+        -- A case keeps the order: the rules only for what has a photo, or
+        -- counting them would check every achievement.
+        and case
+          when not p_with_photo or exists (
+            select 1 from public.task_photos ph
+            where ph.task_id = a.task_id and ph.owner_id = a.actor_id)
+          then not private.activity_hidden(
+                 a.id, coalesce(a.task_id, a.goal_id, a.id), a.actor_id, p_viewer)
+               and (not p_with_photo or not private.photo_hidden(a.task_id, p_viewer))
+          else false
+        end
       order by a.occurred_at desc, a.id desc
       limit page.size
     ) a
