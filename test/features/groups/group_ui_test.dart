@@ -94,6 +94,11 @@ void main() {
       await openPage(tester, GroupRole.owner);
       expect(find.text('Invitar'), findsOneWidget);
       expect(find.text('4 personas'), findsOneWidget);
+      // Its own button for a screen reader, not the whole header.
+      expect(
+        tester.getSemantics(find.text('Invitar')).label,
+        'Invitar',
+      );
       await tester.tap(find.text('Luis Vega'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hacer admin'));

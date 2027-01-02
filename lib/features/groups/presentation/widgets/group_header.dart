@@ -93,6 +93,8 @@ class GroupHeader extends StatelessWidget {
                 children: [
                   const SizedBox(height: AppSpacing.spacing24),
                   Semantics(
+                    // Apart from the button: one node would read it all as one.
+                    container: true,
                     header: true,
                     child: Text(
                       group.name,
@@ -119,11 +121,14 @@ class GroupHeader extends StatelessWidget {
                       children: [
                         _Faces(members: detail.members),
                         if (onInvite != null)
-                          KairoButton(
-                            label: l10n.groupInvite,
-                            icon: CupertinoIcons.plus,
-                            variant: KairoButtonVariant.accent,
-                            onPressed: onInvite,
+                          Semantics(
+                            container: true,
+                            child: KairoButton(
+                              label: l10n.groupInvite,
+                              icon: CupertinoIcons.plus,
+                              variant: KairoButtonVariant.accent,
+                              onPressed: onInvite,
+                            ),
                           ),
                       ],
                     ),
