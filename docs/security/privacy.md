@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What personal data Kairo keeps, where, who can read it, and how it is deleted |
 | **Audience** | Security and privacy reviewers, store submissions, engineers adding data |
-| **Last reviewed** | 2027-01-01, V 02.17.00 |
+| **Last reviewed** | 2027-01-01, V 02.18.00 |
 
 The public policy is at listerineh.dev/kairo/privacy. This page is the engineering view behind it. When a feature adds data, update this page, `ios/Runner/PrivacyInfo.xcprivacy` and the store answers in [store listing](../product/store-listing.md) in the same change.
 
@@ -24,6 +24,7 @@ The public policy is at listerineh.dev/kairo/privacy. This page is the engineeri
 | Reports | `private.reports`: who, about whom, the title or name as seen, the reason and a note | Whoever reviews, in the Supabase dashboard. The reported person never learns who it was | Moderation; closed reports are deleted after 90 days |
 | "En foco" presence | Realtime only, never stored | Accepted friends, while a focus round runs and the setting is on | Showing who is focusing |
 | Friendships, nudges | `friendships`, `nudges` | The two people involved | Social features |
+| Groups | `groups`, `group_members`, `private.group_links`, `private.group_invites` | The people in the group: its name, and the name, username, photo and role of each. Whoever has a working link: the group's name, how many people, and which of their own friends are in it | Doing things together |
 | Notifications | `notifications` (task title included), `notification_preferences` | The person they are for | The inbox and its settings; notifications are deleted after 90 days |
 | Push devices | `private.push_devices`: token, platform, language, time zone, app version | Server only | Push notifications |
 | Client logs | `logs` | Server only (service role) | Diagnostics (operation, error, device and app version); deleted after 90 days |
@@ -45,6 +46,8 @@ The public policy is at listerineh.dev/kairo/privacy. This page is the engineeri
 - **"Este perfil no está disponible" is one answer for everyone:** a stranger, someone removed and someone blocked get the same, so nobody learns which one they are. In my own profile, a crossed eye marks what my friends get nothing of.
 - **A reaction does not reveal who knows whom.** My friend's friends reach my phone as a number, without a name or an id. Nobody can react to a card the server would not show them, and no count per person exists.
 - **Blocking works on the server, both ways.** Neither person finds the other or gets anything of theirs through any table, function, file or channel, with pgTAP tests for each place. Nobody is told they were blocked.
+- **Being in a group is not being friends.** People in a group get name, username and photo of each other, and nothing of their activity, calendar or profile. The app says so before joining.
+- **A group link opens little and ends soon.** It is 128 random bits, lasts 7 days, and stops working when it is changed or someone is removed. It never reaches the logs. A wrong, expired or replaced link gets the same answer.
 - **Reporting hides at once, for whoever reported.** The rest keep seeing it until it is reviewed, so one person cannot silence another. The notice to the reviewer carries no names or titles.
 - **Private calendars stay private.** A friend's private calendar shows "Ocupado" (busy) blocks only.
 - **Secrets stay out of the app and the repository.** The app holds only the Supabase anon key and a logs key. Service-role keys, the Firebase service account and signing keys live in Supabase secrets and GitHub secrets.
@@ -59,8 +62,10 @@ The public policy is at listerineh.dev/kairo/privacy. This page is the engineeri
 | Take back a reaction | The row, and the line in the author's inbox if it was the only one | The waiting change, once sent |
 | Block someone | The friendship, the shares and the reactions between the two, and the notifications about each other are deleted | Friends, calendar, tasks, photos and the Muro are fetched again, and the stored profiles deleted, so nothing of theirs stays |
 | End a friendship | The row; activity and photos close at once | The stored profiles are deleted |
+| Leave a group, or be removed | The membership, and the notifications about that group | The stored group |
+| Delete a group | Its people, link, invitations and notifications | The stored group |
 | Sign out | This phone is unregistered for pushes | Scheduled notifications and the icon badge go; cached rows stay for that account |
-| Delete the account (Yo → Ajustes) | `delete-account` removes avatar and photo files, then `delete_account` removes the auth user, which cascades to every row they own, and deletes their logs. Reports about them go too; reports they sent stay without their name | Every cached table of that account, its outboxes and its photo files are removed |
+| Delete the account (Yo → Ajustes) | `delete-account` removes avatar and photo files, then `delete_account` removes the auth user, which cascades to every row they own, and deletes their logs. Their groups pass to the next person, or go if nobody is left. Reports about them go too; reports they sent stay without their name | Every cached table of that account, its outboxes and its photo files are removed |
 
 Task photo files left by a failed delete are removed by the weekly `kairo-orphan-photos` job ([scheduled jobs](../operations/supabase.md#scheduled-jobs)).
 

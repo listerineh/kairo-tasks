@@ -1,6 +1,6 @@
 # Spec: `groups`
 
-> Module of [MAP.md](MAP.md). Status: **approved** (2027-01-01), with the four recommended answers. Design: canvas board "Grupos", option B "Tinta" for the group's page (the name and the faces on `ink`, as in the profile).
+> Module of [MAP.md](MAP.md). Status: **approved** (2027-01-01), with the four recommended answers; built 2027-01-01 (`V 02.18.00`). Design: canvas board "Grupos", option B "Tinta" for the group's page (the name and the faces on `ink`, as in the profile).
 
 ## Objective
 

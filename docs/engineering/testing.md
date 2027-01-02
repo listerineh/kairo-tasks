@@ -4,14 +4,14 @@
 | --- | --- |
 | **Purpose** | What is tested, how, and what must pass before a change lands |
 | **Audience** | Engineers |
-| **Last reviewed** | 2027-01-01, V 02.17.00 |
+| **Last reviewed** | 2027-01-01, V 02.18.00 |
 
 ## The bar
 
 A change is ready when:
 
 - `flutter analyze` reports no issues;
-- `flutter test` passes (1018 tests at V 02.17.00: 787 in the `flutter` job, 231 skipped on a Mac, which are the goldens);
+- `flutter test` passes (1078 tests at V 02.18.00: 826 in the `flutter` job, 252 skipped on a Mac, which are the goldens);
 - new or changed screens have reviewed goldens in light, dark and 200% text.
 
 Behavior changes come with tests in the same commit.

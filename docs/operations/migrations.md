@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | How a schema change is written, tested, approved, applied and rolled back |
 | **Audience** | Engineers changing the database, the owner applying changes |
-| **Last reviewed** | 2027-01-01, V 02.17.00 |
+| **Last reviewed** | 2027-01-01, V 02.18.00 |
 
 The production project is the live database for every user. Changes to it go through this process, with no exceptions.
 
@@ -51,7 +51,9 @@ There is no automatic down migration. The spec for each schema change names its 
 
 ## Pending in production
 
-Nothing. The database has everything `V 02.17.00` needs.
+`20270102000001_groups.sql`, with the `push` function deployed after it. `V 02.18.00` needs both **before** its release: its inbox reads `notifications.group_id`, so without the column Novedades would fail.
+
+Rollback of `20270102000001`: a new migration that drops the 13 group functions and their `private` ones, `private.group_links`, `private.group_invites`, `group_members`, `groups` and `notifications.group_id`; restores `private.notify`, `private.block` and the two report functions from the files its header names; and removes the three types from `private.notification_types`. The groups are lost; nothing else is.
 
 Rollback of `20270101000002`: a new migration that drops `get_profile_photos`, restores `private.get_profile_activity` as `20261231000006` left it, and `private.activity_items` as `20261231000007` left it. No data is lost.
 

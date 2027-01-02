@@ -22,7 +22,7 @@
 | `someday-visibility` | Undated tasks always reachable: an "Algún día" strip on Hoy (count + top 3 by priority) and a "Todas" view with filters | — |
 | `goals` | Personal goals: `goals` table, `tasks.goal_id`, progress bar, goal page, pick a goal in the create sheet | — |
 | `today-focus` | Hoy shows only today: "Ver todas" leaves Hoy, Todas becomes Planear → Lista, and a search icon on Hoy searches every task | `someday-visibility` |
-| `groups` | Groups, members and roles (owner, admin, member), invite links (deep link), group settings, Grupos section in Juntos | — |
+| `groups` | (Built 2027-01-01, `V 02.18.00`, [spec](SPEC-groups.md).) Groups, members and roles (owner, admin, member), invite links (deep link), group settings, Grupos section in Juntos | — |
 | `group-tasks` | `tasks.group_id`, assignees (empty = whole group), visibility rules in RLS (extend `private.can_see_task`), group push notifications | `groups` |
 | `group-goals` | Goals owned by a group, progress across members, per-member view of their part | `goals`, `group-tasks` |
 | `calendar-sync` | On-device sync to a "Kairo" calendar (EventKit / CalendarContract): covers Apple Calendar and Google accounts on the phone; opt-in from Yo; local task↔event mapping with `updated_at` so two-way can come later | — |
@@ -96,7 +96,7 @@ The owner asked for a professional notification system, in-app and push. Spec: [
 | --- | --- | --- |
 | `notifications` | (Built 2026-12-31, `V 02.12.00`, direction A "Buzón".) One catalog of every notification; a server inbox (`notifications`, Realtime, drift cache) instead of `SharedPreferences`; `private.notify` as the only way to send, honouring per-category preferences, quiet hours and rate limits; pushes to every device (`push_devices`) in its language; grouped pushes and one Android channel per category; an in-app banner in the foreground; taps that open the exact screen; `NotificationService` split into the `notifications` feature | `supabase-platform` ✓ |
 
-Build order: `ci-speed` ✓ → `kairo-redesign` ✓ → `notifications` ✓ → `activity-log` ✓ → `social-safety` ✓ → `feed` ✓ → `reactions` ✓ → `social-profile` ✓ → … (the rest unchanged; this replaces the order in the Kairo social revision). `reactions` and `groups` send through it.
+Build order: `ci-speed` ✓ → `kairo-redesign` ✓ → `notifications` ✓ → `activity-log` ✓ → `social-safety` ✓ → `feed` ✓ → `reactions` ✓ → `social-profile` ✓ → `groups` ✓ → … (the rest unchanged; this replaces the order in the Kairo social revision). `reactions` and `groups` send through it.
 
 ## Assumptions (correct now or they stand)
 

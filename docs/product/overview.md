@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | What Kairo is, who it serves, and what it does today |
 | **Audience** | Anyone new to the product: engineers, reviewers, partners |
-| **Last reviewed** | 2027-01-01, V 02.17.00 |
+| **Last reviewed** | 2027-01-01, V 02.18.00 |
 
 ## What Kairo is
 
@@ -55,6 +55,7 @@ Four tabs and a create button in a floating bar: **Hoy · Planear · ＋ · Muro
 | | Amigos, one tap away: friends and requests, shared tasks with progress, nudges, a tone per friend | 2.0 |
 | | "En foco": which friends are focusing right now | 2.9 |
 | **Profiles** | A friend's streak, week, photos and activity, within what they share | 2.17 |
+| **Groups** | Up to 20 people, friends or not, with a page and someone in charge; invite a friend or share a 7-day link | 2.18 |
 | **Yo** | My profile, with everything I did and what my friends see of it | 2.17 |
 | | Kairo's page | 2.0 |
 | | Ajustes, behind the gear: edit profile, appearance, language, accessibility, notifications | 2.0 |

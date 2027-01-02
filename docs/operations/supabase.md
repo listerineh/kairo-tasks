@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Standing up the backend on a new Supabase project |
 | **Audience** | Operators |
-| **Last reviewed** | 2027-01-01, V 02.17.00 |
+| **Last reviewed** | 2027-01-01, V 02.18.00 |
 
 How to stand up Kairo's backend on a fresh Supabase project. Everything the database needs is in `supabase/migrations/`; this guide covers the parts that live outside the repo (secrets, auth providers, function deploys) and the app config that points at the project.
 
@@ -35,7 +35,7 @@ supabase db push
 | Area | What |
 | --- | --- |
 | Tables | `profiles`, `tasks`, `shared_tasks`, `friendships`, `nudges`, `goals`, `task_photos`, `streak_days`, `activities`, `activity_days`, `activity_reactions`, `blocks`, `notifications`, `notification_preferences`, `logs` (with RLS) |
-| Functions | `handle_new_user` (profile on sign-up), `update_updated_at`, `tasks_set_completed_at`, `get_public_friend_tasks` (friend calendars), `private.notify` and its triggers (they write the inbox and enqueue into `push`), the activity log's triggers, `get_feed` / `get_profile_activity` / `get_profile_photos`, the reaction functions, and the block and report functions |
+| Functions | `handle_new_user` (profile on sign-up), `update_updated_at`, `tasks_set_completed_at`, `get_public_friend_tasks` (friend calendars), `private.notify` and its triggers (they write the inbox and enqueue into `push`), the activity log's triggers, `get_feed` / `get_profile_activity` / `get_profile_photos`, the reaction functions, the group functions, and the block and report functions |
 | Storage | Public `avatars` bucket (2 MB, JPEG/PNG/WebP) and its policies |
 | Realtime | `tasks`, `shared_tasks`, `friendships`, `profiles`, `goals`, `task_photos`, `notifications` in `supabase_realtime`; policies on `realtime.messages` for the private `focus:<user id>` channels |
 | Extensions | `pg_net`, `supabase_vault`, `pg_cron`, `pgmq` |
@@ -48,6 +48,7 @@ After applying, **Advisors → Security** should only list:
 
 - `logs`: RLS with no policies, on purpose; only the Edge Functions and the jobs write it.
 - `private.push_devices`: RLS with no policies, on purpose; the app registers through functions and only the `push` function reads it.
+- `groups`, `group_members`, `private.group_links` and `private.group_invites`: RLS with no policies, on purpose; the app reads and changes them only through functions.
 - `private.moderators`, `private.reports` and `private.removed_content`: RLS with no policies, on purpose; the app only sends reports, through a function.
 - `get_public_friend_tasks`: definer and callable by signed-in users, because the calendar needs it. It sends task titles only for public calendars or tasks shared with the caller.
 - `pg_net` in `public`: accepted. Moving it means dropping and recreating the extension, which breaks the push triggers.
@@ -141,7 +142,7 @@ com.kairotasks.kairotasks://login-callback
 
 ## 8. Review reports
 
-People can report a profile, a photo or an activity. Answer within **24 hours**: both stores expect it.
+People can report a profile, a photo, an activity or the name of a group. Answer within **24 hours**: both stores expect it.
 
 **Who hears about it.** Once per account that reviews, in **SQL Editor**:
 
@@ -158,7 +159,7 @@ Each new report sends them a Kairo notification that says only that there is new
 
 | Decision | Run | Result |
 | --- | --- | --- |
-| It breaks the rules | `select private.resolve_report('<id>', 'removed');` | The activity and its photo leave everyone's view but their owner's, for good. Every open report about it closes. For a profile it only records the decision |
+| It breaks the rules | `select private.resolve_report('<id>', 'removed');` | The activity and its photo leave everyone's view but their owner's, for good. Every open report about it closes. For a profile it only records the decision. A group is renamed "Grupo", also in the notifications about it |
 | It is fine | `select private.resolve_report('<id>', 'dismissed');` | That report closes. Whoever sent it still does not see it |
 
 **Closing an account** for repeated abuse, by hand and with no undo for the second one:
