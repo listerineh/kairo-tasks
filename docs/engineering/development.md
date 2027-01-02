@@ -4,7 +4,7 @@
 | --- | --- |
 | **Purpose** | Setting up a machine, configuring the app, and the day-to-day commands |
 | **Audience** | Engineers joining the project |
-| **Last reviewed** | 2026-12-30, V 02.10.02 |
+| **Last reviewed** | 2027-01-01, V 02.15.00 |
 
 ## Requirements
 
@@ -46,6 +46,20 @@ flutter gen-l10n
 flutter run -d "iPhone 17 Pro" --dart-define-from-file=.env
 ```
 
+## The app with data
+
+To see every screen with people, tasks, goals and friends, run the app against a local Supabase. Nothing here touches production.
+
+```bash
+supabase start
+tool/seed_local.sh
+flutter run -d "iPhone 17" --dart-define-from-file=build/local.json
+```
+
+Sign in with an email as `vale@kairo.test`; the password is at the top of `supabase/seed/local_people.sql`, with what each person is for. She has friends who share everything, only how many and nothing, a pending request, shared tasks, goals, photos in the Muro and a 6-day streak that becomes 7 with the first task you complete.
+
+The script builds the `@kairo.test` accounts again around today each time, so what you changed in them is lost. It stops if the database has any other account. A phone that already has Kairo keeps one app per identifier: this build replaces it.
+
 ## Everyday commands
 
 | Task | Command |
@@ -53,6 +67,7 @@ flutter run -d "iPhone 17 Pro" --dart-define-from-file=.env
 | Static analysis | `flutter analyze` |
 | Tests | `flutter test` |
 | Update goldens (recorded on Linux) | `tool/update_goldens.sh`, see [testing](testing.md#goldens) |
+| Local people, tasks and goals | `tool/seed_local.sh`, see [the app with data](#the-app-with-data) |
 | Code generation (DI, drift) | `dart run build_runner build --delete-conflicting-outputs` |
 | Strings | `flutter gen-l10n` |
 | Export the device schema | `dart run drift_dev schema dump lib/core/database/app_database.dart drift_schemas/` |

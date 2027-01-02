@@ -27,6 +27,10 @@ Juntos is now the **Muro**: what your friends achieve, one card at a time.
 
 - Friends, requests and "Haciendo juntos" move to **Amigos**, one tap from the Muro. Notifications about them open there.
 
+### Development in V 02.15.00
+
+- `tool/seed_local.sh` fills a local Supabase with people, tasks, goals, friends and photos, to see the app with data.
+
 ## V 02.14.00 - Block and report (unreleased)
 
 What the Muro needs before anyone sees anyone's activity.
