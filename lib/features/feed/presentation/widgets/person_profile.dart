@@ -252,6 +252,7 @@ class _PersonProfileState extends State<PersonProfile> {
           key: _header,
           who: widget.who,
           action: widget.action,
+          now: widget.now ?? DateTime.now(),
           person: person,
           streak: widget.streak,
           onBack: widget.onBack,

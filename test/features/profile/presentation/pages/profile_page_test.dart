@@ -70,7 +70,8 @@ void main() {
           streak: 1,
           weekTasks: 9,
           activity: SharedActivity(
-            today: today,
+            // Already tomorrow in London.
+            today: DateTime(2027, 1, 2),
             week: [
               for (var i = 0; i < 7; i++)
                 WeekDay(DateTime(2026, 12, 28 + i), i == 4 ? 3 : 0),
@@ -163,6 +164,12 @@ void main() {
     expect(find.text('3'), findsOneWidget);
     expect(find.text('9 tasks this week'), findsOneWidget);
     expect(find.text('Water the plants'), findsOneWidget);
+  });
+
+  testWidgets('the day is the one of this phone', (tester) async {
+    await pump(tester);
+    expect(find.bySemanticsLabel('Friday, 3 tasks'), findsOneWidget);
+    expect(find.bySemanticsLabel(RegExp('Saturday')), findsNothing);
   });
 
   testWidgets('marks only what my friends do not get', (tester) async {

@@ -18,6 +18,7 @@ class PersonHeader extends StatelessWidget {
   const PersonHeader({
     required this.who,
     required this.action,
+    required this.now,
     this.person,
     this.streak,
     this.onBack,
@@ -30,6 +31,8 @@ class PersonHeader extends StatelessWidget {
 
   /// At the end of the first line.
   final Widget action;
+
+  final DateTime now;
 
   /// Null until it arrives.
   final Person? person;
@@ -104,7 +107,13 @@ class PersonHeader extends StatelessWidget {
             const SizedBox(height: AppSpacing.spacing20),
             Padding(
               padding: _sides,
-              child: _Bars(week: week),
+              child: _Bars(
+                week: week,
+                // My day is this phone's; theirs, the one where they live.
+                today: who.isMe
+                    ? DateTime(now.year, now.month, now.day)
+                    : week.today,
+              ),
             ),
           ],
         ],
@@ -285,10 +294,16 @@ class _Totals extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.baseline,
       textBaseline: TextBaseline.alphabetic,
       children: [
-        Expanded(flex: 3, child: streak),
+        // Its own width, so the week's total stays on one line.
+        ConstrainedBox(
+          constraints: BoxConstraints(
+            maxWidth: MediaQuery.sizeOf(context).width * 0.62,
+          ),
+          child: streak,
+        ),
         if (week != null) ...[
           const SizedBox(width: AppSpacing.spacing12),
-          Expanded(flex: 2, child: week),
+          Expanded(child: week),
         ],
       ],
     );
@@ -297,9 +312,10 @@ class _Totals extends StatelessWidget {
 
 /// A bar for each day, today in lime.
 class _Bars extends StatelessWidget {
-  const _Bars({required this.week});
+  const _Bars({required this.week, required this.today});
 
   final SharedActivity week;
+  final DateTime today;
 
   static const _low = 8.0;
   static const _high = 66.0;
@@ -319,7 +335,7 @@ class _Bars extends StatelessWidget {
             child: Semantics(
               container: true,
               // Nothing to say of a day to come.
-              label: d.day.isAfter(week.today)
+              label: d.day.isAfter(today)
                   ? null
                   : context.l10n.personDay(d.tasks, names.format(d.day)),
               excludeSemantics: true,
@@ -328,7 +344,7 @@ class _Bars extends StatelessWidget {
                   Container(
                     height: _low + (_high - _low) * d.tasks / most,
                     decoration: BoxDecoration(
-                      color: d.day == week.today
+                      color: d.day == today
                           ? colors.lime
                           : Color.alphaBlend(
                               colors.onInk.withValues(alpha: 0.24),
